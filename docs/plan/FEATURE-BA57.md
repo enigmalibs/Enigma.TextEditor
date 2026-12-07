@@ -1,6 +1,6 @@
 # FEATURE-BA57 — Release 1.22.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-ba57-release-1-22-0`
 **Run:** bugfix/2026-12-07-ctrl-a-visual-line

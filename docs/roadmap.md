@@ -182,6 +182,6 @@ completion records live in `docs/done/<ID>.md`.
 | BUG-E8C8         | Ctrl+A enters visual line mode           | DONE        | docs/plan/BUG-E8C8.md         |
 | - PHASE01        | Ctrl+A key enters visual line mode       | DONE        | (in BUG-E8C8.md)              |
 | - PHASE02        | Select All menus go through vim          | DONE        | (in BUG-E8C8.md)              |
-| FEATURE-BA57     | Release 1.22.0                           | TODO        | docs/plan/FEATURE-BA57.md     |
+| FEATURE-BA57     | Release 1.22.0                           | DONE        | docs/plan/FEATURE-BA57.md     |
 
 > `BUG-4A17` quarantined by `/vibe` run `feature/2026-10-21-minimap-keys-dialogs` — stand-in test still finds 14 plain lines after 3 fix cycles; branch `bugfix/bug-4a17-scroll-colours` unmerged. Finish with `/build BUG-4A17`.
