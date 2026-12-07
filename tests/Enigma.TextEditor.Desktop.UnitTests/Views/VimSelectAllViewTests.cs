@@ -2,6 +2,7 @@ using System.Linq;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
@@ -115,6 +116,78 @@ public sealed class VimSelectAllViewTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("new", Editor(window).Document.Text);
             window.Close();
         });
+
+    [Theory]
+    [InlineData("SelectAllItem")]
+    [InlineData("MenuSelectAll")]
+    public void SelectAllFromAMenu_InNormalMode_SelectsTheWholeDocument_InVisualLineMode_AndCChangesIt(string item)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Text));
+            MainWindow window = Show(harness);
+
+            Click(window, item);
+
+            Assert.Equal("V-LINE", ModeText(window));
+            Assert.Equal(Text, Editor(window).SelectedText);
+
+            window.KeyTextInput("c");
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("INSERT", ModeText(window));
+            Assert.Equal(string.Empty, Editor(window).Document.Text);
+            window.Close();
+        });
+
+    [Theory]
+    [InlineData("SelectAllItem")]
+    [InlineData("MenuSelectAll")]
+    public void SelectAllFromAMenu_InInsertMode_IsTheEditorsSelectAll_AndInsertModeStays(string item)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Text));
+            MainWindow window = Show(harness);
+            window.KeyTextInput("i");
+            Dispatcher.UIThread.RunJobs();
+
+            Click(window, item);
+
+            Assert.Equal("INSERT", ModeText(window));
+            Assert.Equal(Text, Editor(window).SelectedText);
+            window.Close();
+        });
+
+    [Theory]
+    [InlineData("SelectAllItem")]
+    [InlineData("MenuSelectAll")]
+    public void WithVimOff_SelectAllFromAMenu_IsTheEditorsSelectAll(string item)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new(settings => settings.VimEnabled = false);
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Text));
+            MainWindow window = Show(harness);
+
+            Click(window, item);
+
+            Assert.Equal(Text, Editor(window).SelectedText);
+
+            window.KeyTextInput("new");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("new", Editor(window).Document.Text);
+            window.Close();
+        });
+
+    // The Edit menu's item is the window's, the editor's own menu's is the pane's.
+    private static void Click(MainWindow window, string item)
+    {
+        MenuItem menu = window.FindControl<MenuItem>(item)
+            ?? window.GetVisualDescendants().OfType<EditorPaneView>().Single().FindControl<MenuItem>(item)
+            ?? throw new Xunit.Sdk.XunitException($"No menu item {item}.");
+        menu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+    }
 
     private static void PressCtrlA(MainWindow window)
     {

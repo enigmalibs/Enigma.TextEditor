@@ -166,4 +166,59 @@ public sealed class VimSelectAllTests
         Assert.Equal(VimMode.VisualLine, replayed.Mode);
         Assert.Equal("[one\n|wo]", replayed.Highlight);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("vl")]
+    [InlineData("Vk")]
+    [InlineData("d")]
+    [InlineData("<C-w>")]
+    public void SelectAll_FromAMenu_SelectsEveryLine_LikeTheKey(string keys)
+    {
+        VimRun run = VimScript.Run(ThreeLines, keys);
+
+        Assert.True(run.Engine.SelectAll());
+
+        Assert.Equal(VimMode.VisualLine, run.Engine.Mode);
+        Assert.False(run.Engine.HasPendingSequence);
+        Assert.Equal("[abc\ndef\n  |ghi]", run.Highlight);
+    }
+
+    [Theory]
+    [InlineData("i")]
+    [InlineData(":s")]
+    public void SelectAll_FromAMenu_IsTurnedDown_WhereTheKeyIs(string keys)
+    {
+        VimRun run = VimScript.Run(ThreeLines, keys);
+        VimMode mode = run.Engine.Mode;
+
+        Assert.False(run.Engine.SelectAll());
+
+        Assert.Equal(mode, run.Engine.Mode);
+        Assert.Null(run.Buffer.Selection);
+    }
+
+    [Fact]
+    public void SelectAll_FromAMenu_ThenC_ChangesEverything()
+    {
+        VimRun run = VimScript.Run(ThreeLines, string.Empty);
+
+        run.Engine.SelectAll();
+        run.Engine.HandleKey(VimKey.Typed('c'));
+
+        Assert.Equal(VimMode.Insert, run.Engine.Mode);
+        Assert.Equal(string.Empty, run.Buffer.Text);
+    }
+
+    [Fact]
+    public void SelectAll_FromAMenu_IsRecordedAsTheKey()
+    {
+        VimRun run = VimScript.Run(ThreeLines, "qa");
+
+        run.Engine.SelectAll();
+        run.Engine.HandleKey(VimKey.Typed('y'));
+        run.Engine.HandleKey(VimKey.Typed('q'));
+
+        Assert.Equal("<C-a>y", run.RegisterNamed('a')?.Text);
+    }
 }

@@ -120,7 +120,7 @@ public partial class EditorPaneView : UserControl
         // editor's own menu acts on the text it was opened on. Each its own helper, listening for the pane's life.
         _ = new PaneFileDrop(this);
         _tabDrag = new TabStripDrag(this, Tabs);
-        EditorContextMenu.Attach(EditorMenu, Editor, Undo, Redo);
+        EditorContextMenu.Attach(EditorMenu, Editor, Undo, Redo, SelectAll);
 
         // A double-click on the strip's empty part opens a new tab there. Handled events too: the list takes the press
         // the double-click is made of.
@@ -250,6 +250,23 @@ public partial class EditorPaneView : UserControl
         else
         {
             Editor.Redo();
+        }
+    }
+
+    /// <summary>
+    /// Selects everything for the Edit menu and the editor's own menu: through vim while it is on
+    /// (<see cref="VimEditorBehavior.SelectAll"/>), which makes it a linewise visual selection, straight to
+    /// the editor otherwise.
+    /// </summary>
+    internal void SelectAll()
+    {
+        if (_vim is { } vim)
+        {
+            vim.SelectAll();
+        }
+        else
+        {
+            Editor.SelectAll();
         }
     }
 

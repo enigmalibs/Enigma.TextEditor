@@ -92,6 +92,7 @@ public sealed class VimEngine : IVimEngineContext
     // held with Shift, and the notation writes Shift into a character rather than beside it.
     private static readonly VimKey UndoKey = VimKey.Typed('z', VimModifiers.Control);
     private static readonly VimKey RedoKey = VimKey.Typed('Z', VimModifiers.Control);
+    private static readonly VimKey SelectAllKey = VimKey.Typed('a', VimModifiers.Control);
 
     private readonly IVimBuffer _buffer;
     private readonly VimSharedState _shared;
@@ -345,6 +346,40 @@ public sealed class VimEngine : IVimEngineContext
     /// <c>Ctrl+R</c> in normal mode, and the same cut in two as <see cref="Undo"/> in insert mode.
     /// </remarks>
     public bool Redo() => StepFromMenu(RedoKey);
+
+    /// <summary>
+    /// Selects the whole buffer in linewise visual mode — what <c>Ctrl+A</c> does, for the routes that are
+    /// not a key: the Edit menu's Select All and the editor's own (BUG-E8C8).
+    /// </summary>
+    /// <returns>
+    /// <see langword="true"/> when the engine did it; <see langword="false"/> where the key is turned down —
+    /// in insert mode and while the command line is open — and the editor's own select all is the one to
+    /// run.
+    /// </returns>
+    /// <remarks>
+    /// What was half typed is dropped, as the key drops it, and so is a pending <c>Ctrl+W</c>, as the undo
+    /// menus drop one. A recording takes it down as the key, as it takes down the undo menus.
+    /// </remarks>
+    public bool SelectAll()
+    {
+        if ((Mode == VimMode.Insert) || _commandLine.IsOpen)
+        {
+            return false;
+        }
+
+        bool wasRecording = _macros.Recording is not null;
+
+        _windowPending = false;
+        _parser.Reset();
+        SelectWholeBuffer();
+
+        if (wasRecording && _macros.IsTaking)
+        {
+            _macros.Take(SelectAllKey);
+        }
+
+        return true;
+    }
 
     private bool StepFromMenu(VimKey key)
     {

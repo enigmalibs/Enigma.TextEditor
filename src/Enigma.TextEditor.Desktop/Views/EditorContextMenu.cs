@@ -13,7 +13,7 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// <para>
 /// The items are the view's, declared with their headers, gestures and Vim hints; here each one, found by its name, is
 /// given its action and the editor's answer to whether it can run. Those answers are not observable, so they are read
-/// as the menu opens. Undo and redo go through the view, which sends them to Vim while it is on.
+/// as the menu opens. Undo, redo and select all go through the view, which sends them to Vim while it is on.
 /// </para>
 /// <para>
 /// After an item has run, the keyboard goes back to the text the menu was opened on, which also gives its pane the
@@ -30,13 +30,15 @@ internal static class EditorContextMenu
     /// <param name="editor">The editor the menu is opened on.</param>
     /// <param name="undo">Takes back the last change, as the Edit menu does.</param>
     /// <param name="redo">Puts back what undo took.</param>
+    /// <param name="selectAll">Selects everything, as the Edit menu does: with Vim on, in linewise visual mode.</param>
     /// <exception cref="InvalidOperationException">An item is missing from the menu.</exception>
-    public static void Attach(ContextMenu menu, AvaloniaTextEditor editor, Action undo, Action redo)
+    public static void Attach(ContextMenu menu, AvaloniaTextEditor editor, Action undo, Action redo, Action selectAll)
     {
         ArgumentNullException.ThrowIfNull(menu);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(undo);
         ArgumentNullException.ThrowIfNull(redo);
+        ArgumentNullException.ThrowIfNull(selectAll);
 
         (string Name, Func<bool> CanRun, Action Run)[] items =
         [
@@ -46,7 +48,7 @@ internal static class EditorContextMenu
             ("MenuCopy", () => editor.CanCopy, editor.Copy),
             ("MenuPaste", () => editor.CanPaste, editor.Paste),
             ("MenuDelete", () => editor.CanDelete, editor.Delete),
-            ("MenuSelectAll", () => editor.CanSelectAll, editor.SelectAll),
+            ("MenuSelectAll", () => editor.CanSelectAll, selectAll),
         ];
 
         Dictionary<string, MenuItem> named = menu.Items.OfType<MenuItem>()
