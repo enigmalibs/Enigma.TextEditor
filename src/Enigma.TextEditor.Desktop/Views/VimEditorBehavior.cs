@@ -31,7 +31,9 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// Home, End and the page keys are taken away from the editor and offered to it. So are the scroll
 /// keys vim spells with Control — <c>Ctrl+D</c> <c>Ctrl+U</c> <c>Ctrl+B</c> <c>Ctrl+E</c> — which the
 /// engine takes in the command modes and turns down in insert mode. <c>Ctrl+Y</c> is not one of them:
-/// it is the editor's redo in every mode, as the Edit menu says (BUG-C6A9).
+/// it is the editor's redo in every mode, as the Edit menu says (BUG-C6A9). <c>Ctrl+A</c> is the
+/// engine's in the command modes too, where it selects the whole document as <c>ggVG</c> does, and the
+/// editor's select all in insert mode (BUG-E8C8).
 /// </para>
 /// <para>
 /// <c>Ctrl+F</c> and <c>Ctrl+H</c> are the editor's in every mode and never reach the engine: they

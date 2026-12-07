@@ -1,6 +1,6 @@
 # BUG-E8C8 — Ctrl+A enters visual line mode
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** BUG
 **Branch (PHASE01):** `bugfix/bug-e8c8-phase01-ctrl-a-key`
 **Branch (PHASE02):** `bugfix/bug-e8c8-phase02-select-all-menus`
@@ -50,7 +50,7 @@ menu's **Select All** and the editor's right-click **Select All** do the same.
 
 ## PHASE01 — Ctrl+A key enters visual line mode
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

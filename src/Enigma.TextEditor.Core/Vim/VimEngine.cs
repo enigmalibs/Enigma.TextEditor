@@ -271,9 +271,15 @@ public sealed class VimEngine : IVimEngineContext
     /// without the engine ever seeing the keys. Normal mode says <see langword="true"/> to every bare
     /// key, even one it has no meaning for, because a key that fell through would type a character into
     /// a document that is not being typed into; keys held with Control or Alt are the exception, and
-    /// belong to the window — all but the ones the contract claims: <c>Ctrl+R</c> and the five scroll
-    /// commands <c>Ctrl+D</c> <c>Ctrl+U</c> <c>Ctrl+F</c> <c>Ctrl+B</c> <c>Ctrl+E</c>, taken in the
-    /// command modes only, and the undo keys, taken in every mode.
+    /// belong to the window — all but the ones the contract claims: <c>Ctrl+R</c>, <c>Ctrl+A</c> and the
+    /// five scroll commands <c>Ctrl+D</c> <c>Ctrl+U</c> <c>Ctrl+F</c> <c>Ctrl+B</c> <c>Ctrl+E</c>, taken in
+    /// the command modes only, and the undo keys, taken in every mode.
+    /// </para>
+    /// <para>
+    /// <c>Ctrl+A</c> is the editor's select all, made Vim's: <c>ggVG</c>, the whole buffer in linewise
+    /// visual mode, so that <c>c</c>, <c>d</c> or <c>y</c> after it acts on all of it (BUG-E8C8). Vim's
+    /// own <c>Ctrl+A</c>, which adds to the number under the caret, is given up for it. In insert mode it
+    /// is turned down like every other key, and the editor selects everything as it always did.
     /// </para>
     /// <para>
     /// The undo keys are <c>Ctrl+Z</c>, and <c>Ctrl+Shift+Z</c> and <c>Ctrl+Y</c> — the two the editor
@@ -411,14 +417,25 @@ public sealed class VimEngine : IVimEngineContext
             return true;
         }
 
-        // A key held with Control or Alt belongs to the window, with these exceptions: the undo keys
-        // and redo, read here, and the five scroll commands, which go through the grammar like any
-        // other key so that a count in front of one reaches it — '5<C-d>' scrolls five lines.
+        // A key held with Control or Alt belongs to the window, with these exceptions: the undo keys,
+        // select all and redo, read here, and the five scroll commands, which go through the grammar
+        // like any other key so that a count in front of one reaches it — '5<C-d>' scrolls five lines.
         if (key.HasCommandModifier && !KeySequenceParser.IsControlCommand(key))
         {
             if (IsUndoKey(key) || IsRedoKey(key))
             {
                 Step(forward: IsRedoKey(key));
+
+                return true;
+            }
+
+            // Ctrl+A is the editor's select all, made Vim's 'ggVG': the whole buffer in linewise
+            // visual, whatever was selected or half typed before it (BUG-E8C8). Vim's own Ctrl+A,
+            // which adds to a number, is given up for it.
+            if (IsSelectAllKey(key))
+            {
+                _parser.Reset();
+                SelectWholeBuffer();
 
                 return true;
             }
@@ -657,6 +674,26 @@ public sealed class VimEngine : IVimEngineContext
         ShowSelection();
     }
 
+    /// <summary>
+    /// Selects the whole buffer in linewise visual mode — what <c>ggVG</c> does, and what <c>Ctrl+A</c>
+    /// does in the command modes (BUG-E8C8).
+    /// </summary>
+    /// <remarks>
+    /// The anchor and the caret go where <c>gg</c> and <c>G</c> leave them: the first non-blank of the
+    /// first line and of the last one. Linewise, the columns change nothing about what is selected, but
+    /// they are what <c>o</c> and a switch to <c>v</c> start from. An empty buffer still has its one line,
+    /// so a <c>c</c> after it still has a line to type on.
+    /// </remarks>
+    private void SelectWholeBuffer()
+    {
+        _visual.Anchor = _buffer.GetLine(1).FirstNonBlankOffset;
+        SetCaret(_buffer.GetLine(_buffer.LineCount).FirstNonBlankOffset);
+        _desiredColumn = NoDesiredColumn;
+
+        SetMode(VimMode.VisualLine);
+        ShowSelection();
+    }
+
     private bool IsVisual => Mode is VimMode.Visual or VimMode.VisualLine;
 
     private VimLine CurrentLine => _buffer.GetLineByOffset(_buffer.CaretOffset);
@@ -671,6 +708,9 @@ public sealed class VimEngine : IVimEngineContext
 
     // Ctrl+Shift+Z and Ctrl+Y, the editor's redo in every mode — both folded into RedoKey on the way in.
     private static bool IsRedoKey(VimKey key) => IsControlLetter(key, 'Z');
+
+    // Ctrl+A, with or without Shift: select all, in the command modes.
+    private static bool IsSelectAllKey(VimKey key) => IsControlLetter(key, 'a') || IsControlLetter(key, 'A');
 
     private static bool IsControlLetter(VimKey key, char letter)
         => key.IsCharacter
