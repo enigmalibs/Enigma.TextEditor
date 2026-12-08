@@ -31,7 +31,9 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// Home, End and the page keys are taken away from the editor and offered to it. So are the scroll
 /// keys vim spells with Control — <c>Ctrl+D</c> <c>Ctrl+U</c> <c>Ctrl+B</c> <c>Ctrl+E</c> — which the
 /// engine takes in the command modes and turns down in insert mode. <c>Ctrl+Y</c> is not one of them:
-/// it is the editor's redo in every mode, as the Edit menu says (BUG-C6A9).
+/// it is the editor's redo in every mode, as the Edit menu says (BUG-C6A9). <c>Ctrl+A</c> is the
+/// engine's in the command modes too, where it selects the whole document as <c>ggVG</c> does, and the
+/// editor's select all in insert mode (BUG-E8C8).
 /// </para>
 /// <para>
 /// <c>Ctrl+F</c> and <c>Ctrl+H</c> are the editor's in every mode and never reach the engine: they
@@ -395,8 +397,24 @@ public sealed class VimEditorBehavior
         }
     }
 
-    // The same test OnKeyDown makes before offering the engine a key: a menu's undo goes where the
-    // key would have gone.
+    /// <summary>
+    /// Selects everything for a menu — through the engine while vim is on, exactly as <c>Ctrl+A</c> would:
+    /// the whole document in linewise visual mode (BUG-E8C8).
+    /// </summary>
+    /// <remarks>
+    /// The editor's own select all runs when vim is off, and when the engine turns the request down — in
+    /// insert mode and while its command line is open, where the key is the editor's too.
+    /// </remarks>
+    public void SelectAll()
+    {
+        if (!Routed() || !_engine.SelectAll())
+        {
+            _editor.SelectAll();
+        }
+    }
+
+    // The same test OnKeyDown makes before offering the engine a key: a menu's undo or select all goes
+    // where the key would have gone.
     private bool Routed() => _attached && !_editor.IsReadOnly && (_editor.Document is not null);
 
     private void ApplyMode()

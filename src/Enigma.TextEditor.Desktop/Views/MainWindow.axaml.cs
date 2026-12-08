@@ -391,8 +391,8 @@ public partial class MainWindow : Window
     }
 
     // The editing commands are methods on the control rather than anything bindable, so the menu reaches
-    // them here. Each hands the focus back to the text, which the menu took. Undo and redo go through
-    // the pane, which sends them through vim while it is on (BUG-375B).
+    // them here. Each hands the focus back to the text, which the menu took. Undo, redo and select all
+    // go through the pane, which sends them through vim while it is on (BUG-375B, BUG-E8C8).
     private void OnUndoClick(object? sender, RoutedEventArgs e) => EditPane(view => view.Undo());
 
     private void OnRedoClick(object? sender, RoutedEventArgs e) => EditPane(view => view.Redo());
@@ -403,7 +403,7 @@ public partial class MainWindow : Window
 
     private void OnPasteClick(object? sender, RoutedEventArgs e) => Edit(editor => editor.Paste());
 
-    private void OnSelectAllClick(object? sender, RoutedEventArgs e) => Edit(editor => editor.SelectAll());
+    private void OnSelectAllClick(object? sender, RoutedEventArgs e) => EditPane(view => view.SelectAll());
 
     private void Edit(Action<AvaloniaTextEditor> action) => EditPane(view => action(view.EditorControl));
 

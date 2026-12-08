@@ -201,7 +201,7 @@
             <MenuItem Header="_Copy" Click="OnCopyClick" InputGesture="Ctrl+C" />
             <MenuItem Header="_Paste" Click="OnPasteClick" InputGesture="Ctrl+V" />
             <Separator />
-            <MenuItem Header="Select _All" Click="OnSelectAllClick" InputGesture="Ctrl+A" views:VimHint.Keys="ggVG" />
+            <MenuItem x:Name="SelectAllItem" Header="Select _All" Click="OnSelectAllClick" InputGesture="Ctrl+A" views:VimHint.Keys="ggVG" />
           </MenuItem>
           <MenuItem Header="_View">
             <MenuItem Header="E_xplorer" ToggleType="CheckBox" InputGesture="Ctrl+Shift+E"
