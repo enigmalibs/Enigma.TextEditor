@@ -1,5 +1,67 @@
 # Release notes
 
+## 1.22.0 — 2026-12-07
+
+A minor release for select all with Vim on. It adds no setting:
+
+- `Ctrl+A` in normal mode selects the whole file in linewise visual mode, as `ggVG` does, so `Ctrl+A` then `c`
+  replaces everything;
+- the Edit menu's **Select All** and the editor's right-click **Select All** do the same.
+
+### Ctrl+A selects the whole file in visual line mode
+
+- **With Vim on, `Ctrl+A` in normal mode selects every line in linewise visual mode,** and the status bar shows
+  `V-LINE`. Before, it selected the text but stayed in NORMAL, so the next key could not act on the selection: `c`
+  waited for a motion.
+- **The next key acts on all of it,** as after `ggVG`:
+  - `c` empties the file and starts insert mode, to type its new contents;
+  - `d` deletes every line;
+  - `y` copies every line, and `p` puts them back as lines;
+  - `>`, `<`, `~`, `u`, `U`, `J` and the rest of the visual commands act on every line;
+  - `Esc` stops selecting, and `gv` selects the whole file again.
+- **In a visual mode, `Ctrl+A` selects the whole file instead.** A command half typed before it, such as a `d`
+  waiting for its motion, is dropped.
+- **The menus do the same.** **Edit → Select All** and the right-click **Select All** show `Ctrl+A` and the Vim keys
+  `ggVG`, and they now do what those keys do.
+- **Unchanged:**
+  - in insert mode, `Ctrl+A` and the menus select everything as before, and typing replaces it;
+  - with Vim off, as before;
+  - while the `:` or `/` line is open, as before.
+- **A recorded macro takes `Ctrl+A` down** and plays it back.
+- Vim's own `Ctrl+A`, which adds to the number under the caret, was never in the editor and is not added.
+- **Help → Key Bindings** lists `Ctrl+A` under *Visual mode*.
+
+### Upgrading from 1.21
+
+- **Your settings carry over** unchanged. 1.22 adds no settings key.
+- **The session stays in format version 2,** as 1.21 writes it, so you can go from 1.21 to 1.22 and back.
+- **On Windows, an MSI built from 1.22 upgrades the installed version** in place, 1.21.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.22.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- xunit.v3 **4.0.3 → 4.0.4**, for the tests only.
+- **The Avalonia set is held back at 12.1.4,** with Enigma.Avalonia.Desktop 1.3.0. Avalonia 12.1.6 and 12.2.1 are
+  out, but the set moves as a whole, and Enigma.Avalonia.Desktop has not moved.
+- Microsoft.Extensions.Hosting stays at **10.0.15**, the latest 10.0 patch. Its 11.0.0 belongs to .NET 11 and is not
+  taken: the editor runs on .NET 10.
+- Nothing else has an update.
+
+### Compatibility
+
+- Unchanged from 1.21.0: Windows 10/11, Linux (X11) and macOS; .NET 10; Avalonia 12.1.4 and AvaloniaEdit 12.0.0.
+
+### Known issue
+
+- Some lines can still lose their syntax colours after a scroll, until they are edited or scrolled out and back. The
+  fix is not in this release.
+
+### Version
+
+- **1.22.0** is a minor release under Semantic Versioning. It makes `Ctrl+A` and the Select All menus Vim's select
+  all, in linewise visual mode. The settings file, the session file and every default setting stay as they were.
+
 ## 1.21.0 — 2026-11-25
 
 A minor release from the code review of 2026-11-19. It adds no command and no setting:
