@@ -1,6 +1,6 @@
 # BUG-E344 — Open files held by other programs
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** BUG
 **Branch (PHASE01):** `bugfix/bug-e344-phase01-shared-read`
 **Branch (PHASE02):** `bugfix/bug-e344-phase02-locked-message`
@@ -54,7 +54,7 @@ needed: reading never asks for write access.
 
 ## PHASE01 — Read files other programs hold
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

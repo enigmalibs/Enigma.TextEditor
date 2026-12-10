@@ -183,8 +183,8 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | Ctrl+A key enters visual line mode       | DONE        | (in BUG-E8C8.md)              |
 | - PHASE02        | Select All menus go through vim          | DONE        | (in BUG-E8C8.md)              |
 | FEATURE-BA57     | Release 1.22.0                           | DONE        | docs/plan/FEATURE-BA57.md     |
-| BUG-E344         | Open files held by other programs        | TODO        | docs/plan/BUG-E344.md         |
-| - PHASE01        | Read files other programs hold           | TODO        | (in BUG-E344.md)              |
+| BUG-E344         | Open files held by other programs        | IN PROGRESS | docs/plan/BUG-E344.md         |
+| - PHASE01        | Read files other programs hold           | DONE        | (in BUG-E344.md)              |
 | - PHASE02        | Clear message for exclusive locks        | TODO        | (in BUG-E344.md)              |
 | FEATURE-8AB7     | Release 1.23.0                           | TODO        | docs/plan/FEATURE-8AB7.md     |
 
