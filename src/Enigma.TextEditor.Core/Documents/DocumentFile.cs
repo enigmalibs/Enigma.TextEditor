@@ -48,15 +48,7 @@ public static class DocumentFile
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        await using FileStream stream = new(
-            filePath,
-            new FileStreamOptions
-            {
-                Mode = FileMode.Open,
-                Access = FileAccess.Read,
-                Share = FileShare.ReadWrite | FileShare.Delete,
-                Options = FileOptions.Asynchronous,
-            });
+        await using FileStream stream = OpenForReading(filePath);
 
         byte[] head = new byte[ContentSniffer.BinaryProbeLength];
         int read = 0;
@@ -90,10 +82,17 @@ public static class DocumentFile
     /// <exception cref="FileTooLargeException">The file is larger than <see cref="MaximumBytes"/>.</exception>
     /// <exception cref="IOException">The file could not be read.</exception>
     /// <remarks>
+    /// <para>
     /// A forced encoding drops a byte-order mark of its own code page from the front of the text, so
     /// reopening a marked UTF-8 file as UTF-8 does not put an invisible character on its first line. A
     /// byte the forced encoding cannot decode becomes U+FFFD — reading never fails over the user's
     /// choice of encoding.
+    /// </para>
+    /// <para>
+    /// The file is read while other programs have it open, even to write it — a log being written, a file open in a
+    /// spreadsheet — and the text is what it holds when it is read. Only a program that keeps every other one out of
+    /// the file stops the read.
+    /// </para>
     /// </remarks>
     public static async Task<DocumentContent> ReadAsync(
         string filePath,
@@ -102,16 +101,23 @@ public static class DocumentFile
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        FileInfo file = new(filePath);
+        byte[] bytes;
 
-        if (file.Exists && (file.Length > MaximumBytes))
+        await using (FileStream stream = OpenForReading(filePath))
         {
-            throw new FileTooLargeException(filePath, file.Length, MaximumBytes);
-        }
+            // A stream that cannot seek has no length to check first: it is read to its end, and checked then.
+            long length = stream.CanSeek ? stream.Length : 0;
+            ThrowIfTooLarge(filePath, length);
 
-        // Read as bytes rather than through a StreamReader: the byte-order mark has to survive the
-        // round trip, and a reader consumes it without ever saying what it was.
-        byte[] bytes = await File.ReadAllBytesAsync(filePath, cancellationToken).ConfigureAwait(false);
+            // Read as bytes rather than through a StreamReader: the byte-order mark has to survive the
+            // round trip, and a reader consumes it without ever saying what it was. To the end, rather than to the
+            // length found above: a file another program writes meanwhile can grow or shrink.
+            using MemoryStream buffer = new((int)length);
+            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+            ThrowIfTooLarge(filePath, buffer.Length);
+
+            bytes = buffer.ToArray();
+        }
 
         return Decode(bytes, encoding);
     }
@@ -322,6 +328,27 @@ public static class DocumentFile
         catch (EncoderFallbackException)
         {
             throw Unrepresentable(normalized, strict, TextEncodings.For(format).Label);
+        }
+    }
+
+    // Reading shares the file with every other program, writers included, as the hex viewer does: what another program
+    // is doing with a file is no reason not to show it. Only a program that shares it with no one keeps it out.
+    private static FileStream OpenForReading(string filePath)
+        => new(
+            filePath,
+            new FileStreamOptions
+            {
+                Mode = FileMode.Open,
+                Access = FileAccess.Read,
+                Share = FileShare.ReadWrite | FileShare.Delete,
+                Options = FileOptions.Asynchronous,
+            });
+
+    private static void ThrowIfTooLarge(string filePath, long length)
+    {
+        if (length > MaximumBytes)
+        {
+            throw new FileTooLargeException(filePath, length, MaximumBytes);
         }
     }
 
