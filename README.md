@@ -5,7 +5,9 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop) and
 [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.22** — with Vim on, `Ctrl+A` selects the whole file in linewise visual mode, as `ggVG` does, so
+> **What's new in 1.23** — a file another program has open now opens, even while that program writes it, such as a log
+> being written or a CSV open in a spreadsheet; and a file another program locks outright is reported as locked, with
+> what to do. 1.22 brought `Ctrl+A`, with Vim on, selecting the whole file in linewise visual mode, as `ggVG` does, so
 > `Ctrl+A` then `c` replaces everything; the Edit menu's and the right-click Select All do the same. 1.21 brought saving
 > that can no longer leave a file empty or cut short: the new contents are written beside it and put in its place in one
 > step; the window keeps responding while files are read and written on a slow disk or a network path; and the session

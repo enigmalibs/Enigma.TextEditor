@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using Enigma.TextEditor.Core.Documents;
+using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Xunit;
@@ -53,8 +54,95 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             DocumentViewModel? document = await harness.Documents.OpenAsync(harness.Folder.PathOf("missing.txt"));
 
             Assert.Null(document);
-            Assert.Equal("This file could not be opened", Assert.Single(harness.Messages.Errors).Title);
+            (string title, string message) = Assert.Single(harness.Messages.Errors);
+            Assert.Equal("This file could not be opened", title);
+            Assert.DoesNotContain("locked", message, System.StringComparison.Ordinal);
             Assert.Empty(harness.Registry.Documents);
+        });
+
+    [Fact]
+    public void AFileAnotherProgramLocks_IsReportedAsLocked_AndOpensNothing()
+    {
+        Assert.SkipUnless(System.OperatingSystem.IsWindows(), "Elsewhere, a lock between programs is advisory.");
+
+        fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("locked.txt", "kept out");
+            using FileStream holder = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+            DocumentViewModel? text = await harness.Documents.OpenAsync(path);
+            DocumentViewModel? hex = await harness.Documents.OpenHexAsync(path);
+
+            Assert.Null(text);
+            Assert.Null(hex);
+            Assert.Empty(harness.Registry.Documents);
+            Assert.Equal(2, harness.Messages.Errors.Count);
+            Assert.All(harness.Messages.Errors, error =>
+            {
+                Assert.Equal("This file could not be opened", error.Title);
+                Assert.Equal(
+                    "locked.txt — another program has it locked and lets no other program read it. Close it there, then try again.",
+                    error.Message);
+            });
+        });
+    }
+
+    [Fact]
+    public void ReopeningAFileAnotherProgramHasSinceLocked_IsReportedAsLocked()
+    {
+        Assert.SkipUnless(System.OperatingSystem.IsWindows(), "Elsewhere, a lock between programs is advisory.");
+
+        fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("locked.txt", "kept out");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            using FileStream holder = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+            bool reopened = await harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252);
+
+            Assert.False(reopened);
+            Assert.Equal("kept out", document.Document.Text);
+            (string title, string message) = Assert.Single(harness.Messages.Errors);
+            Assert.Equal("This file could not be reopened", title);
+            Assert.Contains("Close it there", message, System.StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public void AFileAnotherProgramIsWriting_Opens()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("app.log", "started\n");
+
+            // Held as a program writing a log holds it, for as long as the open runs.
+            using FileStream writer = new(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+
+            DocumentViewModel? document = await harness.Documents.OpenAsync(path);
+
+            Assert.NotNull(document);
+            Assert.Equal("started\n", document.Document.Text);
+            Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Fact]
+    public void AFileAnotherProgramIsWriting_ComesBackWithTheSession_AndReopensInAnotherEncoding()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("app.log", new byte[] { 0x63, 0x61, 0x66, 0xC3, 0xA9 });
+            using FileStream writer = new(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+
+            DocumentViewModel? restored = await harness.Documents.RestoreAsync(new SessionDocument(path, "Untitled-1"));
+
+            Assert.NotNull(restored);
+            Assert.Equal("café", restored.Document.Text);
+
+            Assert.True(await harness.Documents.ReopenWithEncodingAsync(restored, TextEncodings.Windows1252));
+            Assert.Equal("cafÃ©", restored.Document.Text);
+            Assert.Empty(harness.Messages.Errors);
         });
 
     [Fact]
