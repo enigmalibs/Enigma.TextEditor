@@ -1,5 +1,61 @@
 # Release notes
 
+## 1.23.0 — 2026-12-10
+
+A minor release for files that other programs have open. It adds no command and no setting:
+
+- a file another program has open now opens, even while that program writes it: a log being written, a CSV open in a
+  spreadsheet, a file a build tool holds;
+- a file another program locks outright, which no other program can read, is reported as locked, with what to do.
+
+### Files other programs have open now open
+
+- **Before, such a file did not open.** The editor showed *This file could not be opened* and *The process cannot
+  access the file '…' because it is being used by another process*. Its hex view could open it, but the text could
+  not.
+- **Now it opens as any other file:**
+  - from the Open dialog, a drop, the command line, `:e`, `:sp`, `:vs` and the explorer;
+  - with the session at the start;
+  - with **Tools → Reopen with Encoding**.
+- **The text is what the file holds when it is opened.** Lines another program adds later are not shown.
+- **The tab is not read-only,** and you can edit it. Saving it while the other program still holds the file can fail,
+  as it did before. The file is then left as it was, and **File → Save As** saves your text elsewhere.
+- **A file another program locks outright still cannot be read.** Some programs let no other program read a file
+  while they hold it, and only an administrator's tools can get past that. On Windows, the message now says so:
+  *another program has it locked and lets no other program read it. Close it there, then try again.* Every other
+  reason a file cannot be opened shows the message it showed before.
+
+### Upgrading from 1.22
+
+- **Your settings carry over** unchanged. 1.23 adds no settings key.
+- **The session stays in format version 2,** as 1.22 writes it, so you can go from 1.22 to 1.23 and back.
+- **On Windows, an MSI built from 1.23 upgrades the installed version** in place, 1.22.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.23.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- Microsoft.Extensions.Hosting **10.0.15 → 10.0.16**, the latest 10.0 patch. Its 11.0.1 belongs to .NET 11 and is
+  not taken: the editor runs on .NET 10.
+- **The Avalonia set is held back at 12.1.4,** with Enigma.Avalonia.Desktop 1.3.0. Avalonia 12.1.6 and 12.2.1 are
+  out, but the set moves as a whole, and Enigma.Avalonia.Desktop has not moved.
+- Nothing else has an update.
+
+### Compatibility
+
+- Unchanged from 1.22.0: Windows 10/11, Linux (X11) and macOS; .NET 10; Avalonia 12.1.4 and AvaloniaEdit 12.0.0.
+
+### Known issue
+
+- Some lines can still lose their syntax colours after a scroll, until they are edited or scrolled out and back. The
+  fix is not in this release.
+
+### Version
+
+- **1.23.0** is a minor release under Semantic Versioning. It opens files that other programs have open, and explains
+  the files it cannot read because another program locks them. The settings file, the session file and every default
+  setting stay as they were.
+
 ## 1.22.0 — 2026-12-07
 
 A minor release for select all with Vim on. It adds no setting:

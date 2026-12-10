@@ -186,6 +186,6 @@ completion records live in `docs/done/<ID>.md`.
 | BUG-E344         | Open files held by other programs        | DONE        | docs/plan/BUG-E344.md         |
 | - PHASE01        | Read files other programs hold           | DONE        | (in BUG-E344.md)              |
 | - PHASE02        | Clear message for exclusive locks        | DONE        | (in BUG-E344.md)              |
-| FEATURE-8AB7     | Release 1.23.0                           | TODO        | docs/plan/FEATURE-8AB7.md     |
+| FEATURE-8AB7     | Release 1.23.0                           | DONE        | docs/plan/FEATURE-8AB7.md     |
 
 > `BUG-4A17` quarantined by `/vibe` run `feature/2026-10-21-minimap-keys-dialogs` — stand-in test still finds 14 plain lines after 3 fix cycles; branch `bugfix/bug-4a17-scroll-colours` unmerged. Finish with `/build BUG-4A17`.

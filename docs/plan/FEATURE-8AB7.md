@@ -1,6 +1,6 @@
 # FEATURE-8AB7 — Release 1.23.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-8ab7-release-1-23-0`
 **Run:** bugfix/2026-12-10-open-locked-files
