@@ -144,6 +144,10 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<IUnsavedChangesPrompt, UnsavedChangesPrompt>();
             services.AddSingleton<StatusMessages>();
 
+            // The window's clipboard, handed over with the dialog hosts; one instance under both names.
+            services.AddSingleton<ClipboardService>();
+            services.AddSingleton<IClipboardService>(provider => provider.GetRequiredService<ClipboardService>());
+
             // One session for every pane: the status bar shows one mode, the one of the pane that has
             // the keyboard. Each engine belongs to its editor control, not to the container.
             services.AddSingleton<IVimSession, VimSession>();

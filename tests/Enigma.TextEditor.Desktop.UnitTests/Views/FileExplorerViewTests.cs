@@ -449,6 +449,57 @@ public sealed class FileExplorerViewTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void CopyPath_FromAFoldersMenu_PutsTheFoldersPathOnTheClipboard()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string project = Project(harness);
+            MainWindow window = Show(harness);
+            await harness.Explorer.OpenFolderAsync(project);
+            await UiWait.UntilAsync(() => Rows(window).Length > 0, "the folder was listed");
+
+            ContextMenu menu = ExplorerOf(window).TreeControl.ContextMenu!;
+            RightClick(window, RowOf(window, "docs"));
+            await UiWait.UntilAsync(() => menu.IsOpen, "the right-click opened the menu");
+            MenuItem copy = menu.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "Copy _Path");
+            MenuItem relative = menu.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "Copy Re_lative Path");
+            Assert.Same(harness.Explorer.CopyPathCommand, copy.Command);
+            Assert.Same(harness.Explorer.CopyRelativePathCommand, relative.Command);
+            Assert.Equal(new KeyGesture(Key.C, KeyModifiers.Shift | KeyModifiers.Alt), copy.InputGesture);
+            Assert.Equal(new KeyGesture(Key.C, KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt), relative.InputGesture);
+
+            copy.Command!.Execute(null);
+            await UiWait.UntilAsync(() => harness.Clipboard.Text is not null, "the path was copied");
+
+            Assert.Equal(Path.Combine(project, "docs"), harness.Clipboard.Text);
+            menu.Close();
+            window.Close();
+        });
+
+    [Fact]
+    public void TheCopyKeys_InTheTree_CopyTheSelectedRowsPaths()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string project = Project(harness);
+            MainWindow window = Show(harness);
+            await harness.Explorer.OpenFolderAsync(project);
+            await UiWait.UntilAsync(() => Rows(window).Length > 0, "the folder was listed");
+            harness.Explorer.SelectedNode = harness.Explorer.Roots.Single(row => row.Name == "readme.txt");
+            await UiWait.SettleAsync();
+            ExplorerOf(window).FocusContent();
+            await UiWait.UntilAsync(() => ExplorerOf(window).IsKeyboardFocusWithin, "the explorer took the keyboard");
+
+            window.KeyPress(Key.C, RawInputModifiers.Shift | RawInputModifiers.Alt, PhysicalKey.C, null);
+            await UiWait.UntilAsync(() => harness.Clipboard.Texts.Count == 1, "Shift+Alt+C copied the path");
+            window.KeyPress(Key.C, RawInputModifiers.Control | RawInputModifiers.Shift | RawInputModifiers.Alt, PhysicalKey.C, null);
+            await UiWait.UntilAsync(() => harness.Clipboard.Texts.Count == 2, "Ctrl+Shift+Alt+C copied the relative path");
+
+            Assert.Equal([Path.Combine(project, "readme.txt"), "readme.txt"], harness.Clipboard.Texts);
+            window.Close();
+        });
+
+    [Fact]
     public void TheTrashQuestion_DefaultsToCancel_AndOnlyDeleteConfirms()
         => fixture.RunAsync(async () =>
         {

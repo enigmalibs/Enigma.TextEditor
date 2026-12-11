@@ -136,6 +136,44 @@
                ScrollViewer.AllowAutoHide="False"
                ScrollViewer.HorizontalScrollBarVisibility="Auto"
                ScrollViewer.VerticalScrollBarVisibility="Disabled">
+        <!-- One menu for every tab: the code-behind makes the tab it is asked for over its DataContext, so the items act
+             on that tab — which a right-click does not activate. The commands are the pane's. -->
+        <ListBox.ContextMenu>
+          <ContextMenu x:Name="TabMenu" x:DataType="vm:EditorTabViewModel">
+            <MenuItem x:Name="TabMenuClose"
+                      Header="_Close"
+                      InputGesture="Ctrl+F4"
+                      views:VimHint.Keys=":q"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).CloseTabCommand}"
+                      CommandParameter="{Binding}" />
+            <MenuItem x:Name="TabMenuCloseOthers"
+                      Header="Close _Others"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).CloseOtherTabsCommand}"
+                      CommandParameter="{Binding}" />
+            <MenuItem x:Name="TabMenuCloseToRight"
+                      Header="Close to the _Right"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).CloseTabsToRightCommand}"
+                      CommandParameter="{Binding}" />
+            <MenuItem x:Name="TabMenuCloseAll"
+                      Header="Close _All"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).CloseAllTabsCommand}"
+                      CommandParameter="{Binding}" />
+            <Separator />
+            <MenuItem x:Name="TabMenuCopyPath"
+                      Header="Copy _Path"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).CopyPathCommand}"
+                      CommandParameter="{Binding}" />
+            <Separator />
+            <MenuItem x:Name="TabMenuSplitRight"
+                      Header="Split Ri_ght"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).SplitTabRightCommand}"
+                      CommandParameter="{Binding}" />
+            <MenuItem x:Name="TabMenuSplitDown"
+                      Header="Split _Down"
+                      Command="{Binding #Tabs.((vm:EditorPaneViewModel)DataContext).SplitTabDownCommand}"
+                      CommandParameter="{Binding}" />
+          </ContextMenu>
+        </ListBox.ContextMenu>
         <ListBox.ItemsPanel>
           <ItemsPanelTemplate>
             <StackPanel Orientation="Horizontal" />

@@ -1,5 +1,117 @@
 # Release notes
 
+## 1.24.0 — 2026-12-11
+
+A minor release with two additions and two fixes. It adds no setting:
+
+- the explorer copies the path of a file or a folder, in full or from the explorer's folder;
+- a right-click on a tab opens a menu to close tabs, copy the tab's path or split the tab off;
+- with Vim on, a selection made with the mouse is a visual selection, so the next key acts on it;
+- syntax colours no longer go missing after a file is opened or after a scroll.
+
+### Copying a path from the explorer
+
+- **The explorer's right-click menu has two new items, after Delete:**
+  - **Copy Path** (Shift+Alt+C) puts the full path of the file or folder on the clipboard;
+  - **Copy Relative Path** (Ctrl+Shift+Alt+C) puts its path from the explorer's folder, with the platform's
+    separators: `src\App.cs` on Windows, `src/App.cs` on Linux and macOS.
+- **The two keys work in the tree** on the selected file or folder, as F2 and Delete do.
+- **A right-click on the tree's empty part selects nothing.** Copy Path then copies the explorer's folder itself, and
+  Copy Relative Path is disabled.
+- **The rows that only say something**, *Reading…* or *No access*, offer neither copy.
+- **The status line confirms** with *Copied* and the path. If the clipboard refuses the copy, as when another program
+  holds it, the status line says *The path could not be copied* and why, and nothing else happens.
+- **Help → Key Bindings** lists both keys under *Files & tabs*.
+
+### A menu on the tabs
+
+- **A right-click on a tab opens a menu about that tab.** It does not switch to the tab. The menu has:
+  - **Close** (Ctrl+F4, or `:q` with Vim on);
+  - **Close Others**, disabled when the tab is the pane's only one;
+  - **Close to the Right**, disabled on the last tab;
+  - **Close All**;
+  - **Copy Path**, which copies the full path of the tab's file, as the explorer's Copy Path does. It is disabled for
+    an untitled document;
+  - **Split Right** and **Split Down**, which move the tab into a new pane on that side, as dropping it near that
+    edge does. They are disabled when the tab is the pane's only one.
+- **Closing several tabs closes them one by one.** Each tab with unsaved changes asks about them, as Ctrl+F4 does.
+  **Cancel** stops there, and the tabs not yet closed stay open.
+- **Close All on a pane of a split closes the pane too,** as closing its last tab does. On the only pane, it leaves
+  the pane empty.
+- **After an item, the keyboard goes back to the text.** After a split, it is in the new pane.
+- **A right-click on the empty part of a tab strip opens no menu.** A double-click there still opens a new tab.
+- **Help → Key Bindings** lists *Right-click a tab* under *Files & tabs*.
+
+### Mouse selections are visual selections with Vim on
+
+- **A drag on the text, or a Shift+click, now selects in visual mode,** and the status bar shows `VISUAL`:
+  - before, the text was selected but the mode stayed NORMAL, so the next key acted on the caret. `d` waited for a
+    motion instead of deleting the selection;
+  - the mode changes when the button is released;
+  - a double-click already selected a word in visual mode, and still does.
+- **In a visual mode, a drag or a Shift+click replaces the visual selection** with the one the mouse made. Before,
+  the editor showed the new selection, but the next key acted on the old one.
+- **A click or a drag on the line numbers selects whole lines in linewise visual mode,** and the status bar shows
+  `V-LINE`, as after `V`.
+- **A press inside a selection starts a new selection,** as anywhere else. Before, pressing inside the selection and
+  dragging picked the text up and moved it, without Vim knowing. Text and files dropped from elsewhere still land in
+  the editor.
+- **A menu's Cut, Copy, Paste or Delete ends a visual mode.** This covers the right-click menu's four items and the
+  Edit menu's Cut, Copy and Paste. Vim's `d`, `y` and `p` do the same:
+  - the caret goes where a click would put it;
+  - `gv` selects the same text again.
+
+  Before, the mode stayed VISUAL after the edit: after a Cut, on text that was no longer there.
+- **Unchanged:**
+  - a plain click places the caret and ends a visual mode;
+  - in insert mode, the mouse selects as before, and the mode stays insert;
+  - Alt with a drag still makes a block selection. Vim's block mode is not in the editor, so the mode stays as it
+    was;
+  - with Vim off, the mouse works as before, and dragging a selection still moves the text.
+- **Help → Key Bindings** lists *Drag, Shift+click* under *Visual mode*.
+
+### Syntax colours stay on
+
+- **A file now opens in its colours.** Before, a file could open with no colour at all, a Markdown file often:
+  - only the text typed in it afterwards was coloured;
+  - moving its tab to another pane was the only way to colour the rest;
+  - it could happen however the file was opened: the Open dialog, a drop, a double-click in the system or the
+    explorer.
+- **Lines no longer lose their colours after a scroll.** This was the *Known issue* of releases 1.10 to 1.23. A line
+  drawn before its colours were ready is now coloured as soon as they are, wherever you scrolled in between.
+- **A file can show plain for a moment after it opens,** the first time its pane shows that language, while the
+  editor prepares the language's colours in the background. The window keeps responding meanwhile.
+
+### Upgrading from 1.23
+
+- **Your settings carry over** unchanged. 1.24 adds no settings key.
+- **The session stays in format version 2,** as 1.23 writes it, so you can go from 1.23 to 1.24 and back.
+- **On Windows, an MSI built from 1.24 upgrades the installed version** in place, 1.23.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.24.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- **No package moves.**
+- Microsoft.Extensions.Hosting stays at **10.0.16**, the latest 10.0 patch. Its 11.0.1 belongs to .NET 11 and is not
+  taken: the editor runs on .NET 10.
+- **The Avalonia set is held back at 12.1.4,** with Enigma.Avalonia.Desktop 1.3.0. Avalonia 12.1.6 and 12.2.1 are
+  out, but the set moves as a whole, and Enigma.Avalonia.Desktop has not moved.
+- Nothing else has an update.
+
+### Compatibility
+
+- Unchanged from 1.23.0: Windows 10/11, Linux (X11) and macOS; .NET 10; Avalonia 12.1.4 and AvaloniaEdit 12.0.0.
+
+### Version
+
+- **1.24.0** is a minor release under Semantic Versioning. It:
+  - adds path copies to the explorer, and a menu to the tabs;
+  - makes mouse selections visual selections with Vim on;
+  - fixes the syntax colours.
+
+  The settings file, the session file and every default setting stay as they were.
+
 ## 1.23.0 — 2026-12-10
 
 A minor release for files that other programs have open. It adds no command and no setting:

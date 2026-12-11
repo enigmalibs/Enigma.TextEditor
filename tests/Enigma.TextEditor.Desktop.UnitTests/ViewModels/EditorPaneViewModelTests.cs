@@ -182,6 +182,8 @@ public sealed class EditorPaneViewModelTests
         public void ShowStatus(string message)
         {
         }
+
+        public Task<bool> CopyPathAsync(string path) => Task.FromResult(true);
     }
 
     private static DocumentViewModel Buffer(string name)

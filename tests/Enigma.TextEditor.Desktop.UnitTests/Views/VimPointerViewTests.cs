@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using AvaloniaEdit.Editing;
 using AvaloniaEdit.Rendering;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.Views;
@@ -191,6 +192,218 @@ public sealed class VimPointerViewTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(7, Editor(window).CaretOffset);
             window.Close();
         });
+
+    [Fact]
+    public void ADrag_InNormalMode_SelectsTheTextInVisualMode_ForTheNextOperator()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Words));
+            MainWindow window = Show(harness);
+
+            // From just before 'b' to just before 'z': the editor selects "bar ba".
+            Drag(window, Before(window, line: 1, column: 5), Before(window, line: 1, column: 11));
+
+            Assert.Equal("VISUAL", ModeText(window));
+            Assert.Equal("bar ba", Editor(window).SelectedText);
+            Assert.Equal(9, Editor(window).CaretOffset);
+
+            window.KeyTextInput("d");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("foo z\n", Editor(window).Document.Text);
+            Assert.Equal("NORMAL", ModeText(window));
+            window.Close();
+        });
+
+    [Fact]
+    public void ADragBackwards_PutsTheCaretOnTheFirstCharacter()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Words));
+            MainWindow window = Show(harness);
+
+            Drag(window, Before(window, line: 1, column: 11), Before(window, line: 1, column: 5));
+
+            Assert.Equal("VISUAL", ModeText(window));
+            Assert.Equal("bar ba", Editor(window).SelectedText);
+            Assert.Equal(4, Editor(window).CaretOffset);
+
+            window.KeyTextInput("y");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("NORMAL", ModeText(window));
+            Assert.Equal("bar ba", harness.VimShared.Registers.Get('"')?.Text);
+            window.Close();
+        });
+
+    [Fact]
+    public void AShiftClick_InNormalMode_SelectsFromTheCaretInVisualMode()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Words));
+            MainWindow window = Show(harness);
+            Click(window, Before(window, line: 1, column: 1));
+
+            Point to = Before(window, line: 1, column: 7);
+            window.MouseDown(to, MouseButton.Left, RawInputModifiers.Shift);
+            window.MouseUp(to, MouseButton.Left, RawInputModifiers.Shift);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("VISUAL", ModeText(window));
+            Assert.Equal("foo ba", Editor(window).SelectedText);
+            Assert.Equal(5, Editor(window).CaretOffset);
+            window.Close();
+        });
+
+    [Fact]
+    public void ADrag_InLinewiseVisualMode_ReplacesTheSelection_Charwise()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Text));
+            MainWindow window = Show(harness);
+            window.KeyTextInput("V");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("V-LINE", ModeText(window));
+
+            Drag(window, Before(window, line: 2, column: 2), Before(window, line: 2, column: 5));
+
+            Assert.Equal("VISUAL", ModeText(window));
+            Assert.Equal("efg", Editor(window).SelectedText);
+
+            window.KeyTextInput("d");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("abc\ndh\n", Editor(window).Document.Text);
+            window.Close();
+        });
+
+    [Fact]
+    public void AClickOnALineNumber_SelectsThatLine_InLinewiseVisualMode()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "one\ntwo\nthree\n"));
+            MainWindow window = Show(harness);
+
+            Click(window, OnLineNumber(window, line: 2));
+
+            Assert.Equal("V-LINE", ModeText(window));
+
+            window.KeyTextInput("d");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("one\nthree\n", Editor(window).Document.Text);
+            window.Close();
+        });
+
+    [Fact]
+    public void ADragOverTheLineNumbers_SelectsThoseLines_InLinewiseVisualMode()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "one\ntwo\nthree\nfour\n"));
+            MainWindow window = Show(harness);
+
+            Drag(window, OnLineNumber(window, line: 1), OnLineNumber(window, line: 3));
+
+            Assert.Equal("V-LINE", ModeText(window));
+
+            window.KeyTextInput("d");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("four\n", Editor(window).Document.Text);
+            window.Close();
+        });
+
+    [Fact]
+    public void AnAltDrag_LeavesItsBlockToTheEditor_InNormalMode()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "abcd\nefgh\nijkl\n"));
+            MainWindow window = Show(harness);
+            Point from = Before(window, line: 1, column: 2);
+            Point to = Before(window, line: 3, column: 4);
+
+            window.MouseDown(from, MouseButton.Left, RawInputModifiers.Alt);
+            window.MouseMove(to, RawInputModifiers.LeftMouseButton | RawInputModifiers.Alt);
+            window.MouseUp(to, MouseButton.Left, RawInputModifiers.Alt);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.IsType<RectangleSelection>(Editor(window).TextArea.Selection);
+            Assert.Equal("NORMAL", ModeText(window));
+            window.Close();
+        });
+
+    [Fact]
+    public void ADrag_InInsertMode_StaysInInsertMode()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Words));
+            MainWindow window = Show(harness);
+            window.KeyTextInput("i");
+
+            Drag(window, Before(window, line: 1, column: 5), Before(window, line: 1, column: 11));
+
+            Assert.Equal("INSERT", ModeText(window));
+            Assert.Equal("bar ba", Editor(window).SelectedText);
+            window.Close();
+        });
+
+    [Fact]
+    public void WithVimOff_ADragSelects_AsTheEditorAlwaysDid()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new(settings => settings.VimEnabled = false);
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", Words));
+            MainWindow window = Show(harness);
+
+            Drag(window, Before(window, line: 1, column: 5), Before(window, line: 1, column: 11));
+
+            Assert.Equal("bar ba", Editor(window).SelectedText);
+            Assert.Equal(10, Editor(window).CaretOffset);
+            window.Close();
+        });
+
+    /// <summary>
+    /// A point on a line's number, in the window's coordinates: on its last digit, drawn against the margin's right
+    /// edge — the margin has no background, and only what it draws takes the pointer.
+    /// </summary>
+    internal static Point OnLineNumber(MainWindow window, int line)
+    {
+        AvaloniaEdit.TextEditor editor = Editor(window);
+        TextView view = editor.TextArea.TextView;
+        view.EnsureVisualLines();
+        LineNumberMargin margin = editor.TextArea.LeftMargins.OfType<LineNumberMargin>().Single();
+
+        double y = view.GetVisualPosition(new TextViewPosition(line, 1), VisualYPosition.LineMiddle).Y - view.ScrollOffset.Y;
+
+        return margin.TranslatePoint(new Point(margin.Bounds.Width - 3, y), window)!.Value;
+    }
+
+    /// <summary>
+    /// A point just inside a character's left edge — where the editor puts the caret before it — in the window's
+    /// coordinates.
+    /// </summary>
+    internal static Point Before(MainWindow window, int line, int column)
+    {
+        TextView view = Editor(window).TextArea.TextView;
+        view.EnsureVisualLines();
+
+        Point edge = view.GetVisualPosition(new TextViewPosition(line, column), VisualYPosition.LineMiddle) - view.ScrollOffset;
+
+        return view.TranslatePoint(edge + new Point(1, 0), window)!.Value;
+    }
+
+    // The moves carry the held button, as a real drag's do: the line numbers only extend a selection while it is down.
+    internal static void Drag(MainWindow window, Point from, Point to)
+    {
+        window.MouseDown(from, MouseButton.Left);
+        window.MouseMove(new Point((from.X + to.X) / 2, (from.Y + to.Y) / 2), RawInputModifiers.LeftMouseButton);
+        window.MouseMove(to, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(to, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
 
     /// <summary>
     /// A point on a line, well to the right of its last character, in the window's coordinates.
