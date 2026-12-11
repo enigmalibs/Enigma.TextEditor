@@ -95,6 +95,7 @@ public static class HelpCatalog
             Keys("v, V", "Select characters, whole lines; the same key again stops"),
             Keys("Ctrl+A", "Select the whole file, as ggVG does"),
             Keys("Double-click", "Select the word; a triple-click selects the line"),
+            Keys("Drag, Shift+click", "Select in visual mode; on the line numbers, whole lines"),
             Keys("o", "Go to the other end of the selection"),
             Keys("gv", "Select the last selection again"),
             Keys("d, x, c, s, y", "Delete, change, yank the selection"),

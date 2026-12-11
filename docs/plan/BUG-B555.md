@@ -1,6 +1,6 @@
 # BUG-B555 — Mouse selections enter visual mode
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** BUG
 **Branch (PHASE01):** `bugfix/bug-b555-phase01-drag-visual`
 **Branch (PHASE02):** `bugfix/bug-b555-phase02-menu-edits`
@@ -62,7 +62,7 @@ leaves the editor's selection and vim's mode out of step is fixed here.
 
 ## PHASE01 — Drag & Shift+click go visual
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 
