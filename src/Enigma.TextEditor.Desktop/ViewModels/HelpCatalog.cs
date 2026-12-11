@@ -144,6 +144,8 @@ public static class HelpCatalog
             Keys("Double-click or Enter in the explorer", "Open the file; a folder opens or closes"),
             Keys("F2 in the explorer", "Rename the file or folder; its open tabs follow it"),
             Keys("Delete in the explorer", "Move the file or folder to the trash, after asking"),
+            Keys("Shift+Alt+C in the explorer", "Copy the full path of the file or folder"),
+            Keys("Ctrl+Shift+Alt+C in the explorer", "Copy its path from the explorer's folder"),
         ]),
         Section("Panes", PhosphorIcon.Columns, "Ctrl+W, then the key",
         [

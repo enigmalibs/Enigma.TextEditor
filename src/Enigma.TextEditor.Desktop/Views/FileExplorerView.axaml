@@ -139,6 +139,17 @@
                 <ei:Icon Kind="Trash" Size="14" />
               </MenuItem.Icon>
             </MenuItem>
+            <Separator />
+            <MenuItem Header="Copy _Path" InputGesture="Shift+Alt+C" Command="{Binding CopyPathCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="Copy" Size="14" />
+              </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Copy Re_lative Path" InputGesture="Ctrl+Shift+Alt+C" Command="{Binding CopyRelativePathCommand}">
+              <MenuItem.Icon>
+                <ei:Icon Kind="CopySimple" Size="14" />
+              </MenuItem.Icon>
+            </MenuItem>
           </ContextMenu>
         </TreeView.ContextMenu>
         <TreeView.ItemTemplate>

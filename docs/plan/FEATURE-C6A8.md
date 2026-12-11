@@ -1,6 +1,6 @@
 # FEATURE-C6A8 — Copy paths & tab context menu
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch (PHASE01):** `feature/feature-c6a8-phase01-explorer-copy-path`
 **Branch (PHASE02):** `feature/feature-c6a8-phase02-tab-menu`
@@ -52,7 +52,7 @@ A file's or a folder's full path can be put on the clipboard from where the user
 
 ## PHASE01 — Copy paths from the explorer
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

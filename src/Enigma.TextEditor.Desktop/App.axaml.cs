@@ -152,9 +152,9 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Hands the window's host controls and storage provider to the Enigma services, and its dialog host
-    /// to the safety net. Has to run before the window is shown: a service whose host is unregistered
-    /// throws on first use.
+    /// Hands the window's host controls and storage provider to the Enigma services, its dialog host
+    /// to the safety net, and its clipboard to the clipboard service. Has to run before the window is
+    /// shown: a service whose host is unregistered throws on first use.
     /// </summary>
     /// <param name="services">The container.</param>
     /// <param name="window">The main window.</param>
@@ -169,6 +169,7 @@ public partial class App : Application
         services.GetRequiredService<IFileDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<UnhandledErrorReporter>().RegisterHost(window.HostDialog);
+        services.GetRequiredService<ClipboardService>().SetClipboard(window.Clipboard);
     }
 
     // The arguments are looked at on the disk — file, folder or nothing — away from the UI thread, before the start runs.

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using Enigma.TextEditor.Desktop.Extensions;
 using Enigma.TextEditor.Desktop.ViewModels;
 
@@ -15,7 +16,8 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// </summary>
 /// <remarks>
 /// The handlers here are the ones a binding cannot express: a double-click and Enter both mean "open this", Escape
-/// means "back to the text", and the context menu needs the row it was asked for over selected. Everything else — the
+/// means "back to the text", the menu's keys (F2, Delete, the two copy keys) act on the selection, and the context menu
+/// needs the row it was asked for over selected. Everything else — the
 /// rows, their expansion, the selection, the buttons, the menu's commands — is bound. Where the keyboard goes once a
 /// file opens is the window's to say, through <see cref="FileExplorerViewModel.FileOpened"/>.
 /// </remarks>
@@ -91,7 +93,35 @@ public partial class FileExplorerView : UserControl
 
     private void OnTreeKeyDown(object? sender, KeyEventArgs e)
     {
-        if ((e.KeyModifiers != KeyModifiers.None) || (DataContext is not FileExplorerViewModel explorer))
+        if (DataContext is not FileExplorerViewModel explorer)
+        {
+            return;
+        }
+
+        // The menu's copy keys, VS Code's on Windows.
+        if (e.Key == Key.C)
+        {
+            AsyncRelayCommand? copy = e.KeyModifiers switch
+            {
+                KeyModifiers.Shift | KeyModifiers.Alt => explorer.CopyPathCommand,
+                KeyModifiers.Control | KeyModifiers.Shift | KeyModifiers.Alt => explorer.CopyRelativePathCommand,
+                _ => null,
+            };
+
+            if (copy is not null)
+            {
+                if (copy.CanExecute(null))
+                {
+                    copy.ExecuteAsync(null).Forget();
+                }
+
+                e.Handled = true;
+
+                return;
+            }
+        }
+
+        if (e.KeyModifiers != KeyModifiers.None)
         {
             return;
         }

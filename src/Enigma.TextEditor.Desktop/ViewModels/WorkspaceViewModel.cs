@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -38,6 +39,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
     private readonly FileIntake _intake;
     private readonly IUnsavedChangesPrompt _unsaved;
     private readonly StatusMessages _status;
+    private readonly IClipboardService _clipboard;
     private readonly ExCommandHandler _ex;
     private readonly WindowCommandHandler _window;
     private readonly Dictionary<PaneId, EditorPaneViewModel> _byId = [];
@@ -56,6 +58,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
     /// <param name="preferences">How every editor looks.</param>
     /// <param name="ex">Carries out the ex commands the panes' engines recognise.</param>
     /// <param name="window">Carries out the window commands the panes' engines recognise.</param>
+    /// <param name="clipboard">Where a copied path goes.</param>
     public WorkspaceViewModel(
         IDocumentService documents,
         DocumentRegistry registry,
@@ -66,7 +69,8 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         VimSharedState vimShared,
         EditorPreferences preferences,
         ExCommandHandler ex,
-        WindowCommandHandler window)
+        WindowCommandHandler window,
+        IClipboardService clipboard)
     {
         _documents = documents ?? throw new ArgumentNullException(nameof(documents));
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -77,6 +81,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         VimShared = vimShared ?? throw new ArgumentNullException(nameof(vimShared));
         _ex = ex ?? throw new ArgumentNullException(nameof(ex));
         _window = window ?? throw new ArgumentNullException(nameof(window));
+        _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
 
         Layout = new LayoutTree();
@@ -877,6 +882,35 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
 
     /// <inheritdoc />
     public void ShowStatus(string message) => _status.Show(message);
+
+    /// <summary>
+    /// Puts a file's or a folder's full path on the clipboard, and says so on the status line.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>Whether the clipboard took it.</returns>
+    /// <remarks>
+    /// The explorer's <em>Copy Path</em> and <em>Copy Relative Path</em> come here. The status line confirms what was copied, or says why nothing
+    /// was: a clipboard another program holds is not worth a dialog, since nothing is lost.
+    /// </remarks>
+    public async Task<bool> CopyPathAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(path);
+
+        try
+        {
+            await _clipboard.SetTextAsync(path);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ExternalException)
+        {
+            _status.Show($"The path could not be copied: {exception.Message}");
+
+            return false;
+        }
+
+        _status.Show($"Copied {path}");
+
+        return true;
+    }
 
     /// <summary>
     /// Asks about every buffer with unsaved changes before the window closes.
