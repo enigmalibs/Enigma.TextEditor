@@ -196,5 +196,6 @@ completion records live in `docs/done/<ID>.md`.
 | BUG-5FB9         | Colours missing after open or scroll     | DONE      | docs/plan/BUG-5FB9.md         |
 | - PHASE01        | Own the TextMate wiring                  | DONE      | (in BUG-5FB9.md)              |
 | - PHASE02        | Redraw tokens that land on screen        | DONE      | (in BUG-5FB9.md)              |
+| FEATURE-FCEE     | Release 1.24.0                           | TODO      | docs/plan/FEATURE-FCEE.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
