@@ -227,6 +227,153 @@ public sealed class EditorAppearanceTests(HeadlessAvaloniaFixture fixture)
             window.Close();
         });
 
+    [Fact]
+    public void AFarScroll_InALongDocument_ColoursEveryLineOnScreen()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(LongCSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => AllOnScreenColoured(editor), "the top of the file was coloured");
+
+            editor.ScrollToLine(3500);
+
+            await UiWait.UntilAsync(() => FirstOnScreen(editor) > 3000 && AllOnScreenColoured(editor), "every line on screen far down was coloured");
+            window.Close();
+        });
+
+    [Fact]
+    public void ScrollingUpAndDown_KeepsEveryLineOnScreenColoured()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(LongCSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Light, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+
+            foreach (int line in new[] { 2000, 40, 3900, 1200, 1, 2600 })
+            {
+                editor.ScrollToLine(line);
+                await UiWait.UntilAsync(() => AllOnScreenColoured(editor), $"every line on screen around line {line} was coloured");
+            }
+
+            window.Close();
+        });
+
+    [Fact]
+    public void ADocumentSwappedIn_AtTheTop_AfterAFarScroll_IsColouredOnScreen()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(LongCSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            editor.ScrollToLine(3000);
+            await UiWait.UntilAsync(() => FirstOnScreen(editor) > 2500 && AllOnScreenColoured(editor), "the C# far down was coloured");
+
+            editor.DocumentChanged += (_, _) => appearance.SetLanguage(Language("markdown"));
+            editor.Document = new TextDocument(string.Concat(Enumerable.Range(1, 200).Select(i => $"# Heading {i}\n")));
+            editor.ScrollToLine(1);
+
+            await UiWait.UntilAsync(() => FirstOnScreen(editor) == 1 && AllOnScreenColoured(editor), "every markdown heading on screen was coloured");
+            window.Close();
+        });
+
+    [Fact]
+    public void OnceColoured_NothingKeepsRedrawing()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(LongCSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            editor.ScrollToLine(1800);
+            await UiWait.UntilAsync(() => AllOnScreenColoured(editor), "every line on screen was coloured");
+            int rebuilt = 0;
+            editor.TextArea.TextView.VisualLinesChanged += (_, _) => rebuilt++;
+
+            // The tokenizer goes on below the screen for a while, and may repaint a line on screen once more; a
+            // redraw that called for another would never leave the view quiet.
+            System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+            bool quiet = false;
+
+            while (!quiet && (clock.Elapsed < UiWait.Deadline))
+            {
+                int before = rebuilt;
+                await Task.Delay(250);
+                await UiWait.SettleAsync();
+                quiet = rebuilt == before;
+            }
+
+            Assert.True(quiet, $"The view was still being redrawn after {clock.Elapsed.TotalSeconds:0.0} s ({rebuilt} rebuilds).");
+            Assert.True(AllOnScreenColoured(editor));
+            window.Close();
+        });
+
+    [Fact]
+    public void PlainText_ScrolledFar_IsNeitherColouredNorRedrawn()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(LongCSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(LanguageInfo.PlainText);
+            editor.ScrollToLine(2500);
+            await UiWait.SettleAsync();
+
+            int rebuilt = 0;
+            editor.TextArea.TextView.VisualLinesChanged += (_, _) => rebuilt++;
+            await Task.Delay(300);
+            await UiWait.SettleAsync();
+
+            Assert.Equal(0, rebuilt);
+            Assert.False(IsColoured(editor, line: FirstOnScreen(editor)));
+            window.Close();
+        });
+
+    [Fact]
+    public void TokensFromAModelNoLongerShown_AndAfterDispose_AreIgnored()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(CSharp) };
+            Window window = Show(editor);
+            List<Exception> reported = [];
+            EditorAppearance appearance = new(editor, ThemeVariant.Dark, reported.Add);
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the C# keywords were coloured");
+            await UiWait.SettleAsync();
+            int rebuilt = 0;
+            editor.TextArea.TextView.VisualLinesChanged += (_, _) => rebuilt++;
+
+            // Not IDisposable, though it has a Dispose.
+            TextMateSharp.Model.TMModel stranger = new(new StrangerLines());
+
+            try
+            {
+                appearance.ModelTokensChanged(new TextMateSharp.Model.ModelTokensChangedEvent(new TextMateSharp.Model.Range(1, 3), stranger));
+                await UiWait.SettleAsync();
+                Assert.Equal(0, rebuilt);
+
+                // Taking the colouring off redraws once; nothing after that.
+                appearance.Dispose();
+                await UiWait.SettleAsync();
+                rebuilt = 0;
+                appearance.ModelTokensChanged(new TextMateSharp.Model.ModelTokensChangedEvent(new TextMateSharp.Model.Range(1, 3), stranger));
+                await UiWait.SettleAsync();
+            }
+            finally
+            {
+                stranger.Dispose();
+            }
+
+            Assert.Equal(0, rebuilt);
+            Assert.Empty(reported);
+            window.Close();
+        });
+
+    private static readonly string LongCSharp = string.Concat(Enumerable.Range(0, 4000).Select(i => $"public int Field{i} = {i};\n"));
+
     private const string CSharp = "public sealed class A\n{\n    private int _b;\n}\n";
 
     private static readonly LanguageCatalog Catalog = new();
@@ -251,6 +398,46 @@ public sealed class EditorAppearanceTests(HeadlessAvaloniaFixture fixture)
         Color? plain = Colour(editor.Foreground);
 
         return visual.Elements.Any(element => Colour(element.TextRunProperties.ForegroundBrush) is { } colour && (colour != plain));
+    }
+
+    // Every line on screen that has text is coloured: the long samples have something to colour on each line.
+    private static bool AllOnScreenColoured(AvaloniaTextEditor editor)
+    {
+        TextView view = editor.TextArea.TextView;
+        view.EnsureVisualLines();
+
+        return view.VisualLines.Count > 0
+            && view.VisualLines
+                .Where(line => line.FirstDocumentLine.Length > 0)
+                .All(line => IsColoured(editor, line.FirstDocumentLine.LineNumber));
+    }
+
+    private static int FirstOnScreen(AvaloniaTextEditor editor)
+    {
+        TextView view = editor.TextArea.TextView;
+        view.EnsureVisualLines();
+
+        return view.VisualLines.Count > 0 ? view.VisualLines[0].FirstDocumentLine.LineNumber : 0;
+    }
+
+    // A model the appearance never built: the lines of a document that is not the editor's.
+    private sealed class StrangerLines : TextMateSharp.Model.AbstractLineList
+    {
+        public StrangerLines() => AddLine(0);
+
+        public override void UpdateLine(int lineIndex)
+        {
+        }
+
+        public override int GetNumberOfLines() => 1;
+
+        public override TextMateSharp.Grammars.LineText GetLineTextIncludingTerminators(int lineIndex) => new("x");
+
+        public override int GetLineLength(int lineIndex) => 1;
+
+        public override void Dispose()
+        {
+        }
     }
 
     // The first element's brush on line 1, which the C# sample starts with a keyword.

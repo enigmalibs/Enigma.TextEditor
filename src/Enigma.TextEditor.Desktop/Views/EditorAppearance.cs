@@ -45,8 +45,23 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// another one stayed plain until it was typed in (BUG-5FB9). The document is shown plain while its
 /// grammar compiles, as it is while its lines are tokenized.
 /// </para>
+/// <para>
+/// The tokens are listened to here, not by the library's transformer, which only paints (BUG-5FB9).
+/// The transformer redraws the lines whose tokens arrive only if they are on screen by a range it
+/// caches when the visual lines change, and it captures that range when the tokens arrive, not when
+/// the redraw runs: after a document swap or a scroll the range is the old one, and lines drawn
+/// before their tokens existed stay plain. Here each arrival marks its lines; one redraw at a time
+/// then repaints the marked lines that are on screen when it runs. A line drawn before its tokens
+/// existed is repainted when they arrive, wherever the view has gone since; one drawn after is
+/// painted with them.
+/// </para>
+/// <para>
+/// The visible lines are not tokenized ahead of the background tokenizer from here: tokenized
+/// before the lines above them, they came out as one uncoloured token, marked up to date, which the
+/// tokenizer then never revisited.
+/// </para>
 /// </remarks>
-public sealed class EditorAppearance : IDisposable
+public sealed class EditorAppearance : IDisposable, IModelTokensChangedListener
 {
     private const string ForegroundKey = "EnigmaForegroundBrush";
     private const string LineNumbersKey = "EnigmaForegroundTertiaryBrush";
@@ -83,6 +98,14 @@ public sealed class EditorAppearance : IDisposable
     // Each scope's grammar, compiled — or being compiled — once for the editor's lifetime; null when the scope has
     // none.
     private readonly Dictionary<string, Task<IGrammar?>> _grammars = new(StringComparer.Ordinal);
+
+    // The lines whose tokens have arrived since the last redraw, as line indexes, and the model they came from;
+    // written by the tokenizer's thread, read on the UI thread.
+    private readonly object _arrivedGate = new();
+    private ITMModel? _arrivedFrom;
+    private int _arrivedFirst = int.MaxValue;
+    private int _arrivedLast = -1;
+    private bool _redrawPosted;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EditorAppearance"/> class and paints the editor.
@@ -335,7 +358,7 @@ public sealed class EditorAppearance : IDisposable
         _painter = new TextMateColoringTransformer(view, _failureHandler);
         _painter.SetTheme(_registry.GetTheme());
         _painter.SetModel(document, _tokens);
-        _tokens.AddModelTokensChangedListener(_painter);
+        _tokens.AddModelTokensChangedListener(this);
         view.LineTransformers.Add(_painter);
 
         // Last: giving the model its grammar starts the background tokenizer, whose first lines must find
@@ -357,11 +380,7 @@ public sealed class EditorAppearance : IDisposable
 
         if (tokens is not null)
         {
-            if (painter is not null)
-            {
-                tokens.RemoveModelTokensChangedListener(painter);
-            }
-
+            tokens.RemoveModelTokensChangedListener(this);
             tokens.Dispose();
         }
 
@@ -371,6 +390,102 @@ public sealed class EditorAppearance : IDisposable
         {
             _editor.TextArea.TextView.LineTransformers.Remove(painter);
             painter.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Marks the lines whose tokens have just arrived, and posts a redraw of them unless one is pending.
+    /// </summary>
+    /// <param name="e">The lines, numbered from 1, and the model they come from.</param>
+    /// <remarks>
+    /// Called by the tokenizer's thread, and on the UI thread when the line model has the lines on screen tokenized
+    /// after a scroll. It only records: the editor is read and redrawn on the UI thread, when the redraw runs.
+    /// </remarks>
+    public void ModelTokensChanged(ModelTokensChangedEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+
+        if (e.Ranges is not { Count: > 0 } ranges)
+        {
+            return;
+        }
+
+        bool post;
+
+        lock (_arrivedGate)
+        {
+            // Lines of a model replaced since the last redraw are another document's.
+            if (!ReferenceEquals(_arrivedFrom, e.Model))
+            {
+                _arrivedFrom = e.Model;
+                _arrivedFirst = int.MaxValue;
+                _arrivedLast = -1;
+            }
+
+            foreach (TextMateSharp.Model.Range range in ranges)
+            {
+                _arrivedFirst = Math.Min(_arrivedFirst, range.FromLineNumber - 1);
+                _arrivedLast = Math.Max(_arrivedLast, range.ToLineNumber - 1);
+            }
+
+            post = !_redrawPosted;
+            _redrawPosted = true;
+        }
+
+        if (post)
+        {
+            Dispatcher.UIThread.Post(RedrawArrived);
+        }
+    }
+
+    // Repaints the lines whose tokens have arrived that are on screen now — whatever was on screen when they arrived.
+    private void RedrawArrived()
+    {
+        ITMModel? from;
+        int first;
+        int last;
+
+        lock (_arrivedGate)
+        {
+            from = _arrivedFrom;
+            first = _arrivedFirst;
+            last = _arrivedLast;
+            _arrivedFrom = null;
+            _arrivedFirst = int.MaxValue;
+            _arrivedLast = -1;
+            _redrawPosted = false;
+        }
+
+        TextView view = _editor.TextArea.TextView;
+
+        // A model since replaced; or visual lines being rebuilt, which read the tokens as they are now.
+        if (_disposed || (_tokens is null) || !ReferenceEquals(from, _tokens) || (last < first) || !view.VisualLinesValid)
+        {
+            return;
+        }
+
+        int start = -1;
+        int end = -1;
+
+        foreach (VisualLine line in view.VisualLines)
+        {
+            int top = line.FirstDocumentLine.LineNumber - 1;
+            int bottom = line.LastDocumentLine.LineNumber - 1;
+
+            if ((bottom < first) || (top > last))
+            {
+                continue;
+            }
+
+            int lineStart = line.FirstDocumentLine.Offset;
+            int lineEnd = line.LastDocumentLine.Offset + line.LastDocumentLine.TotalLength;
+            start = (start < 0) ? lineStart : Math.Min(start, lineStart);
+            end = Math.Max(end, lineEnd);
+        }
+
+        if (start >= 0)
+        {
+            view.Redraw(start, end - start);
         }
     }
 

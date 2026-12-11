@@ -1,6 +1,6 @@
 # BUG-5FB9 — Colours missing after open or scroll
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** BUG
 **Branch (PHASE01):** `bugfix/bug-5fb9-phase01-own-textmate`
 **Branch (PHASE02):** `bugfix/bug-5fb9-phase02-redraw-on-screen`
@@ -78,7 +78,7 @@ BUG-4A17, which this item supersedes).
 
 ## PHASE02 — Redraw tokens that land on screen
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 
