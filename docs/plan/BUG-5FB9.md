@@ -1,6 +1,6 @@
 # BUG-5FB9 — Colours missing after open or scroll
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** BUG
 **Branch (PHASE01):** `bugfix/bug-5fb9-phase01-own-textmate`
 **Branch (PHASE02):** `bugfix/bug-5fb9-phase02-redraw-on-screen`
@@ -56,7 +56,7 @@ BUG-4A17, which this item supersedes).
 
 ## PHASE01 — Own the TextMate wiring
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

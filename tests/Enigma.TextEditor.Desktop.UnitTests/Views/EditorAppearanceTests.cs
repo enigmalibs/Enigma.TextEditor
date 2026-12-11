@@ -1,10 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using AvaloniaEdit.Document;
+using AvaloniaEdit.Rendering;
+using AvaloniaEdit.TextMate;
+using Enigma.TextEditor.Desktop.Services;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.Views;
 using Xunit;
@@ -89,6 +94,175 @@ public sealed class EditorAppearanceTests(HeadlessAvaloniaFixture fixture)
             Assert.NotSame(Resource(editor, "EditorLinkBrush", ThemeVariant.Light), editor.TextArea.TextView.LinkTextForegroundBrush);
             window.Close();
         });
+
+    [Fact]
+    public void ACSharpDocument_IsColoured_OnceTheTokenizerHasRun()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(CSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+
+            appearance.SetLanguage(Language("csharp"));
+
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the C# keywords were coloured");
+            Assert.Equal("source.cs", appearance.ScopeName);
+            window.Close();
+        });
+
+    [Fact]
+    public void PlainText_TakesTheColoursAway_AndTheLanguageBack_BringsThem()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(CSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the C# keywords were coloured");
+
+            appearance.SetLanguage(LanguageInfo.PlainText);
+            await UiWait.UntilAsync(() => !IsColoured(editor, line: 1), "Plain Text took the colours away");
+            Assert.Empty(editor.TextArea.TextView.LineTransformers.OfType<TextMateColoringTransformer>());
+
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "C# coloured them again");
+            Assert.Single(editor.TextArea.TextView.LineTransformers.OfType<TextMateColoringTransformer>());
+            window.Close();
+        });
+
+    [Fact]
+    public void ADocumentSwappedIn_WithItsLanguage_IsColoured()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(CSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Light, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the C# keywords were coloured");
+
+            // As a tab switch does it: the pane sets the new document's language as the document changes.
+            editor.DocumentChanged += (_, _) => appearance.SetLanguage(Language("markdown"));
+            editor.Document = new TextDocument("# Title\n\nSome **bold** text.\n");
+
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the markdown heading was coloured");
+            Assert.Equal("text.html.markdown", appearance.ScopeName);
+            Assert.Single(editor.TextArea.TextView.LineTransformers.OfType<TextMateColoringTransformer>());
+            window.Close();
+        });
+
+    [Fact]
+    public void ADocumentSwappedIn_InTheSameLanguage_WhileItsGrammarIsStillNew_IsColouredToo()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument("namespace N;\n") };
+            Window window = Show(editor);
+            List<Exception> reported = [];
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, reported.Add);
+
+            // At once, before the grammar has been compiled: a tokenizer that found it being compiled by the first
+            // document's waited for an edit to wake it, and the second document stayed plain.
+            appearance.SetLanguage(Language("csharp"));
+            editor.Document = new TextDocument(CSharp);
+
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the swapped-in C# document was coloured");
+            Assert.Empty(reported);
+            window.Close();
+        });
+
+    [Fact]
+    public void TwoDocumentsOpenedInTurn_InALanguageNotYetCompiled_AreBothColoured()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument("# One\n") };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            TextDocument first = editor.Document;
+            TextDocument second = new("# Two\n\nSome *text*.\n");
+
+            appearance.SetLanguage(Language("markdown"));
+            editor.Document = second;
+            editor.Document = first;
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the first markdown document was coloured");
+
+            editor.Document = second;
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the second markdown document was coloured");
+            window.Close();
+        });
+
+    [Fact]
+    public void ASwitchOfVariant_KeepsTheTextColoured()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(CSharp) };
+            Window window = Show(editor);
+            using EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the C# keywords were coloured");
+            IBrush? dark = KeywordBrush(editor);
+
+            appearance.Apply(ThemeVariant.Light);
+
+            await UiWait.UntilAsync(
+                () => IsColoured(editor, line: 1) && !Equals(Colour(KeywordBrush(editor)), Colour(dark)),
+                "the keyword took Light+'s colour");
+            window.Close();
+        });
+
+    [Fact]
+    public void Disposing_TakesTheColouringOffTheEditor()
+        => fixture.RunAsync(async () =>
+        {
+            AvaloniaTextEditor editor = new() { Document = new TextDocument(CSharp) };
+            Window window = Show(editor);
+            EditorAppearance appearance = new(editor, ThemeVariant.Dark, _ => { });
+            appearance.SetLanguage(Language("csharp"));
+            await UiWait.UntilAsync(() => IsColoured(editor, line: 1), "the C# keywords were coloured");
+
+            appearance.Dispose();
+            editor.Document = new TextDocument(CSharp);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Empty(editor.TextArea.TextView.LineTransformers.OfType<TextMateColoringTransformer>());
+            Assert.False(IsColoured(editor, line: 1));
+            window.Close();
+        });
+
+    private const string CSharp = "public sealed class A\n{\n    private int _b;\n}\n";
+
+    private static readonly LanguageCatalog Catalog = new();
+
+    private static LanguageInfo Language(string id)
+        => Catalog.Find(id) ?? throw new Xunit.Sdk.XunitException($"No language {id}.");
+
+    /// <summary>
+    /// Whether a line on screen is painted in more than the editor's one foreground: what a grammar's colours do,
+    /// and what a line drawn before its tokens existed does not.
+    /// </summary>
+    internal static bool IsColoured(AvaloniaTextEditor editor, int line)
+    {
+        TextView view = editor.TextArea.TextView;
+        view.EnsureVisualLines();
+
+        if (view.GetVisualLine(line) is not { } visual)
+        {
+            return false;
+        }
+
+        Color? plain = Colour(editor.Foreground);
+
+        return visual.Elements.Any(element => Colour(element.TextRunProperties.ForegroundBrush) is { } colour && (colour != plain));
+    }
+
+    // The first element's brush on line 1, which the C# sample starts with a keyword.
+    private static IBrush? KeywordBrush(AvaloniaTextEditor editor)
+    {
+        TextView view = editor.TextArea.TextView;
+        view.EnsureVisualLines();
+
+        return view.GetVisualLine(1)?.Elements.FirstOrDefault()?.TextRunProperties.ForegroundBrush;
+    }
+
+    private static Color? Colour(IBrush? brush) => (brush as ISolidColorBrush)?.Color;
 
     // In a shown window, so the palette's brushes resolve as they do in the application.
     private static Window Show(AvaloniaTextEditor editor)
