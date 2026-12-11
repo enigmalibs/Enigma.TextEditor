@@ -5,9 +5,13 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop) and
 [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.23** — a file another program has open now opens, even while that program writes it, such as a log
-> being written or a CSV open in a spreadsheet; and a file another program locks outright is reported as locked, with
-> what to do. 1.22 brought `Ctrl+A`, with Vim on, selecting the whole file in linewise visual mode, as `ggVG` does, so
+> **What's new in 1.24** — the explorer's right-click menu copies the path of a file or a folder, in full or from the
+> explorer's folder; a right-click on a tab opens a menu to close it, the others, those to its right or all, copy its
+> path or split it off; with Vim on, a selection made with the mouse is a visual selection, so the next key acts on
+> it; and syntax colours no longer go missing after a file is opened or after a scroll. 1.23 brought opening a file
+> another program has open, even while that program writes it, such as a log being written or a CSV open in a
+> spreadsheet; and a file another program locks outright reported as locked, with what to do. 1.22 brought `Ctrl+A`,
+> with Vim on, selecting the whole file in linewise visual mode, as `ggVG` does, so
 > `Ctrl+A` then `c` replaces everything; the Edit menu's and the right-click Select All do the same. 1.21 brought saving
 > that can no longer leave a file empty or cut short: the new contents are written beside it and put in its place in one
 > step; the window keeps responding while files are read and written on a slow disk or a network path; and the session
@@ -54,7 +58,9 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 > [RELEASENOTES.md](RELEASENOTES.md).
 
 **Tabs and panes.** Each pane holds its documents as tabs. A dot marks unsaved changes, and a tab closes with its **×**,
-a middle click or Ctrl+F4. A double-click on the empty part of a pane's tab strip opens a new untitled tab there. Ctrl+Tab and Ctrl+Shift+Tab, or `gt` and `gT`, move between tabs. Panes split any way you
+a middle click or Ctrl+F4. A double-click on the empty part of a pane's tab strip opens a new untitled tab there. A
+right-click on a tab opens its menu: close it, the others, those to its right or all, copy its file's path, or split it
+off to the right or below. Ctrl+Tab and Ctrl+Shift+Tab, or `gt` and `gT`, move between tabs. Panes split any way you
 like: right or down from the **View** menu, `Ctrl+W v` and `Ctrl+W s`, or `:vs` and `:sp`, each opening a new untitled
 document in the new pane, or the file you name (`:sp notes.txt`). The View menu and `Ctrl+W` also close a pane, keep
 only this one, make them all the same size (`g=` too), and move to the next one. With several panes, the one with the
@@ -71,7 +77,8 @@ with the tab in the new half; the half it will take is highlighted while you dra
 
 - motions and counts;
 - operators and text objects (`dw`, `ci(`, `yiw`, `>}`);
-- visual and line-visual modes;
+- visual and line-visual modes, which the mouse enters too: a drag, a Shift+click or a double-click selects in visual
+  mode, and the line numbers select whole lines;
 - registers and macros;
 - `.` to repeat;
 - `/` and `?` searches that highlight every match as you type, and after Enter, until `:noh`;
@@ -96,7 +103,8 @@ opens a file in the pane you are in, Esc goes back to the text, **Refresh** read
 outside the editor, and **Close Folder** empties the panel. Its right-click menu creates a file (which opens) or a
 folder, renames one (F2; the tabs of the files it moves follow them) and deletes one (Delete), to the Recycle Bin or
 the trash after asking, or for good after asking again where there is none; the tabs of deleted files close, unless
-they hold unsaved changes. Dropped near an edge of a pane's text, they split that pane on that side and open in the new half; as for
+they hold unsaved changes. It also copies a file's or a folder's full path (Shift+Alt+C), or its path from the
+explorer's folder (Ctrl+Shift+Alt+C). Dropped near an edge of a pane's text, they split that pane on that side and open in the new half; as for
 a tab, the part of the pane they will go to is highlighted while you drag. A name that does not exist yet, in a folder that does, opens an empty document that the first save
 creates. A file opened from the system — a double-click, *Open with* — while the editor is running opens as a tab in
 the window you used last, which comes to the front; started without a file, the editor opens a new window, so

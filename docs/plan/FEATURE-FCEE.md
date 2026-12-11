@@ -1,6 +1,6 @@
 # FEATURE-FCEE — Release 1.24.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-fcee-release-1-24-0`
 **Run:** feature/2026-12-11-release-1-24-0
