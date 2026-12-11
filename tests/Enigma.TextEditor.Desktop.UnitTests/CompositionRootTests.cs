@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.LogicalTree;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.TextEditor.Core.Configuration;
@@ -58,6 +59,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(SessionAutosave))]
     [InlineData(typeof(EditorLifecycle))]
     [InlineData(typeof(WorkspaceSession))]
+    [InlineData(typeof(IClipboardService))]
     public void TheContainer_ResolvesEveryService(Type serviceType)
     {
         using TempFolder folder = new();
@@ -83,6 +85,32 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
             Assert.Same(
                 host.Services.GetRequiredService<UnhandledErrorReporter>(),
                 host.Services.GetRequiredService<IUnhandledErrorReporter>());
+        });
+    }
+
+    [Fact]
+    public void TheClipboardService_IsOneInstance_UnderBothNames_AndTakesTheWindowsClipboard()
+    {
+        using TempFolder folder = new();
+
+        fixture.RunAsync(async () =>
+        {
+            using IHost host = BuildHost(folder);
+            MainWindow window = host.Services.GetRequiredService<MainWindow>();
+            window.DataContext = host.Services.GetRequiredService<MainWindowViewModel>();
+            IClipboardService clipboard = host.Services.GetRequiredService<IClipboardService>();
+
+            Assert.Same(host.Services.GetRequiredService<ClipboardService>(), clipboard);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => clipboard.SetTextAsync("too early"));
+
+            App.RegisterHosts(host.Services, window);
+            window.Show();
+            await clipboard.SetTextAsync(@"C:\work\notes.md");
+
+            Assert.Equal(
+                @"C:\work\notes.md",
+                await UiWait.ValueAsync(() => window.Clipboard!.TryGetTextAsync(), text => text == @"C:\work\notes.md"));
+            window.Close();
         });
     }
 

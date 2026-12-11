@@ -13,7 +13,8 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// <para>
 /// The items are the view's, declared with their headers, gestures and Vim hints; here each one, found by its name, is
 /// given its action and the editor's answer to whether it can run. Those answers are not observable, so they are read
-/// as the menu opens. Undo, redo and select all go through the view, which sends them to Vim while it is on.
+/// as the menu opens. Undo, redo and select all go through the view, which sends them to Vim while it is on. Cut, copy,
+/// paste and delete are the editor's, and Vim is told about them once they are done, so a visual mode ends with them.
 /// </para>
 /// <para>
 /// After an item has run, the keyboard goes back to the text the menu was opened on, which also gives its pane the
@@ -31,23 +32,25 @@ internal static class EditorContextMenu
     /// <param name="undo">Takes back the last change, as the Edit menu does.</param>
     /// <param name="redo">Puts back what undo took.</param>
     /// <param name="selectAll">Selects everything, as the Edit menu does: with Vim on, in linewise visual mode.</param>
+    /// <param name="afterEdit">Runs after a cut, copy, paste or delete, so Vim leaves a visual mode.</param>
     /// <exception cref="InvalidOperationException">An item is missing from the menu.</exception>
-    public static void Attach(ContextMenu menu, AvaloniaTextEditor editor, Action undo, Action redo, Action selectAll)
+    public static void Attach(ContextMenu menu, AvaloniaTextEditor editor, Action undo, Action redo, Action selectAll, Action afterEdit)
     {
         ArgumentNullException.ThrowIfNull(menu);
         ArgumentNullException.ThrowIfNull(editor);
         ArgumentNullException.ThrowIfNull(undo);
         ArgumentNullException.ThrowIfNull(redo);
         ArgumentNullException.ThrowIfNull(selectAll);
+        ArgumentNullException.ThrowIfNull(afterEdit);
 
         (string Name, Func<bool> CanRun, Action Run)[] items =
         [
             ("MenuUndo", () => editor.CanUndo, undo),
             ("MenuRedo", () => editor.CanRedo, redo),
-            ("MenuCut", () => editor.CanCut, editor.Cut),
-            ("MenuCopy", () => editor.CanCopy, editor.Copy),
-            ("MenuPaste", () => editor.CanPaste, editor.Paste),
-            ("MenuDelete", () => editor.CanDelete, editor.Delete),
+            ("MenuCut", () => editor.CanCut, () => Edit(editor.Cut, afterEdit)),
+            ("MenuCopy", () => editor.CanCopy, () => Edit(editor.Copy, afterEdit)),
+            ("MenuPaste", () => editor.CanPaste, () => Edit(editor.Paste, afterEdit)),
+            ("MenuDelete", () => editor.CanDelete, () => Edit(editor.Delete, afterEdit)),
             ("MenuSelectAll", () => editor.CanSelectAll, selectAll),
         ];
 
@@ -70,5 +73,11 @@ internal static class EditorContextMenu
 
             menu.Opening += (_, _) => item.IsEnabled = canRun();
         }
+    }
+
+    private static void Edit(Action edit, Action afterEdit)
+    {
+        edit();
+        afterEdit();
     }
 }

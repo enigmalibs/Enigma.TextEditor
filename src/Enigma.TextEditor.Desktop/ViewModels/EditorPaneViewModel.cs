@@ -34,6 +34,12 @@ public sealed class EditorPaneViewModel : ObservableObject
         _host = host ?? throw new ArgumentNullException(nameof(host));
 
         CloseTabCommand = new AsyncRelayCommand<EditorTabViewModel>(OnCloseTabAsync);
+        CloseOtherTabsCommand = new AsyncRelayCommand<EditorTabViewModel>(OnCloseOtherTabsAsync, tab => Holds(tab) && (Tabs.Count > 1));
+        CloseTabsToRightCommand = new AsyncRelayCommand<EditorTabViewModel>(OnCloseTabsToRightAsync, tab => Holds(tab) && (Tabs.IndexOf(tab!) < Tabs.Count - 1));
+        CloseAllTabsCommand = new AsyncRelayCommand<EditorTabViewModel>(_ => OnCloseAllTabsAsync(), _ => Tabs.Count > 0);
+        CopyPathCommand = new AsyncRelayCommand<EditorTabViewModel>(OnCopyPathAsync, tab => tab?.Document.FilePath is not null);
+        SplitTabRightCommand = new RelayCommand<EditorTabViewModel>(tab => SplitOff(tab, FocusDirection.Right), tab => CanSplitOff(tab));
+        SplitTabDownCommand = new RelayCommand<EditorTabViewModel>(tab => SplitOff(tab, FocusDirection.Down), tab => CanSplitOff(tab));
     }
 
     /// <summary>
@@ -103,6 +109,40 @@ public sealed class EditorPaneViewModel : ObservableObject
     /// Gets the command behind a tab's close button, and a middle click on it.
     /// </summary>
     public AsyncRelayCommand<EditorTabViewModel> CloseTabCommand { get; }
+
+    /// <summary>
+    /// Gets the tab menu's <em>Close Others</em>: closes every tab of this pane but the one given, asking about unsaved
+    /// changes as closing each would, and stopping at the first question cancelled.
+    /// </summary>
+    public AsyncRelayCommand<EditorTabViewModel> CloseOtherTabsCommand { get; }
+
+    /// <summary>
+    /// Gets the tab menu's <em>Close to the Right</em>: closes the tabs after the one given, on the same terms.
+    /// </summary>
+    public AsyncRelayCommand<EditorTabViewModel> CloseTabsToRightCommand { get; }
+
+    /// <summary>
+    /// Gets the tab menu's <em>Close All</em>: closes every tab of this pane, on the same terms — and with the last one the
+    /// pane, unless it is the only one.
+    /// </summary>
+    public AsyncRelayCommand<EditorTabViewModel> CloseAllTabsCommand { get; }
+
+    /// <summary>
+    /// Gets the tab menu's <em>Copy Path</em>: puts the full path of the tab's file on the clipboard; not for an untitled
+    /// buffer.
+    /// </summary>
+    public AsyncRelayCommand<EditorTabViewModel> CopyPathCommand { get; }
+
+    /// <summary>
+    /// Gets the tab menu's <em>Split Right</em>: moves the tab into a new pane on this pane's right, as dropping it on that
+    /// edge does; not for the pane's only tab.
+    /// </summary>
+    public RelayCommand<EditorTabViewModel> SplitTabRightCommand { get; }
+
+    /// <summary>
+    /// Gets the tab menu's <em>Split Down</em>: moves the tab into a new pane below this one, on the same terms.
+    /// </summary>
+    public RelayCommand<EditorTabViewModel> SplitTabDownCommand { get; }
 
     /// <summary>
     /// Shows a buffer: activates the tab already showing it, or adds one at the end of the strip.
@@ -320,6 +360,21 @@ public sealed class EditorPaneViewModel : ObservableObject
         => _host.SplitWithFilesAsync(this, paths, side);
 
     /// <summary>
+    /// Has the tab menu's items ask again whether they can run — as it opens, when the tabs may have changed since it last
+    /// asked.
+    /// </summary>
+    public void RefreshTabCommands()
+    {
+        CloseTabCommand.NotifyCanExecuteChanged();
+        CloseOtherTabsCommand.NotifyCanExecuteChanged();
+        CloseTabsToRightCommand.NotifyCanExecuteChanged();
+        CloseAllTabsCommand.NotifyCanExecuteChanged();
+        CopyPathCommand.NotifyCanExecuteChanged();
+        SplitTabRightCommand.NotifyCanExecuteChanged();
+        SplitTabDownCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
     /// Reports that colouring the text failed, without interrupting the editing.
     /// </summary>
     /// <param name="failure">What went wrong.</param>
@@ -332,4 +387,40 @@ public sealed class EditorPaneViewModel : ObservableObject
 
     private Task OnCloseTabAsync(EditorTabViewModel? tab)
         => tab is null ? Task.CompletedTask : _host.CloseTabAsync(this, tab);
+
+    private bool Holds(EditorTabViewModel? tab) => (tab is not null) && Tabs.Contains(tab);
+
+    private Task OnCloseOtherTabsAsync(EditorTabViewModel? tab)
+        => Holds(tab) ? CloseEachAsync([.. Tabs.Where(other => !ReferenceEquals(other, tab))]) : Task.CompletedTask;
+
+    private Task OnCloseTabsToRightAsync(EditorTabViewModel? tab)
+        => Holds(tab) ? CloseEachAsync([.. Tabs.Skip(Tabs.IndexOf(tab!) + 1)]) : Task.CompletedTask;
+
+    private Task OnCloseAllTabsAsync() => CloseEachAsync([.. Tabs]);
+
+    // One by one, as the user would close them: each asks about its own unsaved changes, and a cancelled question means
+    // the user wants to stop there.
+    private async Task CloseEachAsync(IReadOnlyList<EditorTabViewModel> tabs)
+    {
+        foreach (EditorTabViewModel tab in tabs)
+        {
+            if (Tabs.Contains(tab) && !await _host.CloseTabAsync(this, tab))
+            {
+                return;
+            }
+        }
+    }
+
+    private Task OnCopyPathAsync(EditorTabViewModel? tab)
+        => tab?.Document.FilePath is { } path ? _host.CopyPathAsync(path) : Task.CompletedTask;
+
+    private bool CanSplitOff(EditorTabViewModel? tab) => Holds(tab) && _host.CanSplitWithTab(this, tab!);
+
+    private void SplitOff(EditorTabViewModel? tab, FocusDirection side)
+    {
+        if (CanSplitOff(tab))
+        {
+            _host.SplitWithTab(this, tab!, side);
+        }
+    }
 }

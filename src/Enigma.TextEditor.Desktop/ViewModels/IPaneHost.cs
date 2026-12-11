@@ -122,4 +122,11 @@ public interface IPaneHost
     /// </summary>
     /// <param name="message">The message.</param>
     void ShowStatus(string message);
+
+    /// <summary>
+    /// Puts a file's full path on the clipboard, and says so on the status line.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <returns>Whether the clipboard took it.</returns>
+    Task<bool> CopyPathAsync(string path);
 }

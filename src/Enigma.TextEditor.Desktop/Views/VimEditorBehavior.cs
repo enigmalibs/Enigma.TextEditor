@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using AvaloniaEdit.Editing;
 using Enigma.TextEditor.Core.Vim;
 using Enigma.TextEditor.Desktop.Services;
 using AvaloniaTextEditor = AvaloniaEdit.TextEditor;
@@ -53,10 +54,15 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// Pointer gestures on the text are AvaloniaEdit's, and the engine is told what they did once they
 /// are done (BUG-47C2): a plain click that left nothing selected put the caret down
 /// (<see cref="VimEngine.PlaceCaret"/>), which in the command modes brings it back onto the line's
-/// last character and ends a visual mode; a double-click selected a word, which becomes a visual
-/// selection, and a triple-click whole lines, which become a linewise one
-/// (<see cref="VimEngine.AdoptSelection"/>). Insert mode keeps the caret and the selection as the
-/// pointer left them.
+/// last character and ends a visual mode. Any gesture that left text selected hands the selection to
+/// the engine as a visual one (<see cref="VimEngine.AdoptSelection"/>), as vim does with the mouse:
+/// a double-click's word, a drag, a click with Shift — charwise — and a triple-click's whole lines,
+/// or lines picked on the line numbers by a click or a drag — linewise (BUG-B555). In a visual mode
+/// the new selection replaces the engine's. A block selection (Alt with a drag) is left to the editor:
+/// the engine has no block mode. Insert mode keeps the caret and the selection as the pointer left
+/// them. A press inside the selection starts a new one rather than dragging the text away, and the
+/// menus' Cut, Copy, Paste and Delete end a visual mode (<see cref="AfterMenuEdit"/>), so neither
+/// changes the text under a visual selection behind the engine's back.
 /// </para>
 /// <para>
 /// The engine's options are seeded from the editor's own on every attach — the indentation size and
@@ -108,10 +114,13 @@ public sealed class VimEditorBehavior
     private bool _highlightConnected;
 
     // The click count of the left-button press on the text the pointer is still holding down, or 0 when
-    // none is — what the release is told the gesture was. And whether Shift was held with it, which
-    // extends the selection rather than placing the caret.
+    // none is — what the release is told the gesture was. Whether Shift was held with it, which
+    // extends the selection rather than placing the caret. And whether it was on the line numbers,
+    // which pick whole lines.
     private int _pressClicks;
     private bool _pressExtends;
+    private bool _pressOnLineNumbers;
+
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VimEditorBehavior"/> class.
@@ -244,6 +253,9 @@ public sealed class VimEditorBehavior
             // After the text area's own handlers, which place the caret and make the selection the
             // engine is then told about — and which handle the press, hence handled events too.
             _editor.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+
+            // Before them: vim has no text drag-and-drop (BUG-B555).
+            _editor.AddHandler(InputElement.PointerPressedEvent, OnPointerPressing, RoutingStrategies.Tunnel);
             _editor.AddHandler(InputElement.PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Bubble, handledEventsToo: true);
         }
         else
@@ -253,6 +265,7 @@ public sealed class VimEditorBehavior
             _editor.RemoveHandler(InputElement.KeyDownEvent, OnKeyDownAfterEditor);
             _editor.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressed);
             _editor.RemoveHandler(InputElement.PointerReleasedEvent, OnPointerReleased);
+            _editor.RemoveHandler(InputElement.PointerPressedEvent, OnPointerPressing);
             _pressClicks = 0;
         }
 
@@ -413,6 +426,23 @@ public sealed class VimEditorBehavior
         }
     }
 
+    /// <summary>
+    /// Tells the engine a menu's Cut, Copy, Paste or Delete has acted on the editor's selection: a visual mode
+    /// ends, as <c>d</c>, <c>y</c> or <c>p</c> would end it, the caret placed as a click would place it (BUG-B555).
+    /// </summary>
+    /// <remarks>
+    /// The menus act on the editor and its clipboard, not on vim's registers, so the edit itself is the editor's;
+    /// without this, the mode would stay visual over text that has moved or gone. Outside a visual mode the caret
+    /// is left where the edit put it — in insert mode, after what was pasted.
+    /// </remarks>
+    public void AfterMenuEdit()
+    {
+        if (Routed() && (_engine.Mode is VimMode.Visual or VimMode.VisualLine))
+        {
+            _engine.PlaceCaret();
+        }
+    }
+
     // The same test OnKeyDown makes before offering the engine a key: a menu's undo or select all goes
     // where the key would have gone.
     private bool Routed() => _attached && !_editor.IsReadOnly && (_editor.Document is not null);
@@ -502,8 +532,8 @@ public sealed class VimEditorBehavior
     }
 
     /// <summary>
-    /// Whether a pointer event was raised over the text itself — not over the line numbers, the
-    /// scrollbars or the find panel, which have pointer gestures of their own.
+    /// Whether a pointer event was raised over the text itself — not over the scrollbars or the find
+    /// panel, which have pointer gestures of their own.
     /// </summary>
     private bool IsOnText(object? source)
     {
@@ -512,14 +542,43 @@ public sealed class VimEditorBehavior
         return (source is Visual visual) && (ReferenceEquals(visual, view) || view.IsVisualAncestorOf(visual));
     }
 
+    /// <summary>
+    /// Whether a pointer event was raised over the line numbers, where a click picks a line and a drag
+    /// several.
+    /// </summary>
+    private static bool IsOnLineNumbers(object? source)
+        => (source as Visual)?.FindAncestorOfType<LineNumberMargin>(includeSelf: true) is not null;
+
+    // A plain press inside the selection would have the editor pick the text up, to move it wherever the pointer lets
+    // go — behind the engine's back. Vim has no such thing: a press there starts a new selection, as anywhere else. So
+    // the selection is let go of before the editor sees the press, which then does what a plain press does anywhere:
+    // it clears the selection and puts the caret down. The editor still takes text and files dropped from elsewhere.
+    private void OnPointerPressing(object? sender, PointerPressedEventArgs e)
+    {
+        if ((e.ClickCount == 1)
+            && !e.KeyModifiers.HasFlag(KeyModifiers.Shift)
+            && !_editor.TextArea.Selection.IsEmpty
+            && IsOnText(e.Source)
+            && e.GetCurrentPoint(_editor).Properties.IsLeftButtonPressed)
+        {
+            _editor.TextArea.ClearSelection();
+        }
+    }
+
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _pressClicks = 0;
 
         if (_editor.IsReadOnly
             || (_editor.Document is null)
-            || !IsOnText(e.Source)
             || !e.GetCurrentPoint(_editor).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        _pressOnLineNumbers = IsOnLineNumbers(e.Source);
+
+        if (!_pressOnLineNumbers && !IsOnText(e.Source))
         {
             return;
         }
@@ -529,9 +588,9 @@ public sealed class VimEditorBehavior
 
         // A double-click has selected its word by now: visual mode from the moment it lands, so the
         // mode the status bar shows is right while the button is still down.
-        if (_pressClicks >= 2)
+        if ((_pressClicks >= 2) && !_pressOnLineNumbers)
         {
-            AdoptPointerSelection(_pressClicks);
+            AdoptPointerSelection(linewise: _pressClicks >= 3);
         }
     }
 
@@ -547,24 +606,28 @@ public sealed class VimEditorBehavior
             return;
         }
 
-        // A plain click that left nothing selected put the caret down. A drag, or a click with Shift,
-        // made a selection, which stays a selection made with the mouse. A double-click is taken over
-        // again as it ends: dragging after it reaches further a word at a time.
-        if ((clicks == 1) && !_pressExtends && _editor.TextArea.Selection.IsEmpty)
+        // A plain click that left nothing selected put the caret down. Whatever left text selected —
+        // a drag, a click with Shift, a double-click taken over again as it ends (dragging after it
+        // reaches further a word at a time) — is a visual selection: linewise when it was made on the
+        // line numbers or by a triple-click, charwise otherwise.
+        if (_editor.TextArea.Selection.IsEmpty)
         {
             _engine.PlaceCaret();
         }
-        else if (clicks >= 2)
+        else
         {
-            AdoptPointerSelection(clicks);
+            AdoptPointerSelection(linewise: _pressOnLineNumbers || (clicks >= 3));
         }
     }
 
     /// <summary>
-    /// Hands the engine the selection a double- or triple-click has made, as a visual selection.
+    /// Hands the engine the selection a pointer gesture has made, as a visual selection.
     /// </summary>
-    /// <param name="clicks">The gesture's click count.</param>
-    private void AdoptPointerSelection(int clicks)
+    /// <param name="linewise">
+    /// Whether the gesture picks whole lines — a triple-click, the line numbers — which becomes linewise
+    /// when the selection does cover whole lines.
+    /// </param>
+    private void AdoptPointerSelection(bool linewise)
     {
         AvaloniaEdit.Editing.Selection selection = _editor.TextArea.Selection;
 
@@ -576,6 +639,12 @@ public sealed class VimEditorBehavior
             return;
         }
 
+        // A block, made with Alt and a drag: the engine has no mode for it, and it stays the editor's.
+        if (selection is RectangleSelection)
+        {
+            return;
+        }
+
         AvaloniaEdit.Document.ISegment segment = selection.SurroundingSegment;
 
         // The caret is on the far edge: at the start of a selection dragged backwards.
@@ -583,7 +652,7 @@ public sealed class VimEditorBehavior
         int anchor = backwards ? segment.EndOffset : segment.Offset;
         int active = backwards ? segment.Offset : segment.EndOffset;
 
-        _engine.AdoptSelection(anchor, active, linewise: (clicks >= 3) && CoversWholeLines(segment));
+        _engine.AdoptSelection(anchor, active, linewise: linewise && CoversWholeLines(segment));
     }
 
     // From the start of a line to the end of one — its last character or its line break: what a

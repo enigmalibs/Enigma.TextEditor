@@ -80,6 +80,8 @@ public sealed class FileExplorerViewModel : ObservableObject
         NewFolderCommand = new AsyncRelayCommand(NewFolderAsync, () => HasFolder);
         RenameCommand = new AsyncRelayCommand(RenameAsync, () => SelectedNode is { IsInformational: false });
         DeleteCommand = new AsyncRelayCommand(DeleteAsync, () => SelectedNode is { IsInformational: false });
+        CopyPathCommand = new AsyncRelayCommand(CopyPathAsync, () => CopyTarget is not null);
+        CopyRelativePathCommand = new AsyncRelayCommand(CopyRelativePathAsync, () => RelativeCopyTarget is not null);
     }
 
     /// <summary>
@@ -109,6 +111,8 @@ public sealed class FileExplorerViewModel : ObservableObject
                 CloseFolderCommand.NotifyCanExecuteChanged();
                 NewFileCommand.NotifyCanExecuteChanged();
                 NewFolderCommand.NotifyCanExecuteChanged();
+                CopyPathCommand.NotifyCanExecuteChanged();
+                CopyRelativePathCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -146,6 +150,8 @@ public sealed class FileExplorerViewModel : ObservableObject
                 OnPropertyChanged(nameof(TargetFolder));
                 RenameCommand.NotifyCanExecuteChanged();
                 DeleteCommand.NotifyCanExecuteChanged();
+                CopyPathCommand.NotifyCanExecuteChanged();
+                CopyRelativePathCommand.NotifyCanExecuteChanged();
             }
         }
     }
@@ -199,6 +205,18 @@ public sealed class FileExplorerViewModel : ObservableObject
     public AsyncRelayCommand DeleteCommand { get; }
 
     /// <summary>
+    /// Gets <em>Copy Path</em> (Shift+Alt+C): puts the full path of the selected file or folder — or of the folder shown,
+    /// with nothing selected — on the clipboard.
+    /// </summary>
+    public AsyncRelayCommand CopyPathCommand { get; }
+
+    /// <summary>
+    /// Gets <em>Copy Relative Path</em> (Ctrl+Shift+Alt+C): puts the path of the selected file or folder, from the folder
+    /// shown, on the clipboard.
+    /// </summary>
+    public AsyncRelayCommand CopyRelativePathCommand { get; }
+
+    /// <summary>
     /// Gets the folder something new goes into: the selected folder, the folder of the selected file or of the selected
     /// row about a folder, else the folder shown; <see langword="null"/> with none open.
     /// </summary>
@@ -208,6 +226,26 @@ public sealed class FileExplorerViewModel : ObservableObject
         { IsFile: true } file => Path.GetDirectoryName(file.FullPath) ?? FolderPath,
         { } row => row.FullPath,
     };
+
+    /// <summary>
+    /// Gets the path <see cref="CopyPathCommand"/> copies: the selected file's or folder's, else the folder shown's;
+    /// <see langword="null"/> over a row about a folder, or with no folder open.
+    /// </summary>
+    public string? CopyTarget => SelectedNode switch
+    {
+        null => FolderPath,
+        { IsInformational: true } => null,
+        { } row => row.FullPath,
+    };
+
+    /// <summary>
+    /// Gets the path <see cref="CopyRelativePathCommand"/> copies: the selected file's or folder's, from the folder shown;
+    /// <see langword="null"/> with nothing selected — the folder itself — or over a row about a folder.
+    /// </summary>
+    public string? RelativeCopyTarget
+        => (FolderPath is { } folder) && (SelectedNode is { IsInformational: false } row)
+            ? Path.GetRelativePath(folder, row.FullPath)
+            : null;
 
     /// <summary>
     /// Shows a folder in place of the one shown, and shows the explorer.
@@ -305,6 +343,11 @@ public sealed class FileExplorerViewModel : ObservableObject
         await _workspace.OpenAsync(path);
         FileOpened?.Invoke(this, EventArgs.Empty);
     }
+
+    private Task CopyPathAsync() => CopyTarget is { } path ? _workspace.CopyPathAsync(path) : Task.CompletedTask;
+
+    private Task CopyRelativePathAsync()
+        => RelativeCopyTarget is { } path ? _workspace.CopyPathAsync(path) : Task.CompletedTask;
 
     private async Task NewFileAsync()
     {
