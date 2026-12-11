@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.TextEditor.Core.Layout;
@@ -160,6 +161,81 @@ public sealed class TabStripViewTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(TabStripWheelStep, strip.Offset.X, 0.5);
             window.Close();
         });
+
+    [Fact]
+    public void RightClickingATab_OpensItsMenu_AboutThatTab_WithoutShowingIt()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            EditorTabViewModel a = (await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a\n")))!;
+            EditorTabViewModel b = (await harness.Workspace.OpenAsync(harness.Folder.Write("b.txt", "b\n")))!;
+            MainWindow window = Show(harness);
+            EditorPaneView pane = window.GetVisualDescendants().OfType<EditorPaneView>().Single();
+            ContextMenu menu = pane.FindControl<ContextMenu>("TabMenu")!;
+
+            RightClick(window, TitleOf(window, pane, a));
+            await UiWait.UntilAsync(() => menu.IsOpen, "the right-click opened the tab's menu");
+
+            Assert.Same(a, menu.DataContext);
+            Assert.Same(b, harness.Workspace.ActivePane.ActiveTab);
+            Assert.Equal(
+                ["_Close", "Close _Others", "Close to the _Right", "Close _All", "Copy _Path", "Split Ri_ght", "Split _Down"],
+                menu.Items.OfType<MenuItem>().Select(item => (string?)item.Header));
+            MenuItem close = menu.Items.OfType<MenuItem>().First();
+            Assert.Same(harness.Workspace.ActivePane.CloseTabCommand, close.Command);
+            Assert.Same(a, close.CommandParameter);
+            Assert.Equal(new KeyGesture(Key.F4, KeyModifiers.Control), close.InputGesture);
+            menu.Close();
+            window.Close();
+        });
+
+    [Fact]
+    public void CloseOthers_FromATabsMenu_LeavesThatTab_WithTheKeyboardInItsText()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            EditorTabViewModel a = (await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a\n")))!;
+            await harness.Workspace.OpenAsync(harness.Folder.Write("b.txt", "b\n"));
+            await harness.Workspace.OpenAsync(harness.Folder.Write("c.txt", "c\n"));
+            MainWindow window = Show(harness);
+            EditorPaneView pane = window.GetVisualDescendants().OfType<EditorPaneView>().Single();
+            ContextMenu menu = pane.FindControl<ContextMenu>("TabMenu")!;
+
+            RightClick(window, TitleOf(window, pane, a));
+            await UiWait.UntilAsync(() => menu.IsOpen, "the right-click opened the tab's menu");
+            MenuItem others = menu.Items.OfType<MenuItem>().Single(item => (string?)item.Header == "Close _Others");
+            Assert.True(others.IsEffectivelyEnabled);
+            others.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            await UiWait.UntilAsync(
+                () => (harness.Workspace.ActivePane.Tabs.Count == 1) && pane.EditorControl.TextArea.IsKeyboardFocusWithin,
+                "Close Others left one tab, with the keyboard in its text");
+
+            Assert.Equal([a], harness.Workspace.ActivePane.Tabs);
+            window.Close();
+        });
+
+    [Fact]
+    public void RightClicking_TheStripsEmptyPart_OpensNoMenu()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a\n"));
+            MainWindow window = Show(harness);
+            EditorPaneView pane = window.GetVisualDescendants().OfType<EditorPaneView>().Single();
+            ContextMenu menu = pane.FindControl<ContextMenu>("TabMenu")!;
+
+            RightClick(window, OnStrip(pane, window));
+            await UiWait.SettleAsync();
+
+            Assert.False(menu.IsOpen);
+            window.Close();
+        });
+
+    private static void RightClick(MainWindow window, Point point)
+    {
+        window.MouseDown(point, MouseButton.Right);
+        window.MouseUp(point, MouseButton.Right);
+    }
 
     private static void OpenUntitled(EditorHarness harness, int count)
     {

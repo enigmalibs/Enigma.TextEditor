@@ -883,13 +883,10 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
     /// <inheritdoc />
     public void ShowStatus(string message) => _status.Show(message);
 
-    /// <summary>
-    /// Puts a file's or a folder's full path on the clipboard, and says so on the status line.
-    /// </summary>
-    /// <param name="path">The path.</param>
-    /// <returns>Whether the clipboard took it.</returns>
+    /// <inheritdoc />
     /// <remarks>
-    /// The explorer's <em>Copy Path</em> and <em>Copy Relative Path</em> come here. The status line confirms what was copied, or says why nothing
+    /// A tab's <em>Copy Path</em> comes here, and so do the explorer's <em>Copy Path</em> and <em>Copy Relative
+    /// Path</em>, with a folder's path or a relative one. The status line confirms what was copied, or says why nothing
     /// was: a clipboard another program holds is not worth a dialog, since nothing is lost.
     /// </remarks>
     public async Task<bool> CopyPathAsync(string path)

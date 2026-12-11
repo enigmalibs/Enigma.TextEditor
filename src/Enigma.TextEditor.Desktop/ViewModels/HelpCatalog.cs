@@ -139,6 +139,7 @@ public static class HelpCatalog
             Ex("Ctrl+Tab, gt", "Next tab", VimExCommand.BufferNext),
             Ex("Ctrl+Shift+Tab, gT", "Previous tab", VimExCommand.BufferPrevious),
             Keys("Double-click the tab strip", "New untitled buffer in a new tab of that pane"),
+            Keys("Right-click a tab", "Close it, the others, those to its right or all; copy its path; split it off"),
             Keys("Drop files on a pane", "Open them in that pane"),
             Keys("Drop files on a pane's edge", "Split that pane there, the files in the new half"),
             Keys("Double-click or Enter in the explorer", "Open the file; a folder opens or closes"),

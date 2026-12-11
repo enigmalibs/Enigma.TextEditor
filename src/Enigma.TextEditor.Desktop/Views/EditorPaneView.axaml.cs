@@ -48,6 +48,11 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// takes them whole. A platform drag is reported to the pane under the pointer, so each pane shows its own hint for
 /// files, where for a tab the pane it comes from shows it on the pane it would land on.
 /// </para>
+/// <para>
+/// A right-click on a tab opens the tab menu about that tab, without showing it: close it, the others, the ones to its
+/// right or all of them, copy its file's path, or split it off to the right or below — the menu's twin of dropping it on
+/// that edge (FEATURE-C6A8).
+/// </para>
 /// </remarks>
 public partial class EditorPaneView : UserControl
 {
@@ -128,6 +133,17 @@ public partial class EditorPaneView : UserControl
 
         // Not handled events: Shift+wheel and a sideways swipe already scroll the strip, and must not scroll it twice.
         Tabs.AddHandler(PointerWheelChangedEvent, OnTabsPointerWheelChanged, RoutingStrategies.Bubble);
+
+        // The tab menu: about the tab it is asked for over, which a right press does not select. Tunnelling, so the press
+        // is taken before the list selects with it, and the request before the menu opens on it.
+        TabMenu.DataContext = null;
+        Tabs.AddHandler(PointerPressedEvent, OnTabsRightPressed, RoutingStrategies.Tunnel);
+        Tabs.AddHandler(ContextRequestedEvent, OnTabsContextRequested, RoutingStrategies.Tunnel);
+
+        foreach (MenuItem item in TabMenu.Items.OfType<MenuItem>())
+        {
+            item.Click += OnTabMenuItemClick;
+        }
     }
 
     /// <summary>
@@ -415,6 +431,47 @@ public partial class EditorPaneView : UserControl
         e.Handled = true;
         _pane?.CloseTabCommand.Execute(tab);
     }
+
+    // A right press on a tab would select it — show it — before its menu opens. The menu is about the tab, not a reason to
+    // swap the text under the pointer, as in a browser's strip.
+    private void OnTabsRightPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(Tabs).Properties.IsRightButtonPressed)
+        {
+            e.Handled = true;
+        }
+    }
+
+    // Over a tab, the menu is about that tab. Over the strip's empty part, or its scrollbar, there is no tab to be about,
+    // and no menu.
+    private void OnTabsContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if ((_pane is not { } pane)
+            || (e.Source is not Visual source)
+            || (source.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null)
+            || (source.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is not EditorTabViewModel tab))
+        {
+            e.Handled = true;
+
+            return;
+        }
+
+        TabMenu.DataContext = tab;
+        pane.RefreshTabCommands();
+    }
+
+    // Once an item has run, the keyboard goes back to the text — this pane's, while it is still the one with the keyboard:
+    // a split hands it to the new pane, and closing the last tab of a split closes the pane.
+    private void OnTabMenuItemClick(object? sender, RoutedEventArgs e)
+        => Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (_pane is { IsActive: true, HasActiveTab: true })
+                {
+                    FocusEditor();
+                }
+            },
+            DispatcherPriority.Background);
 
     // The list scrolls each axis by the wheel's own delta, and the strip has no vertical one to scroll: a plain wheel,
     // which only turns vertically, would move nothing. Down goes on to the later tabs, as in a browser's strip.
