@@ -1,6 +1,9 @@
 # BUG-4A17 — Colours missing after a scroll
 
-**Status:** TODO
+> Abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; this plan relied on a protected
+> `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
+
+**Status:** ABANDONED
 **Type:** BUG
 **Branch:** `bugfix/bug-4a17-scroll-colours`
 **Run:** feature/2026-10-21-minimap-keys-dialogs
