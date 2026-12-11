@@ -125,7 +125,7 @@ public partial class EditorPaneView : UserControl
         // editor's own menu acts on the text it was opened on. Each its own helper, listening for the pane's life.
         _ = new PaneFileDrop(this);
         _tabDrag = new TabStripDrag(this, Tabs);
-        EditorContextMenu.Attach(EditorMenu, Editor, Undo, Redo, SelectAll);
+        EditorContextMenu.Attach(EditorMenu, Editor, Undo, Redo, SelectAll, AfterMenuEdit);
 
         // A double-click on the strip's empty part opens a new tab there. Handled events too: the list takes the press
         // the double-click is made of.
@@ -285,6 +285,12 @@ public partial class EditorPaneView : UserControl
             Editor.SelectAll();
         }
     }
+
+    /// <summary>
+    /// Tells vim, while it is on, that a menu's Cut, Copy, Paste or Delete has just acted on the editor
+    /// (<see cref="VimEditorBehavior.AfterMenuEdit"/>): a visual mode ends, as its own operators end it.
+    /// </summary>
+    internal void AfterMenuEdit() => _vim?.AfterMenuEdit();
 
     /// <summary>
     /// Gets the editor's appearance, once the pane is loaded.

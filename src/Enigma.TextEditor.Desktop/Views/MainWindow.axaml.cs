@@ -397,6 +397,7 @@ public partial class MainWindow : Window
 
     private void OnRedoClick(object? sender, RoutedEventArgs e) => EditPane(view => view.Redo());
 
+    // The editor cuts, copies and pastes; vim, while it is on, is told afterwards, so a visual mode ends with them.
     private void OnCutClick(object? sender, RoutedEventArgs e) => Edit(editor => editor.Cut());
 
     private void OnCopyClick(object? sender, RoutedEventArgs e) => Edit(editor => editor.Copy());
@@ -405,7 +406,12 @@ public partial class MainWindow : Window
 
     private void OnSelectAllClick(object? sender, RoutedEventArgs e) => EditPane(view => view.SelectAll());
 
-    private void Edit(Action<AvaloniaTextEditor> action) => EditPane(view => action(view.EditorControl));
+    private void Edit(Action<AvaloniaTextEditor> action)
+        => EditPane(view =>
+        {
+            action(view.EditorControl);
+            view.AfterMenuEdit();
+        });
 
     private void EditPane(Action<EditorPaneView> action)
     {

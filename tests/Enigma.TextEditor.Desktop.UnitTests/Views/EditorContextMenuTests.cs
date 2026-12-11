@@ -30,7 +30,7 @@ public sealed class EditorContextMenuTests(HeadlessAvaloniaFixture fixture)
             ContextMenu menu = new() { Items = { new MenuItem { Name = "MenuUndo" }, new MenuItem { Name = "MenuRedo" } } };
 
             System.InvalidOperationException refused = Assert.Throws<System.InvalidOperationException>(
-                () => EditorContextMenu.Attach(menu, new AvaloniaEdit.TextEditor(), () => { }, () => { }, () => { }));
+                () => EditorContextMenu.Attach(menu, new AvaloniaEdit.TextEditor(), () => { }, () => { }, () => { }, () => { }));
 
             Assert.Contains("MenuCut", refused.Message, System.StringComparison.Ordinal);
         });
