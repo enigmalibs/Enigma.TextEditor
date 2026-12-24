@@ -230,7 +230,7 @@ Core only (`Enigma.TextEditor.Core`, no Avalonia). Nothing calls the new members
 
 ## PHASE03 — Views keep their place or follow
 
-**Status:** TODO
+**Status:** DONE
 
 The pane view reacts to `Refreshing` / `Refreshed`. Tests drive it by calling `ApplyDiskChange` on the shown buffer.
 

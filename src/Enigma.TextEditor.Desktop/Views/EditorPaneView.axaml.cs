@@ -53,6 +53,11 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// right or all of them, copy its file's path, or split it off to the right or below — the menu's twin of dropping it on
 /// that edge (FEATURE-C6A8).
 /// </para>
+/// <para>
+/// A file another program writes changes under the view (FEATURE-594A). Whatever is being read or selected stays where
+/// it is; only a view with nothing selected and its caret on the last line keeps to the end, and scrolls there only when
+/// the end was on screen — scrolling back to read a few lines is not undone by the next one written.
+/// </para>
 /// </remarks>
 public partial class EditorPaneView : UserControl
 {
@@ -92,6 +97,9 @@ public partial class EditorPaneView : UserControl
     // The editor's own scroll viewer, once its template is applied: the one place that knows which part
     // of the text is on screen, and the one whose offset actually moves the view in AvaloniaEdit 12.
     private ScrollViewer? _scroll;
+
+    // How the view stood when its file's new text arrived, until that text is in.
+    private RefreshPlace? _refreshing;
 
     // A tab dragged off the strip to another pane, or to a side of one.
     private readonly TabStripDrag _tabDrag;
@@ -635,7 +643,21 @@ public partial class EditorPaneView : UserControl
             return;
         }
 
-        Editor.CaretOffset = Math.Min(tab.CaretOffset, Editor.Document?.TextLength ?? 0);
+        // Left on the last line of a text that has grown since: the tab was keeping to the end, and still is.
+        int length = Editor.Document?.TextLength ?? 0;
+        int caret = Math.Min(tab.CaretOffset, length);
+        bool toEnd = tab is { KeepsToEnd: true, Document.IsHex: false }
+            && (Editor.Document is { } document)
+            && (document.GetLineByOffset(caret).LineNumber < document.LineCount);
+
+        Editor.CaretOffset = toEnd ? length : caret;
+
+        if (toEnd)
+        {
+            _vim?.PlaceCaret();
+        }
+
+        RecordKeepsToEnd();
 
         // Posted: the text view has to have measured the new document before it can scroll, and the
         // focus has to come after whatever click started this (a tab, a menu) has taken it.
@@ -647,8 +669,15 @@ public partial class EditorPaneView : UserControl
                     return;
                 }
 
-                Editor.ScrollToVerticalOffset(tab.VerticalScrollOffset);
-                Editor.ScrollToHorizontalOffset(tab.HorizontalScrollOffset);
+                if (toEnd)
+                {
+                    Editor.TextArea.Caret.BringCaretToView();
+                }
+                else
+                {
+                    Editor.ScrollToVerticalOffset(tab.VerticalScrollOffset);
+                    Editor.ScrollToHorizontalOffset(tab.HorizontalScrollOffset);
+                }
 
                 if (tab.Document.IsHex && (tab.HexRow >= 0))
                 {
@@ -662,13 +691,16 @@ public partial class EditorPaneView : UserControl
 
     // The editor's indentation options are per control, the indentation is per buffer: they are put in
     // step on every swap, and again whenever the buffer's indentation changes. The buffer followed is
-    // also the one whose reload has to put vim back in normal mode first (OnDocumentReloading).
+    // also the one whose reload has to put vim back in normal mode first (OnDocumentReloading), and
+    // whose file's changes the view keeps its place through (OnDocumentRefreshing).
     private void FollowIndentation(DocumentViewModel? document)
     {
         if (_indented is not null)
         {
             _indented.PropertyChanged -= OnDocumentPropertyChanged;
             _indented.Reloading -= OnDocumentReloading;
+            _indented.Refreshing -= OnDocumentRefreshing;
+            _indented.Refreshed -= OnDocumentRefreshed;
         }
 
         _indented = document;
@@ -677,6 +709,8 @@ public partial class EditorPaneView : UserControl
         {
             _indented.PropertyChanged += OnDocumentPropertyChanged;
             _indented.Reloading += OnDocumentReloading;
+            _indented.Refreshing += OnDocumentRefreshing;
+            _indented.Refreshed += OnDocumentRefreshed;
             ApplyIndentation(_indented);
         }
 
@@ -687,6 +721,114 @@ public partial class EditorPaneView : UserControl
     // session's group is open (BUG-375B). The text is about to be replaced wholesale, as a tab switch
     // replaces it, so the engine starts again the same way — closing the group — before it is.
     private void OnDocumentReloading(object? sender, EventArgs e) => _vim?.OnDocumentChanged();
+
+    // The file's new text is about to go in. Where the view stands decides what it does about it, and can only be told
+    // now, while the old text is still there.
+    private void OnDocumentRefreshing(object? sender, DiskRefreshEventArgs e)
+    {
+        _refreshing = null;
+
+        if (!Shows(sender))
+        {
+            return;
+        }
+
+        _vim?.BeforeDiskRefresh();
+
+        AvaloniaEdit.Editing.Selection selection = Editor.TextArea.Selection;
+        int caret = Editor.CaretOffset;
+
+        if (IsSelecting)
+        {
+            int reach = selection.IsEmpty ? caret : Math.Max(caret, selection.SurroundingSegment.EndOffset);
+            bool touched = e.Change.Offset < reach;
+
+            _refreshing = new RefreshPlace(KeepsToEnd: false, ScrollsToEnd: false, touched, HeldCaret: touched ? null : caret);
+
+            return;
+        }
+
+        bool keepsToEnd = CaretIsOnLastLine();
+
+        _refreshing = new RefreshPlace(
+            keepsToEnd,
+            ScrollsToEnd: keepsToEnd && EndIsInView(),
+            IsTouched: keepsToEnd || (e.Change.Offset <= caret),
+            HeldCaret: null);
+    }
+
+    private void OnDocumentRefreshed(object? sender, DiskRefreshEventArgs e)
+    {
+        if ((_refreshing is not { } place) || !Shows(sender))
+        {
+            return;
+        }
+
+        _refreshing = null;
+
+        if (place.KeepsToEnd)
+        {
+            Editor.CaretOffset = Editor.Document.TextLength;
+        }
+        else if (place.HeldCaret is { } held)
+        {
+            // Text put in right at the caret takes it along, unless a selection ends there: one just started on the
+            // last, empty line would stretch over every line written.
+            Editor.CaretOffset = held;
+        }
+
+        if (place.IsTouched)
+        {
+            _vim?.AfterDiskRefresh();
+        }
+
+        RecordKeepsToEnd();
+
+        if (!place.ScrollsToEnd)
+        {
+            return;
+        }
+
+        // Posted: until the view has measured the new text, it can scroll no further than the old one reached. Asked
+        // again by then, for a key pressed in between that took the caret away or started a selection.
+        Dispatcher.UIThread.Post(
+            () =>
+            {
+                if (Shows(sender) && !IsSelecting && CaretIsOnLastLine())
+                {
+                    Editor.TextArea.Caret.BringCaretToView();
+                }
+            },
+            DispatcherPriority.Background);
+    }
+
+    private bool Shows(object? document)
+        => (document is DocumentViewModel { Document: { } text }) && ReferenceEquals(text, Editor.Document);
+
+    // A visual mode counts even with nothing highlighted, as on an empty line: what is under way is a selection.
+    private bool IsSelecting
+        => !Editor.TextArea.Selection.IsEmpty || (_vim?.Mode is VimMode.Visual or VimMode.VisualLine);
+
+    private bool CaretIsOnLastLine()
+        => (Editor.Document is { } document) && (Editor.TextArea.Caret.Line >= document.LineCount);
+
+    // The last line on screen, give or take half of it: bringing the caret into view stops at the caret's own bottom, a
+    // few pixels above the line's. Measured against the text's own height, not the scroll extent: that one goes on past
+    // the end, until the last line is at the top.
+    private bool EndIsInView()
+    {
+        AvaloniaEdit.Rendering.TextView view = Editor.TextArea.TextView;
+
+        return (_scroll is null) || ((view.VerticalOffset + _scroll.Viewport.Height) >= (view.DocumentHeight - (view.DefaultLineHeight / 2)));
+    }
+
+    private void RecordKeepsToEnd()
+    {
+        if (ShowsCurrentTab)
+        {
+            _current!.KeepsToEnd = CaretIsOnLastLine();
+        }
+    }
 
     private void ApplyLanguage()
         => _appearance?.SetLanguage(_indented?.Language ?? Services.LanguageInfo.PlainText);
@@ -770,6 +912,7 @@ public partial class EditorPaneView : UserControl
         _current!.CaretOffset = Editor.CaretOffset;
         _current.CaretLine = Editor.TextArea.Caret.Line;
         _current.CaretColumn = Editor.TextArea.Caret.Column;
+        RecordKeepsToEnd();
 
         ReportCaretToMinimap();
     }
@@ -790,4 +933,13 @@ public partial class EditorPaneView : UserControl
     // with the incoming document's.
     private bool ShowsCurrentTab
         => (_current is not null) && ReferenceEquals(_current.Document.Document, Editor.Document);
+
+    /// <summary>
+    /// Where the view stood when its file's new text arrived, and so what it does once the text is in.
+    /// </summary>
+    /// <param name="KeepsToEnd">Whether the caret goes to the end of the new text.</param>
+    /// <param name="ScrollsToEnd">Whether the view goes there with it.</param>
+    /// <param name="IsTouched">Whether the caret or the selection stands on text that changed, or is moved.</param>
+    /// <param name="HeldCaret">Where the caret has to be found again, for a selection the change lies after.</param>
+    private readonly record struct RefreshPlace(bool KeepsToEnd, bool ScrollsToEnd, bool IsTouched, int? HeldCaret);
 }
