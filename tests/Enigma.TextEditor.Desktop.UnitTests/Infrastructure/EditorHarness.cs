@@ -30,7 +30,7 @@ internal sealed class EditorHarness : IDisposable
         configure?.Invoke(Settings.Value);
 
         Registry = new DocumentRegistry();
-        Documents = new DocumentService(Registry, Prompts, Messages, Settings, Languages, Binary, NullLogger<DocumentService>.Instance);
+        Documents = new DocumentService(Registry, Prompts, Messages, Settings, Languages, Binary, Confirm, NullLogger<DocumentService>.Instance);
         Preferences = new EditorPreferences(Settings);
         Vim = new VimSession(Settings, StatusLine);
         ExCommands = new ExCommandHandler(Shutdown, StatusLine, Help, Languages, LanguagePicker);

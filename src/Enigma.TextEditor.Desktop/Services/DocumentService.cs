@@ -29,6 +29,7 @@ public sealed class DocumentService : IDocumentService
     private readonly IConfig<AppSettings> _settings;
     private readonly LanguageCatalog _languages;
     private readonly IBinaryFilePrompt _binary;
+    private readonly IConfirmationPrompt _confirm;
     private readonly ILogger<DocumentService> _logger;
 
     /// <summary>
@@ -40,6 +41,7 @@ public sealed class DocumentService : IDocumentService
     /// <param name="settings">The defaults a new or inconclusive file gets.</param>
     /// <param name="languages">The language a file's name implies.</param>
     /// <param name="binary">Asks how to open a file that looks binary or is too large.</param>
+    /// <param name="confirm">Asks before a save replaces what another program wrote meanwhile.</param>
     /// <param name="logger">Where failures are logged.</param>
     public DocumentService(
         DocumentRegistry registry,
@@ -48,6 +50,7 @@ public sealed class DocumentService : IDocumentService
         IConfig<AppSettings> settings,
         LanguageCatalog languages,
         IBinaryFilePrompt binary,
+        IConfirmationPrompt confirm,
         ILogger<DocumentService> logger)
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -56,6 +59,7 @@ public sealed class DocumentService : IDocumentService
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _languages = languages ?? throw new ArgumentNullException(nameof(languages));
         _binary = binary ?? throw new ArgumentNullException(nameof(binary));
+        _confirm = confirm ?? throw new ArgumentNullException(nameof(confirm));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -401,15 +405,56 @@ public sealed class DocumentService : IDocumentService
     private static bool IsLockedByAnotherProgram(Exception failure)
         => OperatingSystem.IsWindows() && (failure is IOException { HResult: SharingViolation or LockViolation });
 
+    // Read on this thread: the document belongs to the thread that built it. The version is taken with the text, because a
+    // keystroke can land while the write is in flight.
+    private static (string Text, ITextSourceVersion Version, TextFileFormat Format) TakeText(DocumentViewModel document)
+        => (document.Document.Text, document.Document.Version, document.Format);
+
+    // Whether a save may replace what the file holds: asked only when another program wrote it since the buffer last read
+    // or wrote it. Another file than the buffer's own is the save picker's to ask about, and one that is gone is simply
+    // written anew.
+    private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath)
+    {
+        if ((document.DiskStamp is not { } known) || !string.Equals(document.FilePath, fullPath, DocumentRegistry.PathComparison))
+        {
+            return true;
+        }
+
+        FileStamp? now = await Task.Run(() => DocumentFile.Stamp(fullPath));
+
+        // Against the stamp as it is by now too: a save started just before this one may have finished meanwhile, or
+        // still be writing, and what it wrote is no other program's.
+        if ((now is null) || (now == known) || (now == document.DiskStamp) || document.IsBeingWritten)
+        {
+            return true;
+        }
+
+        return await _confirm.ConfirmAsync(
+            "This file has changed on disk",
+            $"{Path.GetFileName(fullPath)} was changed by another program after it was read. "
+                + "Saving replaces what it holds now with your text.",
+            "Overwrite");
+    }
+
     private async Task<bool> WriteAsync(DocumentViewModel document, string fullPath)
     {
         try
         {
-            // Read on this thread: the document belongs to the thread that built it. The version is
-            // taken with the text, because a keystroke can land while the write is in flight.
-            string text = document.Document.Text;
-            ITextSourceVersion written = document.Document.Version;
-            TextFileFormat format = document.Format;
+            // Taken first: what is saved is the text as it was when the save was asked for, whatever is typed while the
+            // disk is looked at.
+            (string text, ITextSourceVersion written, TextFileFormat format) = TakeText(document);
+
+            if (!await MayOverwriteAsync(document, fullPath))
+            {
+                return false;
+            }
+
+            // Except that a buffer with no unsaved changes may have taken its file's new text meanwhile — under the
+            // question, for as long as it was up. Nothing was typed into it: what it shows is what is saved.
+            if (!document.IsDirty)
+            {
+                (text, written, format) = TakeText(document);
+            }
 
             // The encoding and every touch of the disk away from the UI thread: a large file, or a slow or
             // disconnected network path, must not stop the window while it is written. The stamp is the file's as this

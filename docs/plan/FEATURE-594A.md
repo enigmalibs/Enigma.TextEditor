@@ -1,6 +1,6 @@
 # FEATURE-594A — Follow files changed on disk
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Branch (PHASE01):** `feature/feature-594a-phase01-file-stamps`
 **Branch (PHASE02):** `feature/feature-594a-phase02-buffer-disk-change`
@@ -424,7 +424,7 @@ The service that makes it happen. After this phase the feature is on.
 
 ## PHASE05 — Ask before saving over a change
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 
