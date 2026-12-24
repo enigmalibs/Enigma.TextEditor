@@ -30,6 +30,9 @@ public sealed class DocumentViewModel : ObservableObject
     private bool _replacing;
     private bool _editedSinceSave;
 
+    // A count, not a flag: a second Ctrl+S can start before the first save is done.
+    private int _writes;
+
     // A change of encoding or line endings: nothing in the text moved, so the undo stack cannot say the
     // buffer differs from its file, and this does until the next save.
     private bool _formatChanged;
@@ -194,6 +197,12 @@ public sealed class DocumentViewModel : ObservableObject
     public bool IsChangedOnDisk { get; set => SetProperty(ref field, value); }
 
     /// <summary>
+    /// Gets a value indicating whether a save is writing the file now: what the disk holds meanwhile is the save's own
+    /// doing, perhaps half done, and not another program's change.
+    /// </summary>
+    public bool IsBeingWritten => _writes > 0;
+
+    /// <summary>
     /// Gets the encoding the buffer is written in, as the status bar and the pickers name it.
     /// </summary>
     public TextEncoding Encoding => TextEncodings.For(Format);
@@ -280,6 +289,16 @@ public sealed class DocumentViewModel : ObservableObject
 
         FilePath = Path.GetFullPath(filePath);
     }
+
+    /// <summary>
+    /// Records that a save starts writing the file. Paired with <see cref="EndWrite"/>, whatever becomes of the save.
+    /// </summary>
+    public void BeginWrite() => _writes++;
+
+    /// <summary>
+    /// Records that the save is done with the file.
+    /// </summary>
+    public void EndWrite() => _writes--;
 
     /// <summary>
     /// Records that the buffer was written to a file.

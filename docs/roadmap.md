@@ -201,7 +201,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | File stamps and text splices             | DONE        | (in FEATURE-594A.md)          |
 | - PHASE02        | Buffers take a disk change in place      | DONE        | (in FEATURE-594A.md)          |
 | - PHASE03        | Views keep their place or follow         | DONE        | (in FEATURE-594A.md)          |
-| - PHASE04        | Watch the open files                     | TODO        | (in FEATURE-594A.md)          |
+| - PHASE04        | Watch the open files                     | DONE        | (in FEATURE-594A.md)          |
 | - PHASE05        | Ask before saving over a change          | TODO        | (in FEATURE-594A.md)          |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.

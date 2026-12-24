@@ -51,12 +51,13 @@ internal sealed class EditorHarness : IDisposable
         // Written on the spot rather than on the thread pool: a tick is over once the dispatcher has run it.
         Autosave = new SessionAutosave(Session, Clock, NullLogger<SessionAutosave>.Instance, work => Task.FromResult(work()));
         WorkspaceSession = new WorkspaceSession(Documents, Registry, StatusLine);
-        Lifecycle = new EditorLifecycle(Workspace, WorkspaceSession, Explorer, firstRun ?? FirstRunState.Returning, FirstRunDialog, Session, Autosave, Shutdown);
+        DiskChanges = new DiskChangeWatcher(Registry, StatusLine, Clock, DiskChangesLog);
+        Lifecycle = new EditorLifecycle(Workspace, WorkspaceSession, Explorer, firstRun ?? FirstRunState.Returning, FirstRunDialog, Session, Autosave, DiskChanges, Shutdown);
         Window = new MainWindowViewModel(Workspace, Explorer, StatusBar, Tools, SettingsMenu, Shell, PreferencesPage, About, Help, Shutdown, Lifecycle);
     }
 
     /// <summary>
-    /// Gets the clock the autosave ticks on: it moves only when a test moves it.
+    /// Gets the clock the autosave and the disk watcher tick on: it moves only when a test moves it.
     /// </summary>
     public ManualTimeProvider Clock { get; } = new();
 
@@ -74,6 +75,16 @@ internal sealed class EditorHarness : IDisposable
     /// Gets what keeps the session while the editor runs.
     /// </summary>
     public SessionAutosave Autosave { get; }
+
+    /// <summary>
+    /// Gets what follows the open files on the disk.
+    /// </summary>
+    public DiskChangeWatcher DiskChanges { get; }
+
+    /// <summary>
+    /// Gets what the disk watcher logged.
+    /// </summary>
+    public RecordingLogger<DiskChangeWatcher> DiskChangesLog { get; } = new();
 
     /// <summary>
     /// Gets where the session is kept — in the temporary folder, never the user's own.
@@ -167,7 +178,9 @@ internal sealed class EditorHarness : IDisposable
 
     public void Dispose()
     {
-        // The lock first: the folder it sits in cannot be removed while it is held.
+        DiskChanges.Dispose();
+
+        // The lock before the folder it sits in, which cannot be removed while it is held.
         Autosave.Dispose();
         Session.Dispose();
         Folder.Dispose();

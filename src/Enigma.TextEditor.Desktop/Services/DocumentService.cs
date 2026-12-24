@@ -413,13 +413,23 @@ public sealed class DocumentService : IDocumentService
 
             // The encoding and every touch of the disk away from the UI thread: a large file, or a slow or
             // disconnected network path, must not stop the window while it is written. The stamp is the file's as this
-            // save left it, so that the save is not taken for another program's change.
-            FileStamp? stamp = await Task.Run(async () =>
-            {
-                await DocumentFile.WriteAsync(fullPath, text, format);
+            // save left it, so that the save is not taken for another program's change — nor is it while it is written.
+            FileStamp? stamp;
+            document.BeginWrite();
 
-                return DocumentFile.Stamp(fullPath);
-            });
+            try
+            {
+                stamp = await Task.Run(async () =>
+                {
+                    await DocumentFile.WriteAsync(fullPath, text, format);
+
+                    return DocumentFile.Stamp(fullPath);
+                });
+            }
+            finally
+            {
+                document.EndWrite();
+            }
 
             document.MarkSaved(fullPath, written, format, stamp);
 

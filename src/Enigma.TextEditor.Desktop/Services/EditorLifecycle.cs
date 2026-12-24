@@ -9,14 +9,14 @@ namespace Enigma.TextEditor.Desktop.Services;
 
 /// <summary>
 /// What happens to the editor as its window opens and closes: the welcome dialog of a first start, the session the
-/// editor last closed with brought back, the files named on the command line, the session kept every few seconds while
-/// the editor runs, and the session kept as it closes.
+/// editor last closed with brought back, the files named on the command line, the open files followed on the disk and the
+/// session kept every few seconds while the editor runs, and the session kept as it closes.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A sequence rather than a feature: each collaborator is one of its steps, and the order between them — the dialog
-/// before any question a file could ask, the session before the files named now, the explorer last, the autosave only
-/// once all of that went through — is what this class is for.
+/// before any question a file could ask, the session before the files named now, the explorer last, what runs on a clock
+/// only once all of that went through — is what this class is for.
 /// </para>
 /// <para>
 /// One for the application, as the window it serves.
@@ -31,6 +31,7 @@ public sealed class EditorLifecycle
     private readonly IFirstRunDialogService _firstRunDialog;
     private readonly ISessionStore _session;
     private readonly SessionAutosave _autosave;
+    private readonly DiskChangeWatcher _diskChanges;
     private readonly IAppShutdown _shutdown;
 
     /// <summary>
@@ -43,6 +44,7 @@ public sealed class EditorLifecycle
     /// <param name="firstRunDialog">The welcome dialog, shown on a first start only.</param>
     /// <param name="session">What the editor showed when it last closed, and where the next close keeps it.</param>
     /// <param name="autosave">Keeps the session while the editor runs, and writes the close's.</param>
+    /// <param name="diskChanges">Follows the open files on the disk while the editor runs.</param>
     /// <param name="shutdown">Whether the close is throwing unsaved changes away (<c>:qa!</c>).</param>
     public EditorLifecycle(
         WorkspaceViewModel workspace,
@@ -52,6 +54,7 @@ public sealed class EditorLifecycle
         IFirstRunDialogService firstRunDialog,
         ISessionStore session,
         SessionAutosave autosave,
+        DiskChangeWatcher diskChanges,
         IAppShutdown shutdown)
     {
         _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
@@ -61,6 +64,7 @@ public sealed class EditorLifecycle
         _firstRunDialog = firstRunDialog ?? throw new ArgumentNullException(nameof(firstRunDialog));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _autosave = autosave ?? throw new ArgumentNullException(nameof(autosave));
+        _diskChanges = diskChanges ?? throw new ArgumentNullException(nameof(diskChanges));
         _shutdown = shutdown ?? throw new ArgumentNullException(nameof(shutdown));
     }
 
@@ -72,8 +76,8 @@ public sealed class EditorLifecycle
 
     /// <summary>
     /// Runs what needs the window on screen: the welcome dialog of a first start, then the session the editor last
-    /// closed with, then the files named on the command line, then the session's explorer — and from then on keeps the
-    /// session every few seconds.
+    /// closed with, then the files named on the command line, then the session's explorer — and from then on follows the
+    /// open files on the disk, and keeps the session every few seconds.
     /// </summary>
     /// <param name="startup">The files and folders named on the command line.</param>
     /// <returns>A task that completes once the files are open and the explorer's folder is listed.</returns>
@@ -111,6 +115,8 @@ public sealed class EditorLifecycle
             {
                 await _explorer.RestoreAsync(session.ExplorerFolder, session.ExplorerVisible);
             }
+
+            _diskChanges.Start();
 
             // What a close would keep, so that a crash brings back what closing would have.
             _autosave.Start(() => Capture(keepUnsaved: !_shutdown.DiscardChangesOnExit));
@@ -165,7 +171,12 @@ public sealed class EditorLifecycle
     }
 
     /// <summary>
-    /// The window has closed: the session it kept as it closed is the last one written, and no later tick replaces it.
+    /// The window has closed: the open files are followed no more, the session it kept as it closed is the last one
+    /// written, and no later tick replaces it.
     /// </summary>
-    public void WindowClosed() => _autosave.Stop();
+    public void WindowClosed()
+    {
+        _diskChanges.Stop();
+        _autosave.Stop();
+    }
 }

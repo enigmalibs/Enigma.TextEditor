@@ -307,7 +307,7 @@ The pane view reacts to `Refreshing` / `Refreshed`. Tests drive it by calling `A
 
 ## PHASE04 — Watch the open files
 
-**Status:** TODO
+**Status:** DONE
 
 The service that makes it happen. After this phase the feature is on.
 

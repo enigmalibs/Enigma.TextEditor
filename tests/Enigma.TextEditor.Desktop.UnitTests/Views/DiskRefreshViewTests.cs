@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -369,6 +370,23 @@ public sealed class DiskRefreshViewTests(HeadlessAvaloniaFixture fixture)
             Type(window, "j");
 
             Assert.Equal((3, 8), (editor.TextArea.Caret.Line, editor.TextArea.Caret.Column));
+            window.Close();
+        });
+
+    [Fact]
+    public void AFileWrittenOnDisk_IsShownAsItIs_AndFollowedToItsEnd()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = WithoutVim();
+            (MainWindow window, DocumentViewModel document, AvaloniaTextEditor editor) = await ShowLinesAsync(harness);
+            GoToEnd(editor);
+
+            File.AppendAllText(document.FilePath!, Lines(LineCount + 1, 50));
+            await harness.DiskChanges.CheckNowAsync();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(Lines(1, LineCount + 50), editor.Document.Text);
+            AssertIsAtTheEnd(editor);
             window.Close();
         });
 
