@@ -159,6 +159,9 @@ public static class ServiceCollectionExtensions
             // One registry, one editor area, one status bar: they are the window's own state, and a
             // second registry would be a second answer to "is this file already open".
             services.AddSingleton<DocumentRegistry>();
+
+            // Follows the registry's files on the disk while the editor runs.
+            services.AddSingleton<DiskChangeWatcher>();
             services.AddSingleton<IDocumentService, DocumentService>();
             services.AddSingleton<EditorPreferences>();
 

@@ -69,6 +69,9 @@ public interface IDocumentService
     /// </summary>
     /// <param name="document">The buffer.</param>
     /// <returns>Whether it was written.</returns>
+    /// <remarks>
+    /// A file another program changed since the buffer last read or wrote it is replaced only once the user says so.
+    /// </remarks>
     Task<bool> SaveAsync(DocumentViewModel document);
 
     /// <summary>

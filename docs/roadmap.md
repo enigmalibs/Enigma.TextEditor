@@ -197,5 +197,12 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | Own the TextMate wiring                  | DONE      | (in BUG-5FB9.md)              |
 | - PHASE02        | Redraw tokens that land on screen        | DONE      | (in BUG-5FB9.md)              |
 | FEATURE-FCEE     | Release 1.24.0                           | DONE      | docs/plan/FEATURE-FCEE.md     |
+| FEATURE-594A     | Follow files changed on disk             | DONE      | docs/plan/FEATURE-594A.md     |
+| - PHASE01        | File stamps and text splices             | DONE      | (in FEATURE-594A.md)          |
+| - PHASE02        | Buffers take a disk change in place      | DONE      | (in FEATURE-594A.md)          |
+| - PHASE03        | Views keep their place or follow         | DONE      | (in FEATURE-594A.md)          |
+| - PHASE04        | Watch the open files                     | DONE      | (in FEATURE-594A.md)          |
+| - PHASE05        | Ask before saving over a change          | DONE      | (in FEATURE-594A.md)          |
+| FEATURE-614D     | Release 1.25.0                           | DONE      | docs/plan/FEATURE-614D.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
