@@ -1,6 +1,6 @@
 # FEATURE-614D — Release 1.25.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-614d-release-1-25-0`
 **Run:** feature/2026-12-24-release-1-25-0
@@ -39,8 +39,8 @@ user to run, not run here.
     Enigma.Icons.Avalonia;
   - Hosting tracks the .NET runtime band (10.0.x).
 - **This run may not run `buildmsi.ps1`.** It starts with `git clean -dxf`, which `vibe-workflow` §5 forbids.
-- **The build machine is Linux.** Two view tests already fail on it (`docs/done/FEATURE-594A-PHASE01.md`). FEATURE-594A's
-  manual check on Windows is still to be done.
+- **The build machine is Linux.** Two view tests already fail on it (`docs/done/FEATURE-594A-PHASE01.md`).
+  FEATURE-594A's manual check on Windows is still to be done.
 
 ## Steps
 

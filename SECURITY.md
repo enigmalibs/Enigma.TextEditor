@@ -12,7 +12,8 @@ Security fixes are provided for the latest released version. Enigma.TextEditor f
 
 | Version | Supported          |
 |---------|--------------------|
-| 1.24.x  | :white_check_mark: |
+| 1.25.x  | :white_check_mark: |
+| 1.24.x  | :x:                |
 | 1.23.x  | :x:                |
 | 1.22.x  | :x:                |
 | 1.21.x  | :x:                |
@@ -66,6 +67,8 @@ The following are in scope:
 
 - the way Enigma.TextEditor reads a file: the binary and size checks, the encoding detection and decoding, and the
   hex viewer, including the bytes it copies to the clipboard from a selection and the 1 MB limit on those copies;
+- the way it follows the open files on the disk: it looks at each of them twice a second and, when another program has
+  changed one, reads it again and puts its new text in the tab, without asking;
 - the way it writes a file back, in its encoding and with its line endings: the temporary file it writes beside it
   (`.<name>.<random>.tmp`), the metadata it carries over, and the move that puts it in the file's place;
 - the file explorer: how it lists a folder, the names it accepts for a new or renamed file or folder, how it creates,

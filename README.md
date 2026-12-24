@@ -5,10 +5,13 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop) and
 [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.24** — the explorer's right-click menu copies the path of a file or a folder, in full or from the
-> explorer's folder; a right-click on a tab opens a menu to close it, the others, those to its right or all, copy its
-> path or split it off; with Vim on, a selection made with the mouse is a visual selection, so the next key acts on
-> it; and syntax colours no longer go missing after a file is opened or after a scroll. 1.23 brought opening a file
+> **What's new in 1.25** — an open file that another program changes is shown as it now is, without asking, so a log
+> grows in its tab; the view stays where you are reading, or follows the end of the file when the caret is on its last
+> line; and unsaved changes are never replaced: saving over a file that changed meanwhile asks first. 1.24 brought
+> copying the path of a file or a folder from the explorer's right-click menu, in full or from the explorer's folder; a
+> menu on a right-click on a tab, to close it, the others, those to its right or all, copy its path or split it off;
+> with Vim on, a selection made with the mouse being a visual selection, so the next key acts on it; and syntax colours
+> no longer going missing after a file is opened or after a scroll. 1.23 brought opening a file
 > another program has open, even while that program writes it, such as a log being written or a CSV open in a
 > spreadsheet; and a file another program locks outright reported as locked, with what to do. 1.22 brought `Ctrl+A`,
 > with Vim on, selecting the whole file in linewise visual mode, as `ggVG` does, so
@@ -118,6 +121,13 @@ several can run side by side. The editor reads each file the way it is written, 
 - **Line endings**, LF or CRLF, as the file has them; **Tools → Line Endings** changes them.
 - **Indentation**, tabs or spaces and how many, read from the file, else the default from **Settings**;
   **Tools → Indentation** changes what Tab and `>>` insert.
+
+An open file that another program changes is brought up to date in its tab within about half a second, without asking:
+a log grows as it is written. The caret, the selection and the scroll stay where they are, unless nothing is selected
+and the caret is on the last line, on screen (`G`, or Ctrl+End): the view then follows the end of the file. An update
+clears the tab's undo history. Unsaved changes are never replaced: the status line says that the file changed, and
+saving asks before it overwrites it. A deleted file keeps its tab, which follows the file again if it comes back. The
+hex viewer does not follow changes.
 
 Closing a document with unsaved changes asks whether to save them. Quitting does not: the tabs, the splits and every
 unsaved change, untitled documents included, are kept, and the next start brings them back as they were, files named
