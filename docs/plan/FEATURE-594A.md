@@ -7,6 +7,7 @@
 **Branch (PHASE03):** `feature/feature-594a-phase03-view-follow`
 **Branch (PHASE04):** `feature/feature-594a-phase04-disk-watcher`
 **Branch (PHASE05):** `feature/feature-594a-phase05-save-conflict`
+**Run:** feature/2026-12-24-feature-594a
 
 ## Objective
 
