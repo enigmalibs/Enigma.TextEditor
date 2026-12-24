@@ -1,6 +1,6 @@
 # FEATURE-594A — Follow files changed on disk
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Branch (PHASE01):** `feature/feature-594a-phase01-file-stamps`
 **Branch (PHASE02):** `feature/feature-594a-phase02-buffer-disk-change`
@@ -83,7 +83,7 @@ log an application is writing grows in its tab.
 
 ## PHASE01 — File stamps and text splices
 
-**Status:** TODO
+**Status:** DONE
 
 Core only (`Enigma.TextEditor.Core`, no Avalonia). Nothing calls the new members yet.
 
