@@ -412,10 +412,16 @@ public sealed class DocumentService : IDocumentService
             TextFileFormat format = document.Format;
 
             // The encoding and every touch of the disk away from the UI thread: a large file, or a slow or
-            // disconnected network path, must not stop the window while it is written.
-            await Task.Run(() => DocumentFile.WriteAsync(fullPath, text, format));
+            // disconnected network path, must not stop the window while it is written. The stamp is the file's as this
+            // save left it, so that the save is not taken for another program's change.
+            FileStamp? stamp = await Task.Run(async () =>
+            {
+                await DocumentFile.WriteAsync(fullPath, text, format);
 
-            document.MarkSaved(fullPath, written, format);
+                return DocumentFile.Stamp(fullPath);
+            });
+
+            document.MarkSaved(fullPath, written, format, stamp);
 
             // A Save As to another extension changes what the file is, unless the user said otherwise.
             document.DetectLanguage(_languages.ForFile(fullPath));

@@ -149,7 +149,7 @@ Core only (`Enigma.TextEditor.Core`, no Avalonia). Nothing calls the new members
 
 ## PHASE02 — Buffers take a disk change in place
 
-**Status:** TODO
+**Status:** DONE
 
 `DocumentViewModel` learns its file's stamp and how to take a change without replacing its whole text. Nothing calls
 `ApplyDiskChange` in the application yet.

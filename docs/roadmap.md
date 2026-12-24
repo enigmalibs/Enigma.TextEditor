@@ -199,7 +199,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-FCEE     | Release 1.24.0                           | DONE        | docs/plan/FEATURE-FCEE.md     |
 | FEATURE-594A     | Follow files changed on disk             | IN PROGRESS | docs/plan/FEATURE-594A.md     |
 | - PHASE01        | File stamps and text splices             | DONE        | (in FEATURE-594A.md)          |
-| - PHASE02        | Buffers take a disk change in place      | TODO        | (in FEATURE-594A.md)          |
+| - PHASE02        | Buffers take a disk change in place      | DONE        | (in FEATURE-594A.md)          |
 | - PHASE03        | Views keep their place or follow         | TODO        | (in FEATURE-594A.md)          |
 | - PHASE04        | Watch the open files                     | TODO        | (in FEATURE-594A.md)          |
 | - PHASE05        | Ask before saving over a change          | TODO        | (in FEATURE-594A.md)          |

@@ -162,6 +162,39 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void ABuffer_KnowsItsFilesStamp_AsItLastReadOrWroteIt()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("stamped.txt", "one\n");
+
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            FileStamp? opened = document.DiskStamp;
+            Assert.NotNull(opened);
+            Assert.Equal(DocumentFile.Stamp(path), opened);
+
+            document.Document.Insert(0, "zero\n");
+            Assert.True(await harness.Documents.SaveAsync(document));
+            Assert.Equal(DocumentFile.Stamp(path), document.DiskStamp);
+            Assert.NotEqual(opened, document.DiskStamp);
+
+            File.AppendAllText(path, "two\n");
+            Assert.NotEqual(DocumentFile.Stamp(path), document.DiskStamp);
+            Assert.True(await harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252));
+            Assert.Equal(DocumentFile.Stamp(path), document.DiskStamp);
+        });
+
+    [Fact]
+    public void ABufferWithNoFileRead_HasNoStamp()
+        => fixture.Run(() =>
+        {
+            using EditorHarness harness = new();
+
+            Assert.Null(harness.Documents.CreateUntitled().DiskStamp);
+            Assert.Null(harness.Documents.CreateForMissingFile(harness.Folder.PathOf("later.txt")).DiskStamp);
+        });
+
+    [Fact]
     public void SavingAnUntitledBuffer_AsksWhereAndAdoptsThatFile()
         => fixture.RunAsync(async () =>
         {
