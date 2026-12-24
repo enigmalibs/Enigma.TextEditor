@@ -443,6 +443,61 @@ public sealed class VimEditorBehavior
         }
     }
 
+    /// <summary>
+    /// Brings a caret the view has just placed itself to where the mode allows one, as a click's is
+    /// (<see cref="VimEngine.PlaceCaret"/>).
+    /// </summary>
+    public void PlaceCaret()
+    {
+        if (_attached)
+        {
+            _engine.PlaceCaret();
+        }
+    }
+
+    /// <summary>
+    /// Gets the engine ready for its file's new text (FEATURE-594A): an insert session ends, in normal mode.
+    /// </summary>
+    /// <remarks>
+    /// The undo history is about to be cleared, which the editor's stack refuses inside the group an insert session
+    /// holds open (BUG-375B). Any other mode is left for <see cref="AfterDiskRefresh"/>, once it is known what moved.
+    /// </remarks>
+    public void BeforeDiskRefresh()
+    {
+        if (_attached && (_engine.Mode == VimMode.Insert))
+        {
+            _engine.Reset();
+            ApplyMode();
+        }
+    }
+
+    /// <summary>
+    /// Tells the engine its file's new text changed what the caret or the selection stood on: a visual mode ends,
+    /// because its anchor may no longer be on the character it was put on, and in normal mode the caret is brought back
+    /// onto its line.
+    /// </summary>
+    /// <remarks>
+    /// Not called for a change after them, which leaves the mode, the selection and the column <c>j</c> and <c>k</c>
+    /// keep to as they were.
+    /// </remarks>
+    public void AfterDiskRefresh()
+    {
+        if (!_attached)
+        {
+            return;
+        }
+
+        if (_engine.Mode is VimMode.Visual or VimMode.VisualLine)
+        {
+            _engine.Reset();
+            ApplyMode();
+        }
+        else
+        {
+            _engine.PlaceCaret();
+        }
+    }
+
     // The same test OnKeyDown makes before offering the engine a key: a menu's undo or select all goes
     // where the key would have gone.
     private bool Routed() => _attached && !_editor.IsReadOnly && (_editor.Document is not null);

@@ -1,5 +1,92 @@
 # Release notes
 
+## 1.25.0 — 2026-12-24
+
+A minor release about files that other programs change while they are open in the editor. It adds no command and no
+setting:
+
+- an open file that another program changes is shown as it now is, without asking: a log grows in its tab;
+- the view stays where you are reading, or follows the end of the file when that is where you are;
+- unsaved changes are never replaced, and saving over a file that changed meanwhile asks first.
+
+### Open files follow their changes on disk
+
+- **A file that another program changes is brought up to date in its tab,** within about half a second. Before, the
+  tab went on showing the file as it was when it was opened.
+- **It works for a file that is added to, rewritten or cut short,** and for a file that did not exist yet when you
+  opened it by name, once another program creates it. Tabs that are not showing are kept up to date too.
+- **The encoding stays the one the tab has,** the one you chose with **Tools → Reopen with Encoding…** included.
+- **An update clears the tab's undo history.** Undo cannot go back to the file as it was before the other program
+  changed it.
+- **With Vim on,** an update ends insert mode. A visual selection stays, unless the change reaches it: the mode is then
+  normal again.
+- **A tab in the hex viewer is not followed.** It shows the file as it was when it was opened.
+
+### The view keeps its place, or follows the end
+
+- **The caret, the selection and the scroll stay where they are** while the file grows, so you can read, select and
+  copy in the middle of a log that is being written.
+- **The view follows the end of the file** when nothing is selected, the caret is on the last line and that line is on
+  screen. `G` with Vim on, or Ctrl+End, puts you there.
+- **Scroll back with the wheel and the view stops following,** so that you can read. Scroll down to the last line and
+  it follows again.
+- **A tab left on its last line comes back at the new end** when its file grew while you were in another tab.
+- **Two panes on the same file each do their own:** one can follow the end while you read in the other.
+
+### Unsaved changes are kept, and a save asks first
+
+- **A document with unsaved changes is never updated from the disk.** The status line says once that the file *changed
+  on disk* and that it is not reloaded while it has unsaved changes. Undo back to the saved text, and the document
+  takes the file's new text.
+- **Saving over a file that another program changed asks first:** *This file has changed on disk*.
+  - **Overwrite** replaces what the file holds with your text;
+  - **Cancel** writes nothing, and your changes stay unsaved in the tab.
+- **The question comes whichever way you save:** Ctrl+S, `:w`, `:wq`, **File → Save All**, or the save offered when you
+  close a tab. A file that no other program changed is saved without a question, as before.
+
+### Files that go away or cannot be read
+
+- **A deleted file keeps its tab,** with its text. If the file comes back, as a log that is rotated does, the tab
+  follows it again. Saving a file that is gone writes it again, without a question.
+- **A file that cannot be read again,** because another program locks it or because it has grown over 32 MB, leaves the
+  tab as it was. The status line says why, once, and the editor tries again when the file next changes.
+
+### Upgrading from 1.24
+
+- **Your settings carry over** unchanged. 1.25 adds no settings key.
+- **The session stays in format version 2,** as 1.24 writes it, so you can go from 1.24 to 1.25 and back.
+- **On Windows, an MSI built from 1.25 upgrades the installed version** in place, 1.24.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.25.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- **No package moves.**
+- Microsoft.Extensions.Hosting stays at **10.0.16**, the latest 10.0 patch. Its 11.0.1 belongs to .NET 11 and is not
+  taken: the editor runs on .NET 10.
+- **The Avalonia set is held back at 12.1.4,** with Enigma.Avalonia.Desktop 1.3.0. Avalonia 12.1.6 and 12.2.2 are
+  out, but the set moves as a whole, and Enigma.Avalonia.Desktop has not moved.
+- Nothing else has an update.
+
+### Compatibility
+
+- Unchanged from 1.24.0: Windows 10/11, Linux (X11) and macOS; .NET 10; Avalonia 12.1.4 and AvaloniaEdit 12.0.0.
+
+### Known issue
+
+- Going back to a text tab shows the top of its file, wherever it was scrolled to, unless the tab was left on its last
+  line and its file has grown since. The caret is kept, and the next motion brings the view back to it. Until then, a
+  tab that was following the end of its file does not scroll with it. This is not new in 1.25, and the fix is not in
+  this release.
+
+### Version
+
+- **1.25.0** is a minor release under Semantic Versioning. It:
+  - keeps open files up to date with what other programs write;
+  - asks before a save replaces such a change.
+
+  The settings file, the session file and every default setting stay as they were.
+
 ## 1.24.0 — 2026-12-11
 
 A minor release with two additions and two fixes. It adds no setting:

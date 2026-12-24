@@ -30,6 +30,9 @@ public sealed class DocumentViewModel : ObservableObject
     private bool _replacing;
     private bool _editedSinceSave;
 
+    // A count, not a flag: a second Ctrl+S can start before the first save is done.
+    private int _writes;
+
     // A change of encoding or line endings: nothing in the text moved, so the undo stack cannot say the
     // buffer differs from its file, and this does until the next save.
     private bool _formatChanged;
@@ -64,6 +67,7 @@ public sealed class DocumentViewModel : ObservableObject
         UntitledName = untitledName;
         Format = content.Format;
         FileFormat = content.Format;
+        DiskStamp = content.Stamp;
         Indentation = indentation;
         Hex = hex;
 
@@ -81,6 +85,21 @@ public sealed class DocumentViewModel : ObservableObject
     /// before the reload goes ahead.
     /// </remarks>
     public event EventHandler? Reloading;
+
+    /// <summary>
+    /// Raised by <see cref="ApplyDiskChange"/> before the text changes and the undo history is cleared.
+    /// </summary>
+    /// <remarks>
+    /// For the views showing the buffer: the text, the caret and the scroll are still as they were, which is when a
+    /// view can tell whether it was at the end. A view that holds an undo group open on the document — vim's insert
+    /// session — closes it here, as for <see cref="Reloading"/>.
+    /// </remarks>
+    public event EventHandler<DiskRefreshEventArgs>? Refreshing;
+
+    /// <summary>
+    /// Raised by <see cref="ApplyDiskChange"/> once the text is the file's.
+    /// </summary>
+    public event EventHandler<DiskRefreshEventArgs>? Refreshed;
 
     /// <summary>
     /// Gets the text.
@@ -161,6 +180,27 @@ public sealed class DocumentViewModel : ObservableObject
     /// encoding, not in one it was never written in.
     /// </remarks>
     public TextFileFormat FileFormat { get; private set; }
+
+    /// <summary>
+    /// Gets the file's stamp as the buffer last read or wrote it, or <see langword="null"/> when it never did: an
+    /// untitled buffer, a file that does not exist yet, text a session kept.
+    /// </summary>
+    public FileStamp? DiskStamp { get; private set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the file changed while the buffer had unsaved changes, so that the
+    /// buffer was left as it is.
+    /// </summary>
+    /// <remarks>
+    /// Set by what watches the file. Reading the file again, or writing it, clears it.
+    /// </remarks>
+    public bool IsChangedOnDisk { get; set => SetProperty(ref field, value); }
+
+    /// <summary>
+    /// Gets a value indicating whether a save is writing the file now: what the disk holds meanwhile is the save's own
+    /// doing, perhaps half done, and not another program's change.
+    /// </summary>
+    public bool IsBeingWritten => _writes > 0;
 
     /// <summary>
     /// Gets the encoding the buffer is written in, as the status bar and the pickers name it.
@@ -251,22 +291,39 @@ public sealed class DocumentViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Records that a save starts writing the file. Paired with <see cref="EndWrite"/>, whatever becomes of the save.
+    /// </summary>
+    public void BeginWrite() => _writes++;
+
+    /// <summary>
+    /// Records that the save is done with the file.
+    /// </summary>
+    public void EndWrite() => _writes--;
+
+    /// <summary>
     /// Records that the buffer was written to a file.
     /// </summary>
     /// <param name="filePath">Where it was written, which becomes its file.</param>
     /// <param name="written">The version of the text that was written.</param>
     /// <param name="writtenFormat">The format it was written in, or <see langword="null"/> for the current one.</param>
+    /// <param name="diskStamp">The file's stamp once written, or <see langword="null"/> when it is not known.</param>
     /// <remarks>
     /// The version travels with the write because the write is awaited: a keystroke landing while it is
     /// in flight is not in the file, and must leave the buffer dirty.
     /// </remarks>
-    public void MarkSaved(string filePath, ITextSourceVersion written, TextFileFormat? writtenFormat = null)
+    public void MarkSaved(
+        string filePath,
+        ITextSourceVersion written,
+        TextFileFormat? writtenFormat = null,
+        FileStamp? diskStamp = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
         ArgumentNullException.ThrowIfNull(written);
 
         FilePath = Path.GetFullPath(filePath);
         FileFormat = writtenFormat ?? Format;
+        DiskStamp = diskStamp;
+        IsChangedOnDisk = false;
 
         // The format is the one written: a change made while the save was in flight is not in the
         // file, and stays pending.
@@ -299,13 +356,69 @@ public sealed class DocumentViewModel : ObservableObject
 
         Reloading?.Invoke(this, EventArgs.Empty);
 
+        AdoptFile(content);
+        ReplaceText(() => Document.Text = content.Text);
+    }
+
+    /// <summary>
+    /// Takes a change another program made to the file, in place: only the run of the text that differs is replaced,
+    /// so that a caret, a selection and a scroll position elsewhere in it stay where they are.
+    /// </summary>
+    /// <param name="content">The text and format just read from the file.</param>
+    /// <param name="change">What turns the buffer's text into <paramref name="content"/>'s.</param>
+    /// <exception cref="InvalidOperationException">The buffer has unsaved changes, which are never replaced.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="change"/> reaches outside the text.</exception>
+    /// <remarks>
+    /// The undo history goes with the old text, as for <see cref="ApplyReload"/>. A change that leaves the text as it
+    /// is — the file was written again as it was, or with other line endings — keeps it, and raises no event.
+    /// </remarks>
+    public void ApplyDiskChange(DocumentContent content, TextSplice change)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (IsDirty)
+        {
+            throw new InvalidOperationException("A buffer with unsaved changes does not take its file's text.");
+        }
+
+        if ((change.Offset < 0) || (change.RemovalLength < 0) || (change.Offset + change.RemovalLength > Document.TextLength))
+        {
+            throw new ArgumentOutOfRangeException(nameof(change), change, "The change reaches outside the text.");
+        }
+
+        if (change.IsEmpty)
+        {
+            AdoptFile(content);
+
+            return;
+        }
+
+        DiskRefreshEventArgs refresh = new(change);
+        Refreshing?.Invoke(this, refresh);
+
+        AdoptFile(content);
+        ReplaceText(() => Document.Replace(change.Offset, change.RemovalLength, change.Inserted));
+
+        Refreshed?.Invoke(this, refresh);
+    }
+
+    // How the file is stored, and what it looked like, as it was just read.
+    private void AdoptFile(DocumentContent content)
+    {
         Format = content.Format;
         FileFormat = content.Format;
+        DiskStamp = content.Stamp;
+        IsChangedOnDisk = false;
+    }
+
+    // Puts the file's text in, as a fresh start: nothing to undo, and nothing unsaved.
+    private void ReplaceText(Action replace)
+    {
         _replacing = true;
 
         try
         {
-            Document.Text = content.Text;
+            replace();
         }
         finally
         {

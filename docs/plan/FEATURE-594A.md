@@ -1,12 +1,13 @@
 # FEATURE-594A — Follow files changed on disk
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch (PHASE01):** `feature/feature-594a-phase01-file-stamps`
 **Branch (PHASE02):** `feature/feature-594a-phase02-buffer-disk-change`
 **Branch (PHASE03):** `feature/feature-594a-phase03-view-follow`
 **Branch (PHASE04):** `feature/feature-594a-phase04-disk-watcher`
 **Branch (PHASE05):** `feature/feature-594a-phase05-save-conflict`
+**Run:** feature/2026-12-24-feature-594a
 
 ## Objective
 
@@ -82,7 +83,7 @@ log an application is writing grows in its tab.
 
 ## PHASE01 — File stamps and text splices
 
-**Status:** TODO
+**Status:** DONE
 
 Core only (`Enigma.TextEditor.Core`, no Avalonia). Nothing calls the new members yet.
 
@@ -148,7 +149,7 @@ Core only (`Enigma.TextEditor.Core`, no Avalonia). Nothing calls the new members
 
 ## PHASE02 — Buffers take a disk change in place
 
-**Status:** TODO
+**Status:** DONE
 
 `DocumentViewModel` learns its file's stamp and how to take a change without replacing its whole text. Nothing calls
 `ApplyDiskChange` in the application yet.
@@ -229,7 +230,7 @@ Core only (`Enigma.TextEditor.Core`, no Avalonia). Nothing calls the new members
 
 ## PHASE03 — Views keep their place or follow
 
-**Status:** TODO
+**Status:** DONE
 
 The pane view reacts to `Refreshing` / `Refreshed`. Tests drive it by calling `ApplyDiskChange` on the shown buffer.
 
@@ -306,7 +307,7 @@ The pane view reacts to `Refreshing` / `Refreshed`. Tests drive it by calling `A
 
 ## PHASE04 — Watch the open files
 
-**Status:** TODO
+**Status:** DONE
 
 The service that makes it happen. After this phase the feature is on.
 
@@ -423,7 +424,7 @@ The service that makes it happen. After this phase the feature is on.
 
 ## PHASE05 — Ask before saving over a change
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

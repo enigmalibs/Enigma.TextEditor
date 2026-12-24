@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Desktop.Services;
@@ -14,10 +15,20 @@ internal sealed class FakeConfirmationPrompt : IConfirmationPrompt
 
     public List<string> Asked { get; } = [];
 
-    public Task<bool> ConfirmAsync(string title, string message, string confirmText)
+    /// <summary>
+    /// Gets or sets what happens while the question is up, before it is answered.
+    /// </summary>
+    public Func<Task>? WhileAsked { get; set; }
+
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
     {
         Asked.Add(title);
 
-        return Task.FromResult(Answers.Count > 0 && Answers.Dequeue());
+        if (WhileAsked is { } meanwhile)
+        {
+            await meanwhile();
+        }
+
+        return Answers.Count > 0 && Answers.Dequeue();
     }
 }

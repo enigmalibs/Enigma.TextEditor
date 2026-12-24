@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
@@ -159,6 +160,196 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             Assert.True(saved);
             Assert.False(document.IsDirty);
             Assert.Equal("one\r\ntwo\r\n", File.ReadAllText(path));
+        });
+
+    [Fact]
+    public void ABuffer_KnowsItsFilesStamp_AsItLastReadOrWroteIt()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("stamped.txt", "one\n");
+
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            FileStamp? opened = document.DiskStamp;
+            Assert.NotNull(opened);
+            Assert.Equal(DocumentFile.Stamp(path), opened);
+
+            document.Document.Insert(0, "zero\n");
+            Assert.True(await harness.Documents.SaveAsync(document));
+            Assert.Equal(DocumentFile.Stamp(path), document.DiskStamp);
+            Assert.NotEqual(opened, document.DiskStamp);
+
+            File.AppendAllText(path, "two\n");
+            Assert.NotEqual(DocumentFile.Stamp(path), document.DiskStamp);
+            Assert.True(await harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252));
+            Assert.Equal(DocumentFile.Stamp(path), document.DiskStamp);
+        });
+
+    [Fact]
+    public void ABufferWithNoFileRead_HasNoStamp()
+        => fixture.Run(() =>
+        {
+            using EditorHarness harness = new();
+
+            Assert.Null(harness.Documents.CreateUntitled().DiskStamp);
+            Assert.Null(harness.Documents.CreateForMissingFile(harness.Folder.PathOf("later.txt")).DiskStamp);
+        });
+
+    [Fact]
+    public void SavingOverAnotherProgramsChange_AsksFirst_AndOverwritesWhenToldTo()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("shared.txt", "one\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            document.Document.Insert(0, "mine ");
+            File.AppendAllText(path, "theirs\n");
+            await harness.DiskChanges.CheckNowAsync();
+            Assert.True(document.IsChangedOnDisk);
+            harness.Confirm.Answers.Enqueue(true);
+
+            Assert.True(await harness.Documents.SaveAsync(document));
+
+            Assert.Equal(["This file has changed on disk"], harness.Confirm.Asked);
+            Assert.Equal("mine one\n", File.ReadAllText(path));
+            Assert.Equal(DocumentFile.Stamp(path), document.DiskStamp);
+            Assert.False(document.IsChangedOnDisk);
+            Assert.False(document.IsDirty);
+
+            // Settled: the next save has nothing to ask about.
+            document.Document.Insert(0, "again ");
+            Assert.True(await harness.Documents.SaveAsync(document));
+            Assert.Single(harness.Confirm.Asked);
+        });
+
+    [Fact]
+    public void SavingOverAnotherProgramsChange_WritesNothingWhenDeclined()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("shared.txt", "one\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            document.Document.Insert(0, "mine ");
+            File.AppendAllText(path, "theirs\n");
+            harness.Confirm.Answers.Enqueue(false);
+
+            Assert.False(await harness.Documents.SaveAsync(document));
+
+            Assert.Single(harness.Confirm.Asked);
+            Assert.Equal("one\ntheirs\n", File.ReadAllText(path));
+            Assert.Equal("mine one\n", document.Document.Text);
+            Assert.True(document.IsDirty);
+            Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Fact]
+    public void ABufferRefreshedUnderTheQuestion_IsSavedAsItIsShown()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("shared.txt", "one\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            File.AppendAllText(path, "theirs\n");
+            harness.Confirm.WhileAsked = harness.DiskChanges.CheckNowAsync;
+            harness.Confirm.Answers.Enqueue(true);
+
+            Assert.True(await harness.Documents.SaveAsync(document));
+
+            Assert.Single(harness.Confirm.Asked);
+            Assert.Equal("one\ntheirs\n", document.Document.Text);
+            Assert.Equal(document.Document.Text, File.ReadAllText(path));
+            Assert.False(document.IsDirty);
+            Assert.Equal(DocumentFile.Stamp(path), document.DiskStamp);
+        });
+
+    [Fact]
+    public void SavingAFileNobodyElseTouched_AsksNothing()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("mine.txt", "one\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+
+            document.Document.Insert(0, "a ");
+            Assert.True(await harness.Documents.SaveAsync(document));
+            document.Document.Insert(0, "b ");
+            Assert.True(await harness.Documents.SaveAsync(document));
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.Equal("b a one\n", File.ReadAllText(path));
+        });
+
+    [Fact]
+    public void TwoSavesAtOnce_DoNotTakeEachOtherForAnotherProgram()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("mine.txt", "one\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+
+            for (int round = 0; round < 10; round++)
+            {
+                document.Document.Insert(0, "x");
+                Task<bool> first = harness.Documents.SaveAsync(document);
+                Task<bool> second = harness.Documents.SaveAsync(document);
+
+                Assert.True(await first);
+                Assert.True(await second);
+            }
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.False(document.IsBeingWritten);
+            Assert.Equal(document.Document.Text, File.ReadAllText(path));
+        });
+
+    [Fact]
+    public void SavingAFileThatIsGone_WritesItAgain_WithoutAsking()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("gone.txt", "one\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            document.Document.Insert(0, "mine ");
+            File.Delete(path);
+
+            Assert.True(await harness.Documents.SaveAsync(document));
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.Equal("mine one\n", File.ReadAllText(path));
+        });
+
+    [Fact]
+    public void SavingTextTheSessionKept_AsksNothing()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("kept.txt", "on disk\n");
+            DocumentViewModel document = (await harness.Documents.RestoreAsync(
+                new SessionDocument(path, "Untitled-1", UnsavedText: "kept\n")))!;
+            Assert.Null(document.DiskStamp);
+
+            Assert.True(await harness.Documents.SaveAsync(document));
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.Equal("kept\n", File.ReadAllText(path));
+        });
+
+    [Fact]
+    public void SavingUnderAnotherName_LeavesTheQuestionToTheSavePicker()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("a.txt", "one\n");
+            string other = harness.Folder.Write("b.txt", "other\n");
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+            document.Document.Insert(0, "mine ");
+            File.AppendAllText(path, "theirs\n");
+
+            Assert.True(await harness.Documents.SaveAsAsync(document, other));
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.Equal("mine one\n", File.ReadAllText(other));
+            Assert.Equal("one\ntheirs\n", File.ReadAllText(path));
         });
 
     [Fact]

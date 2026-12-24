@@ -29,4 +29,10 @@ public sealed class DocumentContent
     /// Gets the encoding, byte-order mark and line-ending style the file is written back with.
     /// </summary>
     public TextFileFormat Format { get; }
+
+    /// <summary>
+    /// Gets the file's stamp, taken just before it was read, or <see langword="null"/> for text that was not read from
+    /// a file.
+    /// </summary>
+    public FileStamp? Stamp { get; init; }
 }

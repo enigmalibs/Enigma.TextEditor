@@ -57,6 +57,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(IUnhandledErrorReporter))]
     [InlineData(typeof(ISessionStore))]
     [InlineData(typeof(SessionAutosave))]
+    [InlineData(typeof(DiskChangeWatcher))]
     [InlineData(typeof(EditorLifecycle))]
     [InlineData(typeof(WorkspaceSession))]
     [InlineData(typeof(IClipboardService))]

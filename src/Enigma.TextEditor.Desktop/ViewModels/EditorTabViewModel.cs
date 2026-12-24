@@ -43,6 +43,15 @@ public sealed class EditorTabViewModel : ObservableObject
     public int CaretColumn { get; set => SetProperty(ref field, value); } = 1;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the caret was on the last line when it was last recorded: a tab left
+    /// there comes back at the end when its text has grown since.
+    /// </summary>
+    /// <remarks>
+    /// Not kept in the session: what grew while the editor was closed is not what the tab was following.
+    /// </remarks>
+    public bool KeepsToEnd { get; set; }
+
+    /// <summary>
     /// Gets or sets the row selected in the hex view, counted from zero; -1 for none.
     /// </summary>
     public int HexRow { get; set => SetProperty(ref field, value); } = -1;

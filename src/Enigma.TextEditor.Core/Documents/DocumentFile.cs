@@ -38,6 +38,33 @@ public static class DocumentFile
     public const long MaximumBytes = 32L * 1024 * 1024;
 
     /// <summary>
+    /// Takes a file's stamp: its size and when it was last written.
+    /// </summary>
+    /// <param name="filePath">The file; a symbolic link gives the stamp of the file it points at.</param>
+    /// <returns>
+    /// The stamp, or <see langword="null"/> for a file that is not there, a folder, or a path that cannot be reached.
+    /// </returns>
+    /// <exception cref="ArgumentException"><paramref name="filePath"/> is empty or white-space.</exception>
+    /// <remarks>
+    /// Read by path: the file is never opened, so taking its stamp again and again keeps no other program out of it.
+    /// </remarks>
+    public static FileStamp? Stamp(string filePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        try
+        {
+            FileInfo info = new(FinalTarget(Path.GetFullPath(filePath)));
+
+            return info.Exists ? new FileStamp(info.Length, info.LastWriteTimeUtc) : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Looks at a file without reading it whole: its size, and whether it looks binary.
     /// </summary>
     /// <param name="filePath">The file.</param>
@@ -93,6 +120,10 @@ public static class DocumentFile
     /// spreadsheet — and the text is what it holds when it is read. Only a program that keeps every other one out of
     /// the file stops the read.
     /// </para>
+    /// <para>
+    /// The content carries the file's stamp (see <see cref="Stamp"/>), taken before the read: a write landing during it
+    /// leaves an older stamp than the file's — one more read later — and never a newer one, which would hide the change.
+    /// </para>
     /// </remarks>
     public static async Task<DocumentContent> ReadAsync(
         string filePath,
@@ -101,6 +132,7 @@ public static class DocumentFile
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
+        FileStamp? stamp = Stamp(filePath);
         byte[] bytes;
 
         await using (FileStream stream = OpenForReading(filePath))
@@ -119,7 +151,9 @@ public static class DocumentFile
             bytes = buffer.ToArray();
         }
 
-        return Decode(bytes, encoding);
+        DocumentContent decoded = Decode(bytes, encoding);
+
+        return new DocumentContent(decoded.Text, decoded.Format) { Stamp = stamp };
     }
 
     /// <summary>

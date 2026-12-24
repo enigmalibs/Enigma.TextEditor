@@ -168,6 +168,21 @@ public sealed class DocumentFileTests
     }
 
     [Fact]
+    public async Task AFileRead_CarriesItsStamp()
+    {
+        using TempDocumentFolder folder = new();
+        string path = folder.WriteBytes("a.log", Encoding.UTF8.GetBytes("one\n"));
+
+        DocumentContent content = await DocumentFile.ReadAsync(path, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(content.Stamp);
+        Assert.Equal(DocumentFile.Stamp(path), content.Stamp);
+    }
+
+    [Fact]
+    public void BytesDecoded_CarryNoStamp() => Assert.Null(DocumentFile.Decode(Encoding.UTF8.GetBytes("one\n")).Stamp);
+
+    [Fact]
     public async Task ItsArguments_AreChecked()
     {
         CancellationToken token = TestContext.Current.CancellationToken;
