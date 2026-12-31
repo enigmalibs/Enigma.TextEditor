@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Core.Documents;
@@ -145,6 +146,25 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             Assert.True(await harness.Documents.ReopenWithEncodingAsync(restored, TextEncodings.Windows1252));
             Assert.Equal("cafÃ©", restored.Document.Text);
             Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Fact]
+    public void APathNoFileCanHave_IsReportedLikeAnyOtherFailure()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            DocumentViewModel document = harness.Documents.CreateUntitled();
+            string path = harness.Folder.PathOf("a\0b.txt");
+
+            Assert.Null(await harness.Documents.OpenAsync(path));
+            Assert.Null(await harness.Documents.OpenHexAsync(path));
+            Assert.False(await harness.Documents.SaveAsAsync(document, path));
+
+            Assert.Equal(
+                ["This file could not be opened", "This file could not be opened", "This file could not be saved"],
+                harness.Messages.Errors.Select(error => error.Title));
+            Assert.All(harness.Messages.Errors, error => Assert.EndsWith("This is not a valid path.", error.Message, System.StringComparison.Ordinal));
+            Assert.True(document.IsUntitled);
         });
 
     [Fact]

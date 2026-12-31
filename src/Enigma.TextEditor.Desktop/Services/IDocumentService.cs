@@ -62,6 +62,10 @@ public interface IDocumentService
     /// </summary>
     /// <param name="filePath">The file.</param>
     /// <returns>The buffer, or the one the file is already open in.</returns>
+    /// <exception cref="System.ArgumentException">
+    /// <paramref name="filePath"/> is not a path a file can have. Nothing is read here and nothing reported: whoever
+    /// names a new file has resolved its path.
+    /// </exception>
     DocumentViewModel CreateForMissingFile(string filePath);
 
     /// <summary>

@@ -19,6 +19,9 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// </summary>
 public sealed class DocumentService : IDocumentService
 {
+    private const string NotOpened = "This file could not be opened";
+    private const string NotSaved = "This file could not be saved";
+
     private readonly DocumentRegistry _registry;
     private readonly IFilePrompts _prompts;
     private readonly IMessageService _messages;
@@ -71,19 +74,22 @@ public sealed class DocumentService : IDocumentService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        if (_registry.Find(filePath) is { } open)
+        if (await ResolveAsync(filePath, NotOpened) is not { } fullPath)
+        {
+            return null;
+        }
+
+        if (_registry.Find(fullPath) is { } open)
         {
             return open;
         }
 
         // Already chosen: a file open in the hex viewer and not as text is shown there again, without
         // the question it was opened through.
-        if (!forceText && (_registry.FindHex(filePath) is { } hexOpen))
+        if (!forceText && (_registry.FindHex(fullPath) is { } hexOpen))
         {
             return hexOpen;
         }
-
-        string fullPath = Path.GetFullPath(filePath);
 
         try
         {
@@ -134,7 +140,7 @@ public sealed class DocumentService : IDocumentService
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be opened.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be opened", Describe(fullPath, failure));
+            await _messages.ShowErrorAsync(NotOpened, Describe(fullPath, failure));
 
             return null;
         }
@@ -145,12 +151,15 @@ public sealed class DocumentService : IDocumentService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        if (_registry.FindHex(filePath) is { } open)
+        if (await ResolveAsync(filePath, NotOpened) is not { } fullPath)
+        {
+            return null;
+        }
+
+        if (_registry.FindHex(fullPath) is { } open)
         {
             return open;
         }
-
-        string fullPath = Path.GetFullPath(filePath);
 
         try
         {
@@ -159,7 +168,7 @@ public sealed class DocumentService : IDocumentService
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be opened in the hex viewer.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be opened", Describe(fullPath, failure));
+            await _messages.ShowErrorAsync(NotOpened, Describe(fullPath, failure));
 
             return null;
         }
@@ -273,12 +282,15 @@ public sealed class DocumentService : IDocumentService
             return false;
         }
 
-        string fullPath = Path.GetFullPath(target);
+        if (await ResolveAsync(target, NotSaved) is not { } fullPath)
+        {
+            return false;
+        }
 
         if ((_registry.Find(fullPath) is { } other) && !ReferenceEquals(other, document))
         {
             await _messages.ShowErrorAsync(
-                "This file could not be saved",
+                NotSaved,
                 $"{Path.GetFileName(fullPath)} is open in another tab. Close it there first, or save under another name.");
 
             return false;
@@ -401,6 +413,22 @@ public sealed class DocumentService : IDocumentService
         }
     }
 
+    // The path in full, or nothing for one that no file can have, once the user has been told.
+    private async Task<string?> ResolveAsync(string filePath, string problem)
+    {
+        try
+        {
+            return Path.GetFullPath(filePath);
+        }
+        catch (Exception failure) when (IsFileFailure(failure))
+        {
+            _logger.LogError(failure, "{FilePath} is not a path a file can have.", filePath);
+            await _messages.ShowErrorAsync(problem, Describe(filePath, failure));
+
+            return null;
+        }
+    }
+
     private static bool IsFileFailure(Exception failure)
         => failure is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException
             or UnrepresentableTextException;
@@ -506,7 +534,7 @@ public sealed class DocumentService : IDocumentService
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be written.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be saved", Describe(fullPath, failure));
+            await _messages.ShowErrorAsync(NotSaved, Describe(fullPath, failure));
 
             return false;
         }

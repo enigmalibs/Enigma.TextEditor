@@ -1,6 +1,6 @@
 # CODE-REVIEW-E4CA — [Low] Invalid paths escape the handlers
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e4ca-invalid-path-handling`
 **Run:** feature/2026-12-31-packages-review-release
