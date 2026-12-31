@@ -1,6 +1,6 @@
 # CODE-REVIEW-B828 — [High] :w {file} overwrites unasked
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-b828-write-over-file`
 **Run:** feature/2026-12-31-packages-review-release

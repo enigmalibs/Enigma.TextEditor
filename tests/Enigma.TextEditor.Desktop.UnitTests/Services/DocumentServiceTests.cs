@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Sessions;
+using Enigma.TextEditor.Core.Vim;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Xunit;
@@ -344,12 +345,50 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
             document.Document.Insert(0, "mine ");
             File.AppendAllText(path, "theirs\n");
+            harness.Prompts.SavePaths.Enqueue(other);
 
-            Assert.True(await harness.Documents.SaveAsAsync(document, other));
+            Assert.True(await harness.Documents.SaveAsAsync(document));
 
             Assert.Empty(harness.Confirm.Asked);
             Assert.Equal("mine one\n", File.ReadAllText(other));
             Assert.Equal("one\ntheirs\n", File.ReadAllText(path));
+        });
+
+    [Theory]
+    [InlineData(true, "mine one\n", "b.txt")]
+    [InlineData(false, "other\n", "a.txt")]
+    public void SavingOverAFileNamedByACommand_AsksFirst(bool answer, string kept, string title)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string other = harness.Folder.Write("b.txt", "other\n");
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "one\n"));
+            DocumentViewModel document = harness.Workspace.ActiveDocument!;
+            document.Document.Insert(0, "mine ");
+            harness.Confirm.Answers.Enqueue(answer);
+
+            await harness.ExCommands.ExecuteAsync(harness.Workspace, harness.Workspace.ActivePane, new VimExRequest(VimExCommand.Write, "b.txt"));
+
+            Assert.Equal(["This file already exists"], harness.Confirm.Asked);
+            Assert.Equal(kept, File.ReadAllText(other));
+            Assert.Equal(title, document.Title);
+            Assert.Equal(!answer, document.IsDirty);
+        });
+
+    [Theory]
+    [InlineData("a.txt")]
+    [InlineData("new.txt")]
+    public void SavingToItsOwnFile_OrToANewOne_AsksNothing(string name)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "one\n"));
+            harness.Workspace.ActiveDocument!.Document.Insert(0, "mine ");
+
+            await harness.ExCommands.ExecuteAsync(harness.Workspace, harness.Workspace.ActivePane, new VimExRequest(VimExCommand.Write, name));
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.Equal("mine one\n", File.ReadAllText(harness.Folder.PathOf(name)));
         });
 
     [Fact]

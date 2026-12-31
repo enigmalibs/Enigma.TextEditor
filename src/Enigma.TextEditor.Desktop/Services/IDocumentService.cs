@@ -80,6 +80,10 @@ public interface IDocumentService
     /// <param name="document">The buffer.</param>
     /// <param name="filePath">Where to save it, or <see langword="null"/> to ask.</param>
     /// <returns>Whether it was written.</returns>
+    /// <remarks>
+    /// Another file already there is replaced only once the user says so: the save picker asks about the one chosen in
+    /// it, and this asks about the one named by <paramref name="filePath"/>.
+    /// </remarks>
     Task<bool> SaveAsAsync(DocumentViewModel document, string? filePath = null);
 
     /// <summary>

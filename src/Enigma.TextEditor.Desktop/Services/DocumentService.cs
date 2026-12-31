@@ -255,7 +255,7 @@ public sealed class DocumentService : IDocumentService
             return Task.FromResult(false);
         }
 
-        return document.FilePath is { } path ? WriteAsync(document, path) : SaveAsAsync(document);
+        return document.FilePath is { } path ? WriteAsync(document, path, mayReplaceAnother: false) : SaveAsAsync(document);
     }
 
     /// <inheritdoc />
@@ -288,7 +288,8 @@ public sealed class DocumentService : IDocumentService
             return false;
         }
 
-        return await WriteAsync(document, fullPath);
+        // The save picker asks about a file that is already there before it answers; a command that names one has not.
+        return await WriteAsync(document, fullPath, mayReplaceAnother: filePath is null);
     }
 
     /// <inheritdoc />
@@ -410,12 +411,23 @@ public sealed class DocumentService : IDocumentService
     private static (string Text, ITextSourceVersion Version, TextFileFormat Format) TakeText(DocumentViewModel document)
         => (document.Document.Text, document.Document.Version, document.Format);
 
-    // Whether a save may replace what the file holds: asked only when another program wrote it since the buffer last read
-    // or wrote it. Another file than the buffer's own is the save picker's to ask about, and one that is gone is simply
-    // written anew.
-    private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath)
+    // Whether a save may replace what the file holds. Its own file is asked about when another program wrote it since the
+    // buffer last read or wrote it; another one whenever it is there, unless the user already agreed to that. A file that
+    // is gone is simply written anew.
+    private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath, bool mayReplaceAnother)
     {
-        if ((document.DiskStamp is not { } known) || !string.Equals(document.FilePath, fullPath, DocumentRegistry.PathComparison))
+        if (!string.Equals(document.FilePath, fullPath, DocumentRegistry.PathComparison))
+        {
+            return mayReplaceAnother
+                || !await Task.Run(() => File.Exists(fullPath))
+                || await _confirm.ConfirmAsync(
+                    "This file already exists",
+                    $"{Path.GetFileName(fullPath)} is another file than the one you are editing. "
+                        + "Saving replaces what it holds with your text.",
+                    "Overwrite");
+        }
+
+        if (document.DiskStamp is not { } known)
         {
             return true;
         }
@@ -436,7 +448,7 @@ public sealed class DocumentService : IDocumentService
             "Overwrite");
     }
 
-    private async Task<bool> WriteAsync(DocumentViewModel document, string fullPath)
+    private async Task<bool> WriteAsync(DocumentViewModel document, string fullPath, bool mayReplaceAnother)
     {
         try
         {
@@ -444,7 +456,7 @@ public sealed class DocumentService : IDocumentService
             // disk is looked at.
             (string text, ITextSourceVersion written, TextFileFormat format) = TakeText(document);
 
-            if (!await MayOverwriteAsync(document, fullPath))
+            if (!await MayOverwriteAsync(document, fullPath, mayReplaceAnother))
             {
                 return false;
             }
