@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Threading;
 using Enigma.TextEditor.Core.Sessions;
+using Enigma.TextEditor.Core.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace Enigma.TextEditor.Desktop.Services;
@@ -19,9 +20,17 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// The session is written every few seconds, so a folder that refuses it would fill the log: the first failure of a run
 /// is logged as an error, the ones after it at Debug, and the next success says the session is written again.
 /// </para>
+/// <para>
+/// A session that could not be read is never written over. It is read again a few times, since another program — a backup,
+/// an antivirus, a sync client — may only hold it for a moment; then it is moved aside. When even that fails, nothing is
+/// written for the rest of the run, and closing asks about unsaved changes.
+/// </para>
 /// </remarks>
 public sealed class SessionStore : ISessionStore, IDisposable
 {
+    // How often a session that could not be read is read, in all.
+    private const int ReadAttempts = 4;
+
     private readonly string _sessionFile;
     private readonly string _lockFile;
     private readonly ILogger<SessionStore> _logger;
@@ -29,6 +38,9 @@ public sealed class SessionStore : ISessionStore, IDisposable
     private SessionLock? _lock;
     private bool _claimed;
     private bool _failing;
+
+    // Set by the load, before anything is saved: what is on the disk was neither read nor moved aside.
+    private volatile bool _mustNotWrite;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SessionStore"/> class.
@@ -58,6 +70,14 @@ public sealed class SessionStore : ISessionStore, IDisposable
     }
 
     /// <inheritdoc />
+    public string? LoadProblem { get; private set; }
+
+    /// <summary>
+    /// Gets how long to wait before reading again a session that could not be read.
+    /// </summary>
+    internal TimeSpan RetryDelay { get; init; } = TimeSpan.FromMilliseconds(250);
+
+    /// <inheritdoc />
     public SessionState? Load()
     {
         if (!IsOwner)
@@ -66,6 +86,23 @@ public sealed class SessionStore : ISessionStore, IDisposable
         }
 
         SessionLoadResult result = SessionFile.Read(_sessionFile);
+
+        for (int attempt = 1; result.CanRetry && (attempt < ReadAttempts); attempt++)
+        {
+            Thread.Sleep(RetryDelay);
+            result = SessionFile.Read(_sessionFile);
+        }
+
+        result = SessionFile.SetAside(_sessionFile, result);
+        _mustNotWrite = result.IsAtRisk;
+        LoadProblem = Describe(result);
+
+        if (result.IsAtRisk)
+        {
+            _logger.LogError(
+                "What could not be read of the session at {SessionFile} could not be moved aside either. The session is not written until the editor starts again.",
+                _sessionFile);
+        }
 
         if (result.Failure is not null)
         {
@@ -98,7 +135,7 @@ public sealed class SessionStore : ISessionStore, IDisposable
     {
         ArgumentNullException.ThrowIfNull(capture);
 
-        if (!IsOwner)
+        if (!IsOwner || _mustNotWrite)
         {
             return false;
         }
@@ -149,6 +186,24 @@ public sealed class SessionStore : ISessionStore, IDisposable
             _lock?.Dispose();
             _lock = null;
         }
+    }
+
+    // What the user has to know, on the status line's one line; the log has the rest.
+    private static string? Describe(SessionLoadResult result)
+    {
+        if (result.IsAtRisk)
+        {
+            return "The previous session could not be read. It is left as it is, and this one is not kept: save your changes before you close.";
+        }
+
+        if (result.Failure is not null)
+        {
+            return $"The previous session could not be read. It was set aside as {AppPaths.QuarantinedSessionFileName}.";
+        }
+
+        return result.UnreadTexts.Count > 0
+            ? $"Some unsaved text of the previous session could not be read. It was set aside in {AppPaths.QuarantinedUnsavedFolderName}."
+            : null;
     }
 
     private void Claim()

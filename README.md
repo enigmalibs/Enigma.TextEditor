@@ -199,8 +199,10 @@ Your documents are the files you open and save — and, until you save them, the
 - `settings.json` is readable JSON. A key it lacks keeps its default. A file that cannot be read is moved aside to
   `settings.invalid.json`, the log says so, and the editor starts with the defaults.
 - `session.json` is readable JSON too, and each file of `unsaved` is the plain text of one unsaved document. A
-  session that cannot be used is moved aside to `session.invalid.json`, its texts to `unsaved.invalid`, the log says
-  so, and the editor starts without it.
+  session that cannot be used, or read, is moved aside to `session.invalid.json`, its texts to `unsaved.invalid`, the
+  status line and the log say so, and the editor starts without it. One unreadable text is moved there alone, and the
+  rest comes back. When nothing can be moved either, the session stays as it is and this one is not kept: closing then
+  asks about unsaved changes.
 - `logs/app.log` is the log, one file per day, with two weeks kept.
 - `logs/early-errors.log` exists only when a failure came before the log was ready — while the settings were read,
   say — and holds each such failure in full.

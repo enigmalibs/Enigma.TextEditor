@@ -1,6 +1,6 @@
 # CODE-REVIEW-08A9 — [Critical] Unread session overwritten
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-08a9-unread-session`
 **Run:** feature/2026-12-31-packages-review-release

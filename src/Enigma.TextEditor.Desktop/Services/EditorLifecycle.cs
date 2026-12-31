@@ -116,6 +116,12 @@ public sealed class EditorLifecycle
                 await _explorer.RestoreAsync(session.ExplorerFolder, session.ExplorerVisible);
             }
 
+            // Last, so that nothing the start itself had to say replaces it: this one is about text that is not on screen.
+            if (_session.LoadProblem is { } problem)
+            {
+                _workspace.ShowStatus(problem);
+            }
+
             _diskChanges.Start();
 
             // What a close would keep, so that a crash brings back what closing would have.

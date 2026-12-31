@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using Avalonia.Threading;
@@ -64,6 +65,7 @@ public sealed class SessionStartupTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal("*Untitled-1", Describe(harness.Workspace));
             Assert.Equal("{ not a session", File.ReadAllText(harness.Folder.PathOf(AppPaths.QuarantinedSessionFileName)));
+            Assert.Contains(AppPaths.QuarantinedSessionFileName, harness.StatusLine.Current, StringComparison.Ordinal);
         });
 
     [Fact]

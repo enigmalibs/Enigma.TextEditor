@@ -1,5 +1,7 @@
+using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using Enigma.TextEditor.Core.Layout;
 using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Core.Settings;
@@ -38,6 +40,70 @@ public sealed class SessionStoreTests
             [LogLevel.Error, LogLevel.Debug, LogLevel.Debug, LogLevel.Information],
             logger.Entries.Select(entry => entry.Level));
     }
+
+    [Fact]
+    public void ASessionHeldForAMoment_IsReadOnceItIsLetGo()
+    {
+        using TempFolder folder = new();
+        SessionFile.Write(folder.PathOf(AppPaths.SessionFileName), Empty());
+        using SessionStore store = NewStore(folder, new RecordingLogger<SessionStore>(), TimeSpan.FromMilliseconds(100));
+        FileStream held = new(folder.PathOf(AppPaths.SessionFileName), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        using Timer release = new(_ => held.Dispose(), null, TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan);
+
+        Assert.NotNull(store.Load());
+
+        Assert.Null(store.LoadProblem);
+        Assert.False(File.Exists(folder.PathOf(AppPaths.QuarantinedSessionFileName)));
+        Assert.True(store.Save(Empty()));
+    }
+
+    [Fact]
+    public void ASessionThatCannotBeRead_IsSetAside_AndSaidSo_AndTheNextOneIsKept()
+    {
+        using TempFolder folder = new();
+        WriteWithText(folder, "precious");
+        using SessionStore store = NewStore(folder, new RecordingLogger<SessionStore>(), TimeSpan.Zero);
+
+        // Held against reading, but not against being moved: Windows has a flag for that, and elsewhere a move never asks.
+        FileShare share = OperatingSystem.IsWindows() ? FileShare.Delete : FileShare.None;
+
+        using (FileStream held = new(folder.PathOf(AppPaths.SessionFileName), FileMode.Open, FileAccess.ReadWrite, share))
+        {
+            Assert.Null(store.Load());
+        }
+
+        Assert.Contains(AppPaths.QuarantinedSessionFileName, store.LoadProblem, StringComparison.Ordinal);
+        Assert.True(store.Save(Empty()));
+        Assert.Equal("precious", File.ReadAllText(Path.Combine(folder.PathOf(AppPaths.QuarantinedUnsavedFolderName), "a-1.txt")));
+    }
+
+    [Fact]
+    public void ASessionThatCanBeNeitherReadNorSetAside_IsNeverWrittenOver()
+    {
+        using TempFolder folder = new();
+        RecordingLogger<SessionStore> logger = new();
+        WriteWithText(folder, "precious");
+        File.WriteAllText(folder.PathOf(AppPaths.SessionFileName), "{ not a session");
+        Directory.CreateDirectory(Path.Combine(folder.PathOf(AppPaths.QuarantinedSessionFileName), "in the way"));
+        using SessionStore store = NewStore(folder, logger, TimeSpan.Zero);
+
+        Assert.Null(store.Load());
+
+        Assert.False(store.Save(Empty()));
+        Assert.False(store.Save(Empty()));
+        Assert.Equal("{ not a session", File.ReadAllText(folder.PathOf(AppPaths.SessionFileName)));
+        Assert.Contains("save your changes", store.LoadProblem, StringComparison.Ordinal);
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Error);
+    }
+
+    private static SessionStore NewStore(TempFolder folder, ILogger<SessionStore> logger, TimeSpan retryDelay)
+        => new(folder.PathOf(AppPaths.SessionFileName), folder.PathOf(AppPaths.SessionLockFileName), logger) { RetryDelay = retryDelay };
+
+    private static void WriteWithText(TempFolder folder, string text)
+        => SessionFile.Write(
+            folder.PathOf(AppPaths.SessionFileName),
+            Empty() with { Documents = [new SessionDocument(null, "Untitled-1", UnsavedTextFile: "a-1.txt")] },
+            [new SessionText("a-1.txt", writer => writer.Write(text))]);
 
     private static SessionState Empty()
         => new(SessionState.CurrentVersion, new LayoutSnapshot(Pane: 0), 0, [new SessionPane(0, [], -1)], []);
