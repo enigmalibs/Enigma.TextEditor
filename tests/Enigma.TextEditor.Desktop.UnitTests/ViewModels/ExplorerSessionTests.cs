@@ -25,6 +25,7 @@ public sealed class ExplorerSessionTests(HeadlessAvaloniaFixture fixture)
             await before.Explorer.OpenFolderAsync(project);
             string b = before.Folder.Write("b.txt", "b");
 
+            await before.Window.StartAsync(new StartupFiles([], []));
             using EditorHarness after = await NextStartAsync(before, b);
 
             Assert.Equal(project, after.Explorer.FolderPath);
@@ -42,6 +43,7 @@ public sealed class ExplorerSessionTests(HeadlessAvaloniaFixture fixture)
             await before.Explorer.OpenFolderAsync(project);
             before.Explorer.IsVisible = false;
 
+            await before.Window.StartAsync(new StartupFiles([], []));
             using EditorHarness after = await NextStartAsync(before);
 
             Assert.Equal(project, after.Explorer.FolderPath);
@@ -57,6 +59,7 @@ public sealed class ExplorerSessionTests(HeadlessAvaloniaFixture fixture)
             string project = Project(before);
             await before.Workspace.OpenAsync(before.Folder.Write("a.txt", "a"));
             await before.Explorer.OpenFolderAsync(project);
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(before.Window.SaveSession());
             before.Session.Dispose();
             Directory.Delete(project, recursive: true);
@@ -78,6 +81,7 @@ public sealed class ExplorerSessionTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness before = new();
             await before.Workspace.OpenAsync(before.Folder.Write("a.txt", "a"));
 
+            await before.Window.StartAsync(new StartupFiles([], []));
             using EditorHarness after = await NextStartAsync(before);
 
             Assert.Null(after.Explorer.FolderPath);
@@ -90,6 +94,7 @@ public sealed class ExplorerSessionTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness before = new();
             await before.Workspace.OpenAsync(before.Folder.Write("a.txt", "a"));
+            Assert.True(before.Session.TryClaim());
             Assert.True(before.Session.Save(before.Window.CaptureSession() with { ExplorerFolder = "project", ExplorerVisible = true }));
             before.Session.Dispose();
 

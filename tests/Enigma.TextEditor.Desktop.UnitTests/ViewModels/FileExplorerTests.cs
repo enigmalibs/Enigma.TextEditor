@@ -43,6 +43,27 @@ public sealed class FileExplorerTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void Disposing_AbandonsAListing_AndEveryOneAfterIt()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string root = Tree(harness, "project");
+
+            Task listing = harness.Explorer.OpenFolderAsync(root);
+            harness.Explorer.Dispose();
+            harness.Explorer.Dispose();
+            await listing;
+
+            Assert.Empty(harness.Explorer.Roots);
+
+            await harness.Explorer.RefreshAsync();
+            await harness.Explorer.OpenFolderAsync(root);
+
+            Assert.Empty(harness.Explorer.Roots);
+            Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Fact]
     public void OpeningAFolder_ListsItsTopLevel_FoldersFirst_AndShowsTheExplorer()
         => fixture.RunAsync(async () =>
         {

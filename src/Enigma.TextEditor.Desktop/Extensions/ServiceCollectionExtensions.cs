@@ -4,6 +4,7 @@ using Enigma.Logging.NLog;
 using Enigma.TextEditor.Core;
 using Enigma.TextEditor.Core.Configuration;
 using Enigma.TextEditor.Core.Files;
+using Enigma.TextEditor.Core.Instances;
 using Enigma.TextEditor.Core.Settings;
 using Enigma.TextEditor.Core.Vim;
 using Enigma.TextEditor.Desktop.Services;
@@ -90,6 +91,25 @@ public static class ServiceCollectionExtensions
             // One writer of the session while the editor runs, so that a crash loses no more than a few seconds of it.
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<SessionAutosave>();
+        }
+
+        /// <summary>
+        /// Registers what receives the files other launches hand over, started and stopped with the host.
+        /// </summary>
+        /// <param name="activeInstanceFilePath">The file naming the instance used last.</param>
+        /// <remarks>
+        /// One instance under both names: the host runs it, and the composition root tells it which window takes the
+        /// files.
+        /// </remarks>
+        public void AddRunningInstance(string activeInstanceFilePath)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(activeInstanceFilePath);
+
+            services.AddSingleton(provider => new RunningInstanceService(
+                activeInstanceFilePath,
+                InstanceEndpoint.ForCurrentProcess(),
+                provider.GetRequiredService<ILogger<RunningInstance>>()));
+            services.AddHostedService(provider => provider.GetRequiredService<RunningInstanceService>());
         }
 
         /// <summary>

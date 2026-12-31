@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -11,7 +12,6 @@ using Enigma.Logging.Abstractions;
 using Enigma.TextEditor.Core;
 using Enigma.TextEditor.Core.Configuration;
 using Enigma.TextEditor.Core.Documents;
-using Enigma.TextEditor.Core.Instances;
 using Enigma.TextEditor.Core.Settings;
 using Enigma.TextEditor.Desktop.Extensions;
 using Enigma.TextEditor.Desktop.Services;
@@ -50,7 +50,7 @@ public partial class App : Application
             ConfigLoadResult<AppSettings> settings = SettingsLoader.Load(AppPaths.SettingsFile);
             RequestedThemeVariant = ThemeService.ToVariant(settings.Config.Value.Theme);
 
-            IHost host = BuildHost(this, settings, AppPaths.LogFile, AppPaths.SessionFile, AppPaths.SessionLockFile, firstRun);
+            IHost host = BuildHost(this, settings, AppPaths.LogFile, AppPaths.SessionFile, AppPaths.SessionLockFile, AppPaths.ActiveInstanceFile, firstRun);
 
             // Started, never run: the Avalonia lifetime owns the message loop; the host only supplies
             // configuration, logging and services.
@@ -90,19 +90,25 @@ public partial class App : Application
 
             // Files another launch hands over — a double-click on a file while this window is open — open here.
             // The window in use is the one they go to, so each activation names this instance as that one.
-            RunningInstance instance = RunningInstance.Start(
-                AppPaths.ActiveInstanceFile,
-                InstanceEndpoint.ForCurrentProcess(),
-                files =>
-                {
-                    Dispatcher.UIThread.Post(() => OpenForwarded(window, viewModel, files));
+            RunningInstanceService instance = services.GetRequiredService<RunningInstanceService>();
+            instance.HandFilesTo(files =>
+            {
+                Dispatcher.UIThread.Post(() => OpenForwarded(window, viewModel, files));
 
-                    return true;
-                },
-                services.GetRequiredService<ILogger<RunningInstance>>());
+                return true;
+            });
             window.Activated += (_, _) => instance.MarkActiveAsync().Forget();
 
-            desktop.Exit += (_, _) => OnExit(host, logger, instance);
+            CancellationTokenRegistration stopping = CloseWhenAskedToStop(
+                services.GetRequiredService<IHostApplicationLifetime>(),
+                services.GetRequiredService<IAppShutdown>());
+
+            desktop.Exit += (_, _) =>
+            {
+                // The exit stops the host itself, and there is no window left to close then.
+                stopping.Dispose();
+                OnExit(host, logger);
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -116,6 +122,7 @@ public partial class App : Application
     /// <param name="logFilePath">Where the log is written.</param>
     /// <param name="sessionFilePath">Where the session is kept.</param>
     /// <param name="sessionLockFilePath">The file the instance owning the session holds open.</param>
+    /// <param name="activeInstanceFilePath">The file naming the instance used last.</param>
     /// <param name="firstRun">Whether this is the very first start; not one when omitted.</param>
     /// <returns>The host, not started.</returns>
     internal static IHost BuildHost(
@@ -124,6 +131,7 @@ public partial class App : Application
         string logFilePath,
         string sessionFilePath,
         string sessionLockFilePath,
+        string activeInstanceFilePath,
         FirstRunState? firstRun = null)
     {
         ArgumentNullException.ThrowIfNull(application);
@@ -145,6 +153,7 @@ public partial class App : Application
 
         builder.Services.AddAppLogging(logFilePath);
         builder.Services.AddSession(sessionFilePath, sessionLockFilePath);
+        builder.Services.AddRunningInstance(activeInstanceFilePath);
         builder.Services.AddEnigmaServices();
         builder.Services.AddShell();
 
@@ -172,6 +181,25 @@ public partial class App : Application
         services.GetRequiredService<ClipboardService>().SetClipboard(window.Clipboard);
     }
 
+    /// <summary>
+    /// Closes the window when the host is asked to stop: by a logout, a system shutdown, <c>kill</c> or Ctrl+C.
+    /// </summary>
+    /// <param name="lifetime">The host's lifetime.</param>
+    /// <param name="shutdown">What closes the window.</param>
+    /// <returns>The registration; disposed, the host stops without closing anything.</returns>
+    /// <remarks>
+    /// The host takes the signal, and by that keeps it from ending the process. Nothing else would then end it: the
+    /// message loop is the desktop lifetime's, not the host's. Closed like by any other close, so the session is kept.
+    /// </remarks>
+    internal static CancellationTokenRegistration CloseWhenAskedToStop(IHostApplicationLifetime lifetime, IAppShutdown shutdown)
+    {
+        ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(shutdown);
+
+        // Signals arrive on a thread of their own; the window is the UI thread's.
+        return lifetime.ApplicationStopping.Register(() => Dispatcher.UIThread.Post(shutdown.RequestExit));
+    }
+
     // The arguments are looked at on the disk — file, folder or nothing — away from the UI thread, before the start runs.
     private static async Task StartAsync(MainWindowViewModel viewModel, IReadOnlyList<string> args, string folder)
     {
@@ -192,7 +220,7 @@ public partial class App : Application
         await viewModel.OpenForwardedAsync(startup);
     }
 
-    private static void OnExit(IHost host, ILogger<App> logger, RunningInstance instance)
+    private static void OnExit(IHost host, ILogger<App> logger)
     {
         logger.LogInformation("{DisplayName} is shutting down.", AppInfo.DisplayName);
 
@@ -210,8 +238,6 @@ public partial class App : Application
         bool finished = ShutdownSequence.Run(
             async cancellationToken =>
             {
-                // First, so that no launch hands files to a window that is going.
-                await instance.DisposeAsync().ConfigureAwait(false);
                 await host.StopAsync(cancellationToken).ConfigureAwait(false);
                 host.Dispose();
             },

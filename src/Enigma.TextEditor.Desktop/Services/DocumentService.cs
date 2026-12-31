@@ -1,10 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AvaloniaEdit.Document;
 using Enigma.Configuration;
 using Enigma.TextEditor.Core.Documents;
+using Enigma.TextEditor.Core.Files;
 using Enigma.TextEditor.Core.Hex;
 using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Core.Settings;
@@ -19,9 +21,8 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// </summary>
 public sealed class DocumentService : IDocumentService
 {
-    // ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION, as the HRESULTs .NET gives the exceptions it throws for them.
-    private const int SharingViolation = unchecked((int)0x80070020);
-    private const int LockViolation = unchecked((int)0x80070021);
+    private const string NotOpened = "This file could not be opened";
+    private const string NotSaved = "This file could not be saved";
 
     private readonly DocumentRegistry _registry;
     private readonly IFilePrompts _prompts;
@@ -71,35 +72,38 @@ public sealed class DocumentService : IDocumentService
         : Indentation.Spaces(_settings.Value.IndentSize);
 
     /// <inheritdoc />
-    public async Task<DocumentViewModel?> OpenAsync(string filePath, bool forceText = false)
+    public async Task<DocumentViewModel?> OpenAsync(string filePath, bool forceText = false, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        if (_registry.Find(filePath) is { } open)
+        if (await ResolveAsync(filePath, NotOpened) is not { } fullPath)
+        {
+            return null;
+        }
+
+        if (_registry.Find(fullPath) is { } open)
         {
             return open;
         }
 
         // Already chosen: a file open in the hex viewer and not as text is shown there again, without
         // the question it was opened through.
-        if (!forceText && (_registry.FindHex(filePath) is { } hexOpen))
+        if (!forceText && (_registry.FindHex(fullPath) is { } hexOpen))
         {
             return hexOpen;
         }
-
-        string fullPath = Path.GetFullPath(filePath);
 
         try
         {
             if (!forceText)
             {
-                FileProbe probe = await DocumentFile.ProbeAsync(fullPath);
+                FileProbe probe = await DocumentFile.ProbeAsync(fullPath, cancellationToken);
                 string name = Path.GetFileName(fullPath);
 
                 if (probe.IsTooLargeForText)
                 {
                     return await _binary.AskTooLargeAsync(name, HexDocument.FormatSize(probe.Length))
-                        ? await OpenHexAsync(fullPath)
+                        ? await OpenHexAsync(fullPath, cancellationToken)
                         : null;
                 }
 
@@ -108,7 +112,7 @@ public sealed class DocumentService : IDocumentService
                     switch (await _binary.AskBinaryAsync(name))
                     {
                         case BinaryFileChoice.Hex:
-                            return await OpenHexAsync(fullPath);
+                            return await OpenHexAsync(fullPath, cancellationToken);
 
                         case BinaryFileChoice.Cancel:
                             return null;
@@ -119,7 +123,8 @@ public sealed class DocumentService : IDocumentService
                 }
             }
 
-            DocumentContent content = await DocumentFile.ReadAsync(fullPath);
+            DocumentContent content = await DocumentFile.ReadAsync(fullPath, cancellationToken: cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Checked again after the await: the same file opened twice in quick succession — two
             // startup arguments naming it — must still end up as one buffer.
@@ -138,39 +143,42 @@ public sealed class DocumentService : IDocumentService
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be opened.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be opened", Describe(fullPath, failure));
+            await _messages.ShowErrorAsync(NotOpened, Describe(fullPath, failure));
 
             return null;
         }
     }
 
     /// <inheritdoc />
-    public async Task<DocumentViewModel?> OpenHexAsync(string filePath)
+    public async Task<DocumentViewModel?> OpenHexAsync(string filePath, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
-        if (_registry.FindHex(filePath) is { } open)
+        if (await ResolveAsync(filePath, NotOpened) is not { } fullPath)
+        {
+            return null;
+        }
+
+        if (_registry.FindHex(fullPath) is { } open)
         {
             return open;
         }
 
-        string fullPath = Path.GetFullPath(filePath);
-
         try
         {
-            return AddHex(fullPath, await Task.Run(() => HexDocument.Open(fullPath)));
+            return await AddHexAsync(fullPath, cancellationToken);
         }
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be opened in the hex viewer.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be opened", Describe(fullPath, failure));
+            await _messages.ShowErrorAsync(NotOpened, Describe(fullPath, failure));
 
             return null;
         }
     }
 
     /// <inheritdoc />
-    public async Task<DocumentViewModel?> RestoreAsync(SessionDocument saved)
+    public async Task<DocumentViewModel?> RestoreAsync(SessionDocument saved, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(saved);
 
@@ -185,7 +193,7 @@ public sealed class DocumentService : IDocumentService
         {
             if (saved.IsHex)
             {
-                return _registry.FindHex(path) ?? AddHex(path, await Task.Run(() => HexDocument.Open(path)));
+                return _registry.FindHex(path) ?? await AddHexAsync(path, cancellationToken);
             }
 
             if (_registry.Find(path) is { } open)
@@ -200,7 +208,11 @@ public sealed class DocumentService : IDocumentService
 
             // In the encoding the buffer had: a file reopened in another one comes back in it. A code page this
             // machine does not have is left to detection.
-            DocumentContent content = await DocumentFile.ReadAsync(path, TextEncodings.ForCodePage(saved.CodePage, saved.ByteOrderMark));
+            DocumentContent content = await DocumentFile.ReadAsync(
+                path,
+                TextEncodings.ForCodePage(saved.CodePage, saved.ByteOrderMark),
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Checked again after the await, as an open is: one session never names a file twice, but a file can
             // arrive from elsewhere in the meantime.
@@ -255,7 +267,7 @@ public sealed class DocumentService : IDocumentService
             return Task.FromResult(false);
         }
 
-        return document.FilePath is { } path ? WriteAsync(document, path) : SaveAsAsync(document);
+        return document.FilePath is { } path ? WriteAsync(document, path, mayReplaceAnother: false) : SaveAsAsync(document);
     }
 
     /// <inheritdoc />
@@ -277,22 +289,26 @@ public sealed class DocumentService : IDocumentService
             return false;
         }
 
-        string fullPath = Path.GetFullPath(target);
+        if (await ResolveAsync(target, NotSaved) is not { } fullPath)
+        {
+            return false;
+        }
 
         if ((_registry.Find(fullPath) is { } other) && !ReferenceEquals(other, document))
         {
             await _messages.ShowErrorAsync(
-                "This file could not be saved",
+                NotSaved,
                 $"{Path.GetFileName(fullPath)} is open in another tab. Close it there first, or save under another name.");
 
             return false;
         }
 
-        return await WriteAsync(document, fullPath);
+        // The save picker asks about a file that is already there before it answers; a command that names one has not.
+        return await WriteAsync(document, fullPath, mayReplaceAnother: filePath is null);
     }
 
     /// <inheritdoc />
-    public async Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding)
+    public async Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(encoding);
@@ -304,7 +320,21 @@ public sealed class DocumentService : IDocumentService
 
         try
         {
-            DocumentContent content = await DocumentFile.ReadAsync(path, encoding);
+            ITextSourceVersion before = document.Document.Version;
+            DocumentContent content = await DocumentFile.ReadAsync(path, encoding, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // The caller asked about unsaved changes before the read, and a slow disk leaves time to type: what came
+            // after that question was never asked about, and would be replaced along with the undo history.
+            if (before.CompareAge(document.Document.Version) != 0)
+            {
+                await _messages.ShowErrorAsync(
+                    "This file was not reopened",
+                    $"The text of {Path.GetFileName(path)} changed while the file was being read. It was left as it is; reopen the file again to replace it.");
+
+                return false;
+            }
+
             document.ApplyReload(content);
 
             return true;
@@ -319,11 +349,25 @@ public sealed class DocumentService : IDocumentService
     }
 
     /// <inheritdoc />
-    public Task<PathKind> ProbeAsync(string path)
+    public Task<PathKind> ProbeAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        return Task.Run(() => File.Exists(path) ? PathKind.File : Directory.Exists(path) ? PathKind.Folder : PathKind.Missing);
+        return Task.Run(() => File.Exists(path) ? PathKind.File : Directory.Exists(path) ? PathKind.Folder : PathKind.Missing, cancellationToken);
+    }
+
+    // Opening is one call to the system and cannot be cut short: abandoned meanwhile, its handle is let go.
+    private async Task<DocumentViewModel> AddHexAsync(string fullPath, CancellationToken cancellationToken)
+    {
+        HexDocument hex = await Task.Run(() => HexDocument.Open(fullPath), cancellationToken);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            hex.Dispose();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return AddHex(fullPath, hex);
     }
 
     // Checked again after the open, which ran away from the UI thread: the same file opened twice meanwhile must still
@@ -360,10 +404,12 @@ public sealed class DocumentService : IDocumentService
         return _registry.Add(document);
     }
 
-    // The text the session kept, not the file's: the file is not read at all, and need not exist.
+    // The text the session kept, not the file's: the file is not read at all, and need not exist. Its stamp comes back with
+    // the text, so that a file changed while the editor was closed is asked about before it is replaced.
     private DocumentViewModel RestoreUnsaved(string path, SessionDocument saved, string text, Indentation indentation)
     {
-        DocumentViewModel document = new(path, _registry.NextUntitledName(), new DocumentContent(text, FormatOf(saved)), indentation);
+        DocumentContent content = new(text, FormatOf(saved)) { Stamp = saved.DiskStamp };
+        DocumentViewModel document = new(path, _registry.NextUntitledName(), content, indentation);
         ApplyLanguage(document, saved.Language);
         document.MarkRestoredUnsaved();
 
@@ -389,37 +435,52 @@ public sealed class DocumentService : IDocumentService
         }
     }
 
+    // The path in full, or nothing for one that no file can have, once the user has been told.
+    private async Task<string?> ResolveAsync(string filePath, string problem)
+    {
+        try
+        {
+            return Path.GetFullPath(filePath);
+        }
+        catch (Exception failure) when (IsFileFailure(failure))
+        {
+            _logger.LogError(failure, "{FilePath} is not a path a file can have.", filePath);
+            await _messages.ShowErrorAsync(problem, Describe(filePath, failure));
+
+            return null;
+        }
+    }
+
     private static bool IsFileFailure(Exception failure)
         => failure is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException
             or UnrepresentableTextException;
 
-    // Why a read failed, for the user. A file is read whatever other programs do with it, unless one of them shares it
-    // with no one: then the system's "being used by another process" says nothing of what to do about it.
+    // Which file, and why it could not be read or written, for the user.
     private static string Describe(string fullPath, Exception failure)
-        => IsLockedByAnotherProgram(failure)
-            ? $"{Path.GetFileName(fullPath)} — another program has it locked and lets no other program read it. Close it there, then try again."
-            : $"{Path.GetFileName(fullPath)} — {failure.Message}";
-
-    // Windows' sharing and lock violations. Elsewhere a lock between programs is advisory, taken only by other .NET
-    // programs, and reported with a raw error number that says nothing for certain.
-    private static bool IsLockedByAnotherProgram(Exception failure)
-        => OperatingSystem.IsWindows() && (failure is IOException { HResult: SharingViolation or LockViolation });
+        => $"{Path.GetFileName(fullPath)} — {FileFailure.Describe(failure)}";
 
     // Read on this thread: the document belongs to the thread that built it. The version is taken with the text, because a
     // keystroke can land while the write is in flight.
     private static (string Text, ITextSourceVersion Version, TextFileFormat Format) TakeText(DocumentViewModel document)
         => (document.Document.Text, document.Document.Version, document.Format);
 
-    // Whether a save may replace what the file holds: asked only when another program wrote it since the buffer last read
-    // or wrote it. Another file than the buffer's own is the save picker's to ask about, and one that is gone is simply
-    // written anew.
-    private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath)
+    // Whether a save may replace what the file holds. Its own file is asked about when another program wrote it since the
+    // buffer last read or wrote it, or when the buffer never did either; another one whenever it is there, unless the user
+    // already agreed to that. A file that is gone is simply written anew.
+    private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath, bool mayReplaceAnother)
     {
-        if ((document.DiskStamp is not { } known) || !string.Equals(document.FilePath, fullPath, DocumentRegistry.PathComparison))
+        if (!string.Equals(document.FilePath, fullPath, FilePaths.Comparison))
         {
-            return true;
+            return mayReplaceAnother
+                || !await Task.Run(() => File.Exists(fullPath))
+                || await _confirm.ConfirmAsync(
+                    "This file already exists",
+                    $"{Path.GetFileName(fullPath)} is another file than the one you are editing. "
+                        + "Saving replaces what it holds with your text.",
+                    "Overwrite");
         }
 
+        FileStamp? known = document.DiskStamp;
         FileStamp? now = await Task.Run(() => DocumentFile.Stamp(fullPath));
 
         // Against the stamp as it is by now too: a save started just before this one may have finished meanwhile, or
@@ -429,6 +490,15 @@ public sealed class DocumentService : IDocumentService
             return true;
         }
 
+        if (known is null)
+        {
+            // A name that had no file when the buffer was made, or text kept by a session older than the stamp in it.
+            return await _confirm.ConfirmAsync(
+                "This file already exists",
+                $"What {Path.GetFileName(fullPath)} holds now was never read into this tab. Saving replaces it with your text.",
+                "Overwrite");
+        }
+
         return await _confirm.ConfirmAsync(
             "This file has changed on disk",
             $"{Path.GetFileName(fullPath)} was changed by another program after it was read. "
@@ -436,7 +506,7 @@ public sealed class DocumentService : IDocumentService
             "Overwrite");
     }
 
-    private async Task<bool> WriteAsync(DocumentViewModel document, string fullPath)
+    private async Task<bool> WriteAsync(DocumentViewModel document, string fullPath, bool mayReplaceAnother)
     {
         try
         {
@@ -444,7 +514,7 @@ public sealed class DocumentService : IDocumentService
             // disk is looked at.
             (string text, ITextSourceVersion written, TextFileFormat format) = TakeText(document);
 
-            if (!await MayOverwriteAsync(document, fullPath))
+            if (!await MayOverwriteAsync(document, fullPath, mayReplaceAnother))
             {
                 return false;
             }
@@ -486,7 +556,7 @@ public sealed class DocumentService : IDocumentService
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be written.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be saved", $"{Path.GetFileName(fullPath)} — {failure.Message}");
+            await _messages.ShowErrorAsync(NotSaved, Describe(fullPath, failure));
 
             return false;
         }

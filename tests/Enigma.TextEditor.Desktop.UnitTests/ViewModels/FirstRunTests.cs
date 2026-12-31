@@ -51,7 +51,9 @@ public sealed class FirstRunTests(HeadlessAvaloniaFixture fixture)
             Assert.False(welcome.ShowMinimap);
             Assert.False(welcome.WordWrap);
             Assert.Equal([AppTheme.System, AppTheme.Light, AppTheme.Dark], welcome.Themes);
-            Assert.Empty(harness.Theme.Applied);
+
+            // The one the window is in already, so nothing is repainted.
+            Assert.Equal([AppTheme.Light], harness.Theme.Applied);
 
             welcome.VimEnabled = true;
             welcome.ShowMinimap = true;

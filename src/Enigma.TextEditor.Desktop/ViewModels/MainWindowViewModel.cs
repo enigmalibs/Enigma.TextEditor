@@ -185,17 +185,18 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Opens the files another launch of the editor handed over to this one, as if they had been named on its own
-    /// command line: in the active pane, on the files page.
+    /// command line: in the active pane, on the files page — once the start is over, so that they join the session that is
+    /// still coming back instead of taking its place.
     /// </summary>
     /// <param name="startup">The files, as read from the other launch's arguments.</param>
     /// <returns>A task that completes once they are open, or reported.</returns>
-    public Task OpenForwardedAsync(StartupFiles startup)
+    public async Task OpenForwardedAsync(StartupFiles startup)
     {
         ArgumentNullException.ThrowIfNull(startup);
 
+        await _lifecycle.Started;
         Shell.ShowFiles();
-
-        return Workspace.OpenStartupFilesAsync(startup);
+        await Workspace.OpenStartupFilesAsync(startup);
     }
 
     /// <summary>

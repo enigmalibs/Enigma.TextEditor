@@ -32,6 +32,12 @@ namespace Enigma.TextEditor.Core.Sessions;
 /// whatever text it holds can still be dug out by hand — and its unsaved-text folder with it, to
 /// <see cref="AppPaths.QuarantinedUnsavedFolderName"/>. The settings file is recovered the same way.
 /// </para>
+/// <para>
+/// What could not be read is not the same as what is not there: another program can hold a file for a moment. It is
+/// said apart (<see cref="SessionLoadResult.CanRetry"/>), so that the caller tries again before it has the file moved
+/// aside (<see cref="SetAside"/>), and so that nothing is written over what is still where it was
+/// (<see cref="SessionLoadResult.IsAtRisk"/>).
+/// </para>
 /// </remarks>
 public static class SessionFile
 {
@@ -116,16 +122,12 @@ public static class SessionFile
     /// <param name="path">The file.</param>
     /// <returns>
     /// The session; or none, without a failure, when there is no file; or none with the failure when the file could
-    /// not be read or does not hold a session this editor can restore — moved aside in the second case.
+    /// not be read or does not hold a session this editor can restore — moved aside in the second case. A file that
+    /// could not be read stays where it is: read it again, then have it set aside with <see cref="SetAside"/>.
     /// </returns>
     public static SessionLoadResult Read(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        if (!File.Exists(path))
-        {
-            return SessionLoadResult.None;
-        }
 
         string json;
 
@@ -133,10 +135,15 @@ public static class SessionFile
         {
             json = File.ReadAllText(path);
         }
+        catch (Exception failure) when (failure is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // Asked by reading rather than with File.Exists, which also says no to a file it may not look at.
+            return SessionLoadResult.None;
+        }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             // Not the content's fault, and possibly passing: the file stays where it is.
-            return SessionLoadResult.Failed(failure, null);
+            return SessionLoadResult.Unread(failure);
         }
 
         SessionState state;
@@ -149,13 +156,39 @@ public static class SessionFile
         }
         catch (Exception failure) when (failure is JsonException or InvalidDataException or NotSupportedException)
         {
-            return SessionLoadResult.Failed(failure, TryQuarantine(path));
+            return Quarantine(path, failure);
         }
 
         return ReadTexts(path, state);
     }
 
-    // The texts the buffers name, read into each buffer; a file that has gone leaves its buffer without, and is named.
+    /// <summary>
+    /// Moves aside what a read could not read, so that the next write does not replace it: the session file with every
+    /// text, or the texts a session that was read had to come back without.
+    /// </summary>
+    /// <param name="path">The session file.</param>
+    /// <param name="result">What <see cref="Read"/> came back with.</param>
+    /// <returns>
+    /// The same outcome, saying where things went; <see cref="SessionLoadResult.IsAtRisk"/> when something could not be
+    /// moved either.
+    /// </returns>
+    public static SessionLoadResult SetAside(string path, SessionLoadResult result)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(result);
+
+        if (!result.IsAtRisk)
+        {
+            return result;
+        }
+
+        return result.State is { } state
+            ? SessionLoadResult.Loaded(state, result.MissingTexts, result.UnreadTexts, isAtRisk: !TrySetTextsAside(path, result.UnreadTexts))
+            : Quarantine(path, result.Failure!);
+    }
+
+    // The texts the buffers name, read into each buffer; a file that has gone leaves its buffer without, and is named. One
+    // that is there and could not be read is named apart: its text may be the only copy.
     private static SessionLoadResult ReadTexts(string path, SessionState state)
     {
         if (!state.Documents.Any(document => document.UnsavedTextFile is not null))
@@ -165,6 +198,8 @@ public static class SessionFile
 
         string unsaved = UnsavedFolderFor(path);
         List<string> missing = [];
+        List<string> unread = [];
+        bool canRetry = false;
         List<SessionDocument> documents = [];
 
         foreach (SessionDocument document in state.Documents)
@@ -184,10 +219,16 @@ public static class SessionFile
             {
                 missing.Add(name);
                 documents.Add(document with { UnsavedTextFile = null });
+
+                if (failure is not (FileNotFoundException or DirectoryNotFoundException))
+                {
+                    unread.Add(name);
+                    canRetry |= failure is not DecoderFallbackException;
+                }
             }
         }
 
-        return SessionLoadResult.Loaded(state with { Documents = documents }, missing);
+        return SessionLoadResult.Loaded(state with { Documents = documents }, missing, unread, isAtRisk: unread.Count > 0, canRetry);
     }
 
     // Beside its final name, flushed to the disk, then moved over it.
@@ -386,8 +427,8 @@ public static class SessionFile
             throw new InvalidDataException($"A tab shows the document {tab.Document}, which the session does not have.");
         }
 
-        if ((tab.CaretOffset < 0) || (tab.HexRow < -1)
-            || !IsOffset(tab.VerticalScrollOffset) || !IsOffset(tab.HorizontalScrollOffset))
+        if ((tab.CaretOffset < 0) || (tab.HexRow < -1) || (tab.TopLine < 0)
+            || !IsOffset(tab.VerticalScrollOffset) || !IsOffset(tab.HorizontalScrollOffset) || !IsOffset(tab.TopLineOffset))
         {
             throw new InvalidDataException("A tab of the session has a caret or a scroll position out of range.");
         }
@@ -427,50 +468,87 @@ public static class SessionFile
         }
     }
 
-    private static string? TryQuarantine(string path)
+    // The session file and its texts, moved aside together: the next write would otherwise delete every text the file
+    // names. Whatever could not be moved is still where that write would replace it.
+    private static SessionLoadResult Quarantine(string path, Exception failure)
     {
+        bool texts = TrySetTextsAside(path, null);
         string quarantined = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, AppPaths.QuarantinedSessionFileName);
-
-        // The texts with it: the next write would otherwise delete every one the set-aside file names.
-        TryQuarantineTexts(path);
 
         try
         {
             File.Move(path, quarantined, overwrite: true);
 
-            return quarantined;
+            return SessionLoadResult.Failed(failure, quarantined, isAtRisk: !texts);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Left in place: the next close replaces it, and the editor starts without it either way.
-            return null;
+            return SessionLoadResult.Failed(failure, null, isAtRisk: true);
         }
     }
 
-    private static void TryQuarantineTexts(string path)
+    // One by one, beside what an earlier session left there: a set-aside folder is only ever added to, because nothing
+    // tells whether its texts were looked at since. All of the folder's when no names are given.
+    private static bool TrySetTextsAside(string path, IReadOnlyCollection<string>? names)
     {
         string unsaved = UnsavedFolderFor(path);
+        string quarantined = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, AppPaths.QuarantinedUnsavedFolderName);
 
         if (!Directory.Exists(unsaved))
         {
-            return;
+            return true;
         }
 
-        string quarantined = Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, AppPaths.QuarantinedUnsavedFolderName);
+        bool all = true;
 
         try
         {
-            if (Directory.Exists(quarantined))
+            Directory.CreateDirectory(quarantined);
+
+            foreach (string file in names?.Select(name => Path.Combine(unsaved, name)) ?? [.. Directory.EnumerateFiles(unsaved)])
             {
-                Directory.Delete(quarantined, recursive: true);
+                all &= TryMove(file, Path.Combine(quarantined, Path.GetFileName(file)));
             }
 
-            Directory.Move(unsaved, quarantined);
+            if (all && (names is null))
+            {
+                Directory.Delete(unsaved);
+            }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Left in place: the session set aside still names them, and the next write may delete them; nothing better
-            // can be done from here.
+            // The folder itself refused. An empty one left behind is harmless; a text in it is still at risk.
+            return all && !HasFiles(unsaved);
+        }
+
+        return all;
+    }
+
+    private static bool TryMove(string source, string destination)
+    {
+        try
+        {
+            File.Move(source, destination, overwrite: true);
+
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Still where it was. The caller is told, and writes nothing over it.
+            return false;
+        }
+    }
+
+    // Yes when it cannot be told: the answer decides whether something may be written over.
+    private static bool HasFiles(string folder)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(folder).Any();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return true;
         }
     }
 

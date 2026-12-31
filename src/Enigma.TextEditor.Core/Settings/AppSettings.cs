@@ -92,11 +92,11 @@ public sealed class AppSettings
 
     /// <summary>
     /// Gets or sets the family the editor's text is drawn in, or an empty string for the built-in
-    /// monospace stack.
+    /// monospace family.
     /// </summary>
     /// <remarks>
-    /// A family name, as the font list shows it. One the machine does not have falls back through the
-    /// built-in stack, so a settings file carried to another machine still draws in a monospace face.
+    /// A family name, as the font list shows it. One the machine does not have falls back to the
+    /// built-in family, so a settings file carried to another machine still draws in a monospace face.
     /// </remarks>
     public string EditorFontFamily { get; set; } = string.Empty;
 

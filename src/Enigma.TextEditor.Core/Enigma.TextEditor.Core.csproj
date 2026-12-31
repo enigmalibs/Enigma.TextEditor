@@ -9,10 +9,16 @@
     <RootNamespace>Enigma.TextEditor.Core</RootNamespace>
     <!-- The product version, shared with the Desktop app: this library ships only inside it, so the
          two move together. Distinct from the dependency pins in Directory.Packages.props. -->
-    <Version>1.25.0</Version>
+    <Version>1.26.0</Version>
     <!-- GenerateDocumentationFile is deliberately absent: an app-internal library ships no XML doc
          file, and enabling it under TreatWarningsAsErrors would demand an XML comment on every public
          member (CS1591). -->
+    <!-- Deviation from the house rule against static classes that do I/O: DocumentFile, FileOperations,
+         DirectoryLister, SessionFile and ActiveInstanceFile are static, and meant to be. They hold no
+         state, take the path they work on, and their tests run on real files in a temporary folder, so
+         nothing has to stand in for them. The limit: whatever keeps state between calls, or has to be
+         substituted — for a test, or by platform — goes behind an interface and into the container, as
+         ITrashService does. -->
   </PropertyGroup>
   <ItemGroup>
     <!-- Read/write JSON settings. Brings only Microsoft.Extensions.DependencyInjection.Abstractions. -->

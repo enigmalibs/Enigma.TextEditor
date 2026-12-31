@@ -115,6 +115,7 @@ public sealed class FileExplorerViewTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness before = new();
             await before.Workspace.OpenAsync(before.Folder.Write("a.txt", "a\n"));
             await before.Explorer.OpenFolderAsync(Project(before));
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(before.Window.SaveSession());
             before.Session.Dispose();
 

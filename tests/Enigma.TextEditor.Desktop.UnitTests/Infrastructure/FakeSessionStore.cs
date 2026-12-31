@@ -33,6 +33,10 @@ internal sealed class FakeSessionStore : ISessionStore
     /// </summary>
     public ManualResetEventSlim Entered { get; } = new();
 
+    public string? LoadProblem => null;
+
+    public bool TryClaim() => IsOwner;
+
     public SessionState? Load() => null;
 
     public bool Save(SessionCapture capture)

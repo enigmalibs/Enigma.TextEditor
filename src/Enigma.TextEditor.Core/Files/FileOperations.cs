@@ -218,7 +218,7 @@ public static class FileOperations
 
         // Changing only the case of a name is a real rename that a case-insensitive file system reads as a move onto
         // the entry itself, and refuses. Going out to a name nothing else can have and back in is how "notes.txt"
-        // becomes "Notes.txt" on Windows; elsewhere the two names differ already and the move is the ordinary one.
+        // becomes "Notes.txt" on Windows and macOS; elsewhere the two names differ already and the move is the ordinary one.
         bool caseOnly = FilePaths.Comparer.Equals(currentName, newName);
         string staging = caseOnly ? StagingPath(parent) : string.Empty;
 

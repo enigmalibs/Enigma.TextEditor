@@ -164,8 +164,21 @@ internal sealed class FakeVimBuffer : IVimBuffer
     /// <inheritdoc />
     public char CharAt(int offset) => _text[offset];
 
+    /// <summary>
+    /// Gets how many times the whole text was asked for in one call, which is what a search does.
+    /// </summary>
+    public int WholeReads { get; private set; }
+
     /// <inheritdoc />
-    public string GetText(int offset, int length) => _text.ToString(offset, length);
+    public string GetText(int offset, int length)
+    {
+        if ((offset == 0) && (length == _text.Length))
+        {
+            WholeReads++;
+        }
+
+        return _text.ToString(offset, length);
+    }
 
     /// <inheritdoc />
     public VimLine GetLine(int lineNumber)
@@ -314,8 +327,10 @@ internal sealed class FakeVimBuffer : IVimBuffer
             return;
         }
 
-        Replace(CaretOffset - 1, 1, string.Empty);
-        CaretOffset--;
+        int before = VimCharacters.Before(this, CaretOffset);
+
+        Replace(before, CaretOffset - before, string.Empty);
+        CaretOffset = before;
     }
 
     private Snapshot Current() => new(Text, CaretOffset);

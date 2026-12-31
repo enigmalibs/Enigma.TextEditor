@@ -115,6 +115,10 @@ public sealed class KeySequenceParser
     private bool _awaitingRegister;
     private VimMotion _awaitingFind;
 
+    // The first half of the character 'r' or a find is waiting for, when it is one that arrives as two keys — an emoji —
+    // and only the first has.
+    private char _argumentFirstHalf;
+
     // The register a '"' named, or '\0' when none was: carried until the command completes, because
     // it belongs to the command and not to the grammar.
     private char _register;
@@ -175,11 +179,27 @@ public sealed class KeySequenceParser
                 : Dead();
         }
 
+        if ((_awaitingLiteral || (_awaitingFind != VimMotion.None))
+            && (_argumentFirstHalf == '\0')
+            && key.IsCharacter
+            && char.IsHighSurrogate(key.Character))
+        {
+            _argumentFirstHalf = key.Character;
+
+            return Pending();
+        }
+
         // Before anything else: 'r' has already decided what this key means, and it is not a command.
         if (_awaitingLiteral)
         {
-            return key.IsCharacter
-                ? Complete(new VimCommand(VimAction.ReplaceCharacter, VimMotion.None, TotalCount, VimOperator.None, key.Character))
+            return ReadArgument(key) is { } literal
+                ? Complete(new VimCommand(
+                    VimAction.ReplaceCharacter,
+                    VimMotion.None,
+                    TotalCount,
+                    VimOperator.None,
+                    literal.Character,
+                    ArgumentSecondHalf: literal.SecondHalf))
                 : Dead();
         }
 
@@ -190,7 +210,7 @@ public sealed class KeySequenceParser
             VimMotion pending = _awaitingFind;
             _awaitingFind = VimMotion.None;
 
-            return key.IsCharacter ? FindMotion(pending, key.Character) : Dead();
+            return ReadArgument(key) is { } wanted ? FindMotion(pending, wanted.Character, wanted.SecondHalf) : Dead();
         }
 
         // And once an 'i' or an 'a' has opened a text object, this key says which one. Not taken
@@ -430,6 +450,7 @@ public sealed class KeySequenceParser
         _register = '\0';
         _awaitingMacro = '\0';
         _awaitingFind = VimMotion.None;
+        _argumentFirstHalf = '\0';
         _awaitingObject = '\0';
         _leader = null;
         _sequence.Clear();
@@ -524,7 +545,7 @@ public sealed class KeySequenceParser
                 return 0;
             }
 
-            return Math.Min(Math.Max(_count, 1) * Math.Max(_operatorCount, 1), MaxCount);
+            return (int)Math.Min((long)Math.Max(_count, 1) * Math.Max(_operatorCount, 1), MaxCount);
         }
     }
 
@@ -678,13 +699,30 @@ public sealed class KeySequenceParser
     /// Written out rather than routed through <see cref="Motion"/> because the two factories on
     /// <see cref="VimCommand"/> take no argument, and a find is the one motion that carries one.
     /// </remarks>
-    private VimParseResult FindMotion(VimMotion motion, char character)
+    private VimParseResult FindMotion(VimMotion motion, char character, char secondHalf)
         => Complete(new VimCommand(
             _operator == VimOperator.None ? VimAction.Move : VimAction.Operate,
             motion,
             TotalCount,
             _operator,
-            character));
+            character,
+            ArgumentSecondHalf: secondHalf));
+
+    // The character a key completes, whole; none for a key that is not a character, or half of one on its own.
+    private (char Character, char SecondHalf)? ReadArgument(VimKey key)
+    {
+        if (!key.IsCharacter)
+        {
+            return null;
+        }
+
+        if (_argumentFirstHalf == '\0')
+        {
+            return char.IsSurrogate(key.Character) ? null : (key.Character, '\0');
+        }
+
+        return char.IsLowSurrogate(key.Character) ? (_argumentFirstHalf, key.Character) : null;
+    }
 
     private VimParseResult Pending() => VimParseResult.Pending(_sequence.ToString());
 

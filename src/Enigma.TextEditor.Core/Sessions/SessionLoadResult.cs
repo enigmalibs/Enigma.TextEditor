@@ -9,12 +9,11 @@ namespace Enigma.TextEditor.Core.Sessions;
 /// </summary>
 public sealed class SessionLoadResult
 {
-    private SessionLoadResult(SessionState? state, Exception? failure, string? quarantinedFilePath, IReadOnlyList<string>? missingTexts = null)
+    private SessionLoadResult(SessionState? state, Exception? failure, string? quarantinedFilePath)
     {
         State = state;
         Failure = failure;
         QuarantinedFilePath = quarantinedFilePath;
-        MissingTexts = missingTexts ?? [];
     }
 
     /// <summary>
@@ -38,11 +37,43 @@ public sealed class SessionLoadResult
     /// Gets the unsaved-text files the session names but that could not be read: those buffers come back without their
     /// text — a file read again from the disk, an untitled buffer empty. The session itself is still used.
     /// </summary>
-    public IReadOnlyList<string> MissingTexts { get; }
+    public IReadOnlyList<string> MissingTexts { get; private init; } = [];
 
-    internal static SessionLoadResult Loaded(SessionState state, IReadOnlyList<string>? missingTexts = null)
-        => new(state, null, null, missingTexts);
+    /// <summary>
+    /// Gets the texts among <see cref="MissingTexts"/> that are there and could not be read: another program holds them,
+    /// they may not be opened, or they are not text. Each may be the only copy of what the user typed.
+    /// </summary>
+    public IReadOnlyList<string> UnreadTexts { get; private init; } = [];
 
-    internal static SessionLoadResult Failed(Exception failure, string? quarantinedFilePath)
-        => new(null, failure, quarantinedFilePath);
+    /// <summary>
+    /// Gets a value indicating whether something that was not read is still where the next
+    /// <see cref="SessionFile.Write(string, SessionState)"/> would replace or delete it. Nothing may be written until
+    /// <see cref="SessionFile.SetAside"/> has moved it.
+    /// </summary>
+    public bool IsAtRisk { get; private init; }
+
+    /// <summary>
+    /// Gets a value indicating whether reading again may succeed: the file system refused, not the content.
+    /// </summary>
+    public bool CanRetry { get; private init; }
+
+    internal static SessionLoadResult Loaded(
+        SessionState state,
+        IReadOnlyList<string>? missingTexts = null,
+        IReadOnlyList<string>? unreadTexts = null,
+        bool isAtRisk = false,
+        bool canRetry = false)
+        => new(state, null, null)
+        {
+            MissingTexts = missingTexts ?? [],
+            UnreadTexts = unreadTexts ?? [],
+            IsAtRisk = isAtRisk,
+            CanRetry = canRetry,
+        };
+
+    // The session file itself, which stays where it is.
+    internal static SessionLoadResult Unread(Exception failure) => new(null, failure, null) { IsAtRisk = true, CanRetry = true };
+
+    internal static SessionLoadResult Failed(Exception failure, string? quarantinedFilePath, bool isAtRisk)
+        => new(null, failure, quarantinedFilePath) { IsAtRisk = isAtRisk };
 }

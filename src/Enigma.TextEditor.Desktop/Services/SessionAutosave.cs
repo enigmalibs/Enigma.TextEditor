@@ -41,6 +41,7 @@ public sealed class SessionAutosave : IDisposable
     private SynchronizationContext? _uiThread;
     private ITimer? _timer;
     private SessionState? _saved;
+    private long _savedNumber;
     private Task<bool>? _writing;
     private long _issued;
 
@@ -144,7 +145,7 @@ public sealed class SessionAutosave : IDisposable
         {
             if (await writing)
             {
-                _saved = capture.State;
+                RecordSaved(capture.State, number);
             }
         }
         finally
@@ -177,7 +178,7 @@ public sealed class SessionAutosave : IDisposable
 
         if (written)
         {
-            _saved = capture.State;
+            RecordSaved(capture.State, number);
         }
 
         return written;
@@ -203,6 +204,17 @@ public sealed class SessionAutosave : IDisposable
     /// Stops keeping the session.
     /// </summary>
     public void Dispose() => Stop();
+
+    // UI thread. What the disk holds: a background write heard of only after a newer one landed is not that any more, and
+    // taken for it, a session gone back to that older state would look written.
+    private void RecordSaved(SessionState state, long number)
+    {
+        if (number > _savedNumber)
+        {
+            _saved = state;
+            _savedNumber = number;
+        }
+    }
 
     private bool IsStopped()
     {

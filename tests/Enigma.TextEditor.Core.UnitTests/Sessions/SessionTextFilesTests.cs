@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Layout;
 using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Core.Settings;
@@ -40,6 +41,19 @@ public sealed class SessionTextFilesTests : IDisposable
     }
 
     [Fact]
+    public void TheStampOfTheFileUnderAText_ComesBackToTheTick()
+    {
+        string file = Path.Combine(_root, "a.txt");
+        FileStamp stamp = new(3, new DateTime(638_712_345_678_901_234, DateTimeKind.Utc));
+        SessionState state = Untitled("a-1.txt");
+        state = state with { Documents = [state.Documents[0] with { FilePath = file, DiskStamp = stamp }] };
+
+        SessionFile.Write(SessionPath, state, [Text("a-1.txt", "a")]);
+
+        Assert.Equal(stamp, Assert.Single(SessionFile.Read(SessionPath).State!.Documents).DiskStamp);
+    }
+
+    [Fact]
     public void AVersion1Session_WithItsTextInline_IsStillRead()
     {
         Directory.CreateDirectory(_root);
@@ -51,7 +65,9 @@ public sealed class SessionTextFilesTests : IDisposable
         SessionLoadResult result = SessionFile.Read(SessionPath);
 
         Assert.Null(result.Failure);
-        Assert.Equal("kept inline", Assert.Single(result.State!.Documents).UnsavedText);
+        SessionDocument document = Assert.Single(result.State!.Documents);
+        Assert.Equal("kept inline", document.UnsavedText);
+        Assert.Null(document.DiskStamp);
     }
 
     [Fact]
@@ -106,6 +122,94 @@ public sealed class SessionTextFilesTests : IDisposable
         SessionDocument document = Assert.Single(result.State!.Documents);
         Assert.Null(document.UnsavedText);
         Assert.Null(document.UnsavedTextFile);
+    }
+
+    [Fact]
+    public void ATextThatHasGone_PutsNothingAtRisk()
+    {
+        SessionFile.Write(SessionPath, Untitled("a-1.txt"), [Text("a-1.txt", "a")]);
+        File.Delete(Path.Combine(Unsaved, "a-1.txt"));
+
+        SessionLoadResult result = SessionFile.Read(SessionPath);
+
+        Assert.Empty(result.UnreadTexts);
+        Assert.False(result.IsAtRisk);
+        Assert.False(result.CanRetry);
+    }
+
+    [Fact]
+    public void ATextThatIsNotText_IsSetAsideAlone_AndSurvivesTheNextWrite()
+    {
+        SessionFile.Write(SessionPath, Untitled("a-1.txt"), [Text("a-1.txt", "a")]);
+        File.WriteAllBytes(Path.Combine(Unsaved, "a-1.txt"), [0xC3, 0x28]);
+
+        SessionLoadResult read = SessionFile.Read(SessionPath);
+
+        // Reading it again would not help, and it is still where the next write would delete it.
+        Assert.Equal(["a-1.txt"], read.UnreadTexts);
+        Assert.True(read.IsAtRisk);
+        Assert.False(read.CanRetry);
+
+        SessionLoadResult aside = SessionFile.SetAside(SessionPath, read);
+        SessionFile.Write(SessionPath, Untitled("b-1.txt"), [Text("b-1.txt", "b")]);
+
+        Assert.False(aside.IsAtRisk);
+        Assert.NotNull(aside.State);
+        Assert.Equal([0xC3, 0x28], File.ReadAllBytes(Path.Combine(_root, AppPaths.QuarantinedUnsavedFolderName, "a-1.txt")));
+        Assert.Equal("b", Assert.Single(SessionFile.Read(SessionPath).State!.Documents).UnsavedText);
+    }
+
+    [Fact]
+    public void WhatIsSetAside_IsAddedToWhatWasBefore()
+    {
+        string aside = Path.Combine(_root, AppPaths.QuarantinedUnsavedFolderName);
+        Directory.CreateDirectory(aside);
+        File.WriteAllText(Path.Combine(aside, "older-1.txt"), "older");
+        SessionFile.Write(SessionPath, Untitled("a-1.txt"), [Text("a-1.txt", "a")]);
+        File.WriteAllText(SessionPath, "{ not a session");
+
+        Assert.False(SessionFile.Read(SessionPath).IsAtRisk);
+
+        Assert.Equal("older", File.ReadAllText(Path.Combine(aside, "older-1.txt")));
+        Assert.Equal("a", File.ReadAllText(Path.Combine(aside, "a-1.txt")));
+    }
+
+    [Fact]
+    public void ASessionThatCannotBeRead_StaysWhereItIs_AndIsSetAsideWhole()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Unix permissions do not exist on Windows.");
+
+        SessionFile.Write(SessionPath, Untitled("a-1.txt"), [Text("a-1.txt", "a")]);
+        Forbid(SessionPath);
+
+        SessionLoadResult read = SessionFile.Read(SessionPath);
+
+        Assert.IsType<UnauthorizedAccessException>(read.Failure);
+        Assert.True(read.CanRetry);
+        Assert.True(read.IsAtRisk);
+        Assert.True(File.Exists(SessionPath));
+
+        SessionLoadResult aside = SessionFile.SetAside(SessionPath, read);
+
+        Assert.False(aside.IsAtRisk);
+        Assert.Equal(Path.Combine(_root, AppPaths.QuarantinedSessionFileName), aside.QuarantinedFilePath);
+        Assert.Equal("a", File.ReadAllText(Path.Combine(_root, AppPaths.QuarantinedUnsavedFolderName, "a-1.txt")));
+    }
+
+    [Fact]
+    public void WhatCannotBeSetAsideEither_IsSaidToBeAtRisk()
+    {
+        SessionFile.Write(SessionPath, Untitled("a-1.txt"), [Text("a-1.txt", "a")]);
+        File.WriteAllText(SessionPath, "{ not a session");
+
+        // A folder where the file should go, with something in it: nothing can be moved over it, on any system.
+        Directory.CreateDirectory(Path.Combine(_root, AppPaths.QuarantinedSessionFileName, "in the way"));
+
+        SessionLoadResult result = SessionFile.Read(SessionPath);
+
+        Assert.True(result.IsAtRisk);
+        Assert.Null(result.QuarantinedFilePath);
+        Assert.True(File.Exists(SessionPath));
     }
 
     [Theory]
@@ -172,4 +276,13 @@ public sealed class SessionTextFilesTests : IDisposable
             0,
             [new SessionPane(0, [new SessionTab(0)], 0)],
             [new SessionDocument(null, "Untitled-1", UnsavedTextFile: textFile)]);
+
+    // Not a permission any more: neither reading nor writing. The guard is for the analyzer, which reads one method at a time.
+    private static void Forbid(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
+        }
+    }
 }

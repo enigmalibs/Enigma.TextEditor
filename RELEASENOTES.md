@@ -1,5 +1,97 @@
 # Release notes
 
+## 1.26.0 — 2026-12-31
+
+A minor release that fixes what a review of the whole editor found, and moves every package to its latest version. It
+adds no command and no setting:
+
+- unsaved text survives a session file that cannot be read, a window closed too early, and a system shutdown;
+- a save never replaces a file you did not know was there, or that changed while the editor was closed, without asking;
+- Vim's commands treat an emoji as one character;
+- a tab comes back where you left it;
+- on Linux, the text is drawn in a monospace font without choosing one.
+
+### Unsaved text is kept
+
+- **A session that cannot be read is no longer overwritten.** Another program can hold the file for a moment, as a
+  backup or an antivirus does: the editor now reads it again a few times. If that does not help, it moves the session
+  aside, to `session.invalid.json` and `unsaved.invalid`, and the status line says so. Before, the next save of the
+  session replaced it, and every unsaved text in it was lost.
+- **One unreadable text no longer costs the others.** It is moved aside alone, and the rest of the session comes back.
+- **Closing the window while the editor is still starting loses nothing.** The previous session stays as it was, and
+  the editor asks about what you typed meanwhile. Files opened from the system during the start wait for the session.
+- **A request to end closes the editor properly** on Linux and macOS, and the session is kept: the system sends one as
+  it shuts down, `kill` does, and so does Ctrl+C in the terminal. Before, the editor ignored it until it was killed.
+- **Reopen with Encoding… no longer drops what you type while the file is read.** The text stays as it is, and a message
+  says why.
+- **An autosave that ends late no longer hides a newer change** from the next one.
+
+### A save asks before it replaces a file
+
+- **`:w other.txt` asks when `other.txt` is already there:** *This file already exists*. **Overwrite** replaces it, and
+  **Cancel** writes nothing. The same question comes for a new file, as `:e new.txt` opens, when another program has
+  created it since.
+- **Unsaved text brought back after a restart asks too,** when its file changed while the editor was closed.
+- **A file with a very long name can be saved.** Names of more than 217 bytes could be opened but not saved.
+
+### Vim and emoji
+
+- **Every command treats an emoji as one character:** `x`, `r`, `s`, `~`, `f`, `t`, `p`, the visual modes, `:s`, the
+  searches and `.`. Before, `x` could leave half of one behind, and the file could then not be saved.
+- **A search with a count is much faster in a long file.** `50n` reads the text at most twice instead of fifty times.
+- **A pattern that takes too long is no longer highlighted.** After *Match timed out*, each redraw could freeze the
+  window for another second.
+- **A very large count no longer turns around.** `99999%` in a long file goes to its last line, not its first.
+
+### Tabs, fonts and messages
+
+- **A tab comes back where you had scrolled it,** when you return to it and after a restart, with word wrap too. This
+  was the known issue of 1.25. A tab left at the end of a log goes on following it.
+- **On Linux, the default font is a monospace one.** The editor used to ask for *Cascadia Mono*, and a machine without
+  it could answer with a proportional font.
+- **The font list in the settings holds only fonts you can use.** Fonts without Latin letters are gone from it, and the
+  page opens without waiting for the list.
+- **A failure is told in the editor's own words:** the file is not there, access is denied, the disk is full, another
+  program has it locked. A path that no file can have gets the same kind of message instead of the error dialog.
+- **A file just over 32 MB is said to be 32.1 MB,** not *32 MB*, when it is refused.
+- **On macOS, a file can be renamed to another case of its own name,** `a.txt` to `A.txt`.
+- **A move to the trash that fails leaves nothing behind** in the trash on Linux.
+
+### Upgrading from 1.25
+
+- **Your settings carry over** unchanged. 1.26 adds no settings key.
+- **The session stays in format version 2,** so you can go from 1.25 to 1.26 and back. 1.26 adds optional values to it,
+  which 1.25 ignores.
+- **The first save of unsaved text that 1.25 kept asks once,** if its file is there: 1.25 did not note whether the file
+  changed since.
+- **On Windows, an MSI built from 1.26 upgrades the installed version** in place, 1.25.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.26.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+Every package is at its latest version. These moved:
+
+| Package                                                                  | From    | To     |
+|--------------------------------------------------------------------------|---------|--------|
+| Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter | 12.1.4  | 12.2.2 |
+| Avalonia.Headless, Avalonia.Skia (tests only)                            | 12.1.4  | 12.2.2 |
+| Enigma.Avalonia.Desktop                                                  | 1.3.0   | 1.4.0  |
+| Enigma.Icons.Avalonia                                                    | 1.0.0   | 1.1.1  |
+| Microsoft.Extensions.Hosting                                             | 10.0.16 | 11.0.1 |
+
+Microsoft.Extensions.Hosting 11 also supports .NET 10, so the editor stays on it.
+
+### Compatibility
+
+- Windows 10/11, Linux (X11) and macOS, and .NET 10, as before; now on Avalonia 12.2.2, with AvaloniaEdit 12.0.0.
+
+### Version
+
+- **1.26.0** is a minor release under Semantic Versioning. It fixes defects, and asks before two kinds of save that
+  used to replace a file without a word. The settings file and every default setting stay as they were; only the font
+  that *Default* stands for on Linux is another one.
+
 ## 1.25.0 — 2026-12-24
 
 A minor release about files that other programs change while they are open in the editor. It adds no command and no

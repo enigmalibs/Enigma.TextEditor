@@ -31,6 +31,11 @@ namespace Enigma.TextEditor.Core.Sessions;
 /// as the user types is written there, not into the session file, so that a caret moving does not rewrite every unsaved
 /// buffer.
 /// </param>
+/// <param name="DiskStamp">
+/// What the file looked like when the buffer last read or wrote it, for a buffer whose text is kept: the text comes back
+/// without the file being read, and this is what still tells that another program wrote it since. <see langword="null"/>
+/// when the file was never read, when no text is kept, and in a session written before 1.26.
+/// </param>
 public sealed record SessionDocument(
     string? FilePath,
     string UntitledName,
@@ -42,4 +47,5 @@ public sealed record SessionDocument(
     int IndentSize = 4,
     string? Language = null,
     string? UnsavedText = null,
-    string? UnsavedTextFile = null);
+    string? UnsavedTextFile = null,
+    FileStamp? DiskStamp = null);

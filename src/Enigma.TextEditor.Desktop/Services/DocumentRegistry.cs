@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Enigma.TextEditor.Core.Documents;
+using Enigma.TextEditor.Core.Files;
 using Enigma.TextEditor.Desktop.ViewModels;
 
 namespace Enigma.TextEditor.Desktop.Services;
@@ -32,13 +33,6 @@ public sealed class DocumentRegistry
     /// Gets the open buffers, in the order they were opened.
     /// </summary>
     public IReadOnlyList<DocumentViewModel> Documents => _documents;
-
-    /// <summary>
-    /// The comparison that decides whether two paths name the same file: case-insensitive where the
-    /// platform's file names are.
-    /// </summary>
-    public static StringComparison PathComparison
-        => OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
 
     /// <summary>
     /// Finds the buffer of a file, if it is open.
@@ -185,8 +179,8 @@ public sealed class DocumentRegistry
     }
 
     private static bool IsAtOrUnder(string file, string root)
-        => string.Equals(file, root, PathComparison)
-            || (file.StartsWith(root, PathComparison)
+        => string.Equals(file, root, FilePaths.Comparison)
+            || (file.StartsWith(root, FilePaths.Comparison)
                 && (file.Length > root.Length)
                 && ((file[root.Length] == Path.DirectorySeparatorChar) || (file[root.Length] == Path.AltDirectorySeparatorChar)));
 
@@ -197,7 +191,7 @@ public sealed class DocumentRegistry
         string full = Path.GetFullPath(filePath);
 
         return _documents.FirstOrDefault(document =>
-            (document.IsHex == hex) && (document.FilePath is { } path) && string.Equals(path, full, PathComparison));
+            (document.IsHex == hex) && (document.FilePath is { } path) && string.Equals(path, full, FilePaths.Comparison));
     }
 
     /// <summary>

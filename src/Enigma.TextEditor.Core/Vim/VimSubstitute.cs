@@ -123,7 +123,6 @@ internal static class VimSubstitute
 
         // A line break in the replacement is the buffer's own, whatever the file's endings are.
         string text = replacement.Replace("\n", newLine, StringComparison.Ordinal);
-        int perLine = global ? -1 : 1;
 
         // From the first changed line on, every line — the unchanged ones between two changes have
         // to be written back as they are — and the index of the last one that changed, so that the
@@ -139,16 +138,7 @@ internal static class VimSubstitute
         {
             VimLine line = buffer.GetLine(number);
             int before = substitutions;
-
-            string replaced = pattern.Replace(
-                line.Text,
-                match =>
-                {
-                    substitutions++;
-
-                    return match.Result(text);
-                },
-                perLine);
+            string replaced = Replace(line.Text, pattern, text, global, ref substitutions);
 
             if (substitutions == before)
             {
@@ -189,6 +179,57 @@ internal static class VimSubstitute
         }
 
         return new VimSubstitution(first.Offset, last.EndOffset - first.Offset, joined, caret, substitutions, lines);
+    }
+
+    /// <summary>
+    /// Replaces the matches on one line, or the first.
+    /// </summary>
+    /// <remarks>
+    /// The expression reads UTF-16 and takes a character outside the basic plane for two, so <c>.</c> matches half an
+    /// emoji. A match that ends inside a character is taken to the end of it, one that starts inside is part of the
+    /// match before, and one whose replacement would still leave half a character — <c>$2$1</c> over the two halves — is
+    /// left as it was.
+    /// </remarks>
+    private static string Replace(string line, Regex pattern, string replacement, bool global, ref int substitutions)
+    {
+        StringBuilder written = new(line.Length);
+        int done = 0;
+
+        for (Match match = pattern.Match(line); match.Success; match = match.NextMatch())
+        {
+            int start = match.Index;
+            int end = start + match.Length;
+
+            if (VimCharacters.IsInside(line, start))
+            {
+                continue;
+            }
+
+            string result = match.Result(replacement);
+
+            if (VimCharacters.IsInside(line, end))
+            {
+                // What the match captured of the character is its first half: the second goes wherever that one went.
+                result = result.Replace(line[(end - 1)..end], line[(end - 1)..(end + 1)], StringComparison.Ordinal);
+                end++;
+            }
+
+            if (!VimCharacters.IsWhole(result))
+            {
+                continue;
+            }
+
+            written.Append(line, done, start - done).Append(result);
+            done = end;
+            substitutions++;
+
+            if (!global)
+            {
+                break;
+            }
+        }
+
+        return written.Append(line, done, line.Length - done).ToString();
     }
 
     /// <summary>

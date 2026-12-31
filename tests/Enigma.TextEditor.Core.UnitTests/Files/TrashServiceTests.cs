@@ -67,6 +67,38 @@ public sealed class TrashServiceTests
     }
 
     [Fact]
+    public void AnEntryThisUserMayNotMove_IsReported_AndLeavesNothingInTheTrash()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The home trash is Linux's.");
+        Assert.SkipWhen(Environment.IsPrivilegedProcess, "Root may move anything.");
+
+        using TempTreeFolder folder = new();
+        string file = folder.AddFile("kept/notes.md", "still here");
+        string parent = Path.GetDirectoryName(file)!;
+        string trash = Path.Combine(folder.Root, "Trash");
+
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(parent, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+
+        try
+        {
+            Assert.Throws<UnauthorizedAccessException>(() => LinuxTrashService.MoveToHomeTrash(file, trash));
+
+            Assert.True(File.Exists(file));
+            Assert.Empty(Directory.GetFiles(trash, "*", SearchOption.AllDirectories));
+        }
+        finally
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(parent, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+    }
+
+    [Fact]
     public async Task EveryImplementation_ChecksItsPath()
     {
         List<ITrashService> services = [new UnsupportedTrashService(), new LinuxTrashService()];

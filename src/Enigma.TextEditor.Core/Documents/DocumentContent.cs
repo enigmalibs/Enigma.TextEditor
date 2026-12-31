@@ -32,7 +32,7 @@ public sealed class DocumentContent
 
     /// <summary>
     /// Gets the file's stamp, taken just before it was read, or <see langword="null"/> for text that was not read from
-    /// a file.
+    /// a file. Text a session kept has the stamp of the file it was typed over.
     /// </summary>
     public FileStamp? Stamp { get; init; }
 }
