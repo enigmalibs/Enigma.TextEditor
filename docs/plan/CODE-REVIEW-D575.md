@@ -1,6 +1,6 @@
 # CODE-REVIEW-D575 — [Low] Instance server runs outside host
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d575-hosted-instance-server`
 **Run:** feature/2026-12-31-packages-review-release

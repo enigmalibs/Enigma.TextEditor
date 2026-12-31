@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +11,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.TextEditor.Core.Configuration;
+using Enigma.TextEditor.Core.Instances;
 using Enigma.TextEditor.Core.Settings;
 using Enigma.TextEditor.Desktop.Services;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
@@ -235,6 +238,36 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void TheHost_NamesThisInstanceWhileItRuns_AndHandsItsFilesToTheWindow()
+    {
+        using TempFolder folder = new();
+        string pointer = folder.PathOf(AppPaths.ActiveInstanceFileName);
+
+        fixture.RunAsync(async () =>
+        {
+            CancellationToken token = TestContext.Current.CancellationToken;
+            using IHost host = BuildHost(folder);
+            Assert.False(File.Exists(pointer));
+
+            await host.StartAsync(token);
+            InstanceEndpoint endpoint = Assert.IsType<InstanceEndpoint>(ActiveInstanceFile.TryRead(pointer));
+            Assert.Equal(Environment.ProcessId, endpoint.ProcessId);
+
+            // Before there is a window, the launch is told to open them itself.
+            Assert.False(await InstanceClient.TryForwardAsync(endpoint.PipeName, ["/a.txt"], cancellationToken: token));
+
+            TaskCompletionSource<IReadOnlyList<string>> received = new();
+            host.Services.GetRequiredService<RunningInstanceService>().HandFilesTo(received.TrySetResult);
+            Assert.True(await InstanceClient.TryForwardAsync(endpoint.PipeName, ["/a.txt"], cancellationToken: token));
+            Assert.Equal(["/a.txt"], await received.Task);
+
+            await host.StopAsync(token);
+            Assert.False(File.Exists(pointer));
+            Assert.False(await InstanceClient.TryForwardAsync(endpoint.PipeName, ["/a.txt"], cancellationToken: token));
+        });
+    }
+
+    [Fact]
     public void WithoutAFirstRunState_TheContainerSaysItIsNotAFirstRun()
     {
         using TempFolder folder = new();
@@ -271,6 +304,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
             folder.PathOf("app.log"),
             folder.PathOf(AppPaths.SessionFileName),
             folder.PathOf(AppPaths.SessionLockFileName),
+            folder.PathOf(AppPaths.ActiveInstanceFileName),
             firstRun);
     }
 }
