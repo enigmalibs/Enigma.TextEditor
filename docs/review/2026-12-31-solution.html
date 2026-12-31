@@ -1287,7 +1287,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <div><dt>Scope</dt><dd>solution</dd></div>
     <div><dt>Revision</dt><dd><code>main @ 55bea7a</code></dd></div>
     <div><dt>Date</dt><dd><time datetime="2026-12-31">31 December 2026</time></dd></div>
-    <div><dt>Findings</dt><dd>26</dd></div>
+    <div><dt>Findings</dt><dd>27</dd></div>
   </dl>
 </header>
 
@@ -1299,7 +1299,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <li><strong>Dimensions:</strong> all ten — <code>SOLID</code>, <code>XAML</code>, <code>LOG</code>, <code>EXC</code>, <code>ASYNC</code>, <code>MVVM</code>, <code>TEST</code>, <code>SEC</code>, <code>STYLE</code>, <code>PERF</code> — and <code>COR</code> (correctness), added here for wrong behaviour that none of the ten covers.</li>
     <li><strong>Severities:</strong> the house scale, with one reading: a wrong result that needs rare input, or that costs a position on screen and no data, is Medium or Low rather than High.</li>
     <li><strong>Rulebook:</strong> dotnet-di-design 1.0.1, dotnet-async 1.0.1, csharp-extension-methods 1.0.1, dotnet-solution-config 6.0.1, dotnet-solution-setup 6.0.1, communitytoolkit-mvvm 1.0.2, avalonia 2.0.1, enigma-avalonia-desktop 3.0.3, enigma-icons-avalonia 3.0.1, xunit-v3 6.0.2 + <code>review-standards</code> 2.0.0 references solid, xaml, logging, exceptions, security, style, performance, tests.</li>
-    <li><strong>Mode:</strong> inline. Every C# file of both projects was read in full; the XAML, the packaging scripts and the tests were covered by targeted reading and pattern sweeps. EXC-01, ASYNC-01, COR-01 to COR-05, XAML-01 and PERF-01 were reproduced on a copy of the code; the others come from reading.</li>
+    <li><strong>Mode:</strong> inline. Every C# file of both projects was read in full; the XAML, the packaging scripts and the tests were covered by targeted reading and pattern sweeps. EXC-01, ASYNC-01, ASYNC-05, COR-01 to COR-05, XAML-01 and PERF-01 were reproduced on a copy of the code; the others come from reading. ASYNC-05 was added during the build, when the application was started on its new packages.</li>
   </ul>
   <h2>Baseline</h2>
   <div class="table-wrap"><table>
@@ -1313,7 +1313,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
   <dl class="kpis">
     <div class="kpi"><dt class="kpi__label">Critical</dt><dd class="kpi__value">1</dd></div>
     <div class="kpi"><dt class="kpi__label">High</dt><dd class="kpi__value">5</dd></div>
-    <div class="kpi"><dt class="kpi__label">Medium</dt><dd class="kpi__value">5</dd></div>
+    <div class="kpi"><dt class="kpi__label">Medium</dt><dd class="kpi__value">6</dd></div>
     <div class="kpi"><dt class="kpi__label">Low</dt><dd class="kpi__value">15</dd></div>
   </dl>
   <div class="table-wrap"><table>
@@ -1321,9 +1321,9 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <thead><tr><th scope="col">Severity</th><th scope="col" class="num">Findings</th><th scope="col" class="num">Locations</th></tr></thead><tbody>
     <tr><th scope="row"><span class="badge badge--error badge--dot">Critical</span></th><td class="num">1</td><td class="num">4</td></tr>
     <tr><th scope="row"><span class="badge badge--warning badge--dot">High</span></th><td class="num">5</td><td class="num">16</td></tr>
-    <tr><th scope="row"><span class="badge badge--info badge--dot">Medium</span></th><td class="num">5</td><td class="num">9</td></tr>
+    <tr><th scope="row"><span class="badge badge--info badge--dot">Medium</span></th><td class="num">6</td><td class="num">10</td></tr>
     <tr><th scope="row"><span class="badge badge--dot">Low</span></th><td class="num">15</td><td class="num">37</td></tr>
-  </tbody><tfoot><tr><th scope="row">Total</th><td class="num">26</td><td class="num">66</td></tr></tfoot></table></div>
+  </tbody><tfoot><tr><th scope="row">Total</th><td class="num">27</td><td class="num">67</td></tr></tfoot></table></div>
   <p>Fix EXC-01 first: a session file that cannot be read for a moment costs the user every unsaved text.</p>
   <p>The dominant pattern is state checked before an <code>await</code>, or before a restart, and trusted after it: EXC-01, ASYNC-01, ASYNC-02, COR-03 and COR-06.</p>
   <p>The code is in good order: no warning, strict conventions, deliberate error handling. Eight of the Low findings are the ones the review of 2026-11-19 left open.</p>
@@ -1422,6 +1422,18 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
   </div>
   <h3>Medium</h3>
   <div class="expander-group">
+    <details class="expander" id="ASYNC-05">
+      <summary><code>ASYNC-05</code> <span>The editor ignores a request to terminate</span> <span class="badge badge--info">Medium</span></summary>
+      <div class="expander__body">
+        <p><strong>Locations</strong></p>
+        <ul>
+          <li><code>src/Enigma.TextEditor.Desktop/App.axaml.cs:57</code></li>
+        </ul>
+        <p><strong>Why it matters</strong> — the host listens for <code>SIGTERM</code> and Ctrl+C, stops itself and keeps the signal from ending the process, but nothing tells the window. A logout, a system shutdown or <code>kill</code> leaves the editor running, half stopped, until the system kills it: the exit is delayed, the last seconds of typing are not kept, and the session lock is not released in order. Reproduced by starting the application, in 1.25.0 too.</p>
+        <p><strong>Recommended fix</strong> — when the host is asked to stop, close the window on the UI thread, which keeps the session as any other close does.</p>
+        <p><strong>Rule</strong> — dotnet-solution-setup <em>Bootstrapping</em> (the host and the desktop lifetime end together).</p>
+      </div>
+    </details>
     <details class="expander" id="PERF-01">
       <summary><code>PERF-01</code> <span>A counted search reads the whole text once per step</span> <span class="badge badge--info">Medium</span></summary>
       <div class="expander__body">
@@ -1712,6 +1724,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <tr><th scope="row"><code>COR-01</code></th><td><code>CODE-REVIEW-B828</code></td><td>[High] :w {file} overwrites unasked</td></tr>
     <tr><th scope="row"><code>COR-02</code></th><td><code>CODE-REVIEW-35DA</code></td><td>[High] Vim commands split emoji</td></tr>
     <tr><th scope="row"><code>COR-03</code></th><td><code>CODE-REVIEW-65AC</code></td><td>[High] Restored text overwrites a file</td></tr>
+    <tr><th scope="row"><code>ASYNC-05</code></th><td><code>CODE-REVIEW-575D</code></td><td>[Medium] Terminate signal is ignored</td></tr>
     <tr><th scope="row"><code>PERF-01</code></th><td><code>CODE-REVIEW-6E2C</code></td><td>[Medium] Counted search rescans the text</td></tr>
     <tr><th scope="row"><code>PERF-02</code></th><td><code>CODE-REVIEW-D2D1</code></td><td>[Medium] Timed-out pattern stays drawn</td></tr>
     <tr><th scope="row"><code>COR-04</code></th><td><code>CODE-REVIEW-4791</code></td><td>[Medium] Long file names cannot be saved</td></tr>
