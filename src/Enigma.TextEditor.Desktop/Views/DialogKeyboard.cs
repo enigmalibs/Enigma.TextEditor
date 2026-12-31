@@ -1,8 +1,6 @@
 using System;
-using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.ContentDialog;
@@ -10,31 +8,24 @@ using Enigma.Avalonia.Desktop.Controls.ContentDialog;
 namespace Enigma.TextEditor.Desktop.Views;
 
 /// <summary>
-/// Gives the window's dialog the keyboard while it is open, and gives it back when it closes.
+/// Gives the keyboard back to the application when the window's dialog closes and nothing has it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The dialog host takes no focus of its own: left alone, the keyboard stays in the editor behind it, so
-/// Esc reaches Vim rather than the dialog and Tab walks the window. Here, once the dialog has opened and
-/// its content has had the chance to take the focus itself (the pickers focus their list or filter, the
-/// help its scroll area), a dialog nobody focused gets it on its default button — or, with none, its
-/// first. Tab then moves between the buttons (the host cycles), and Esc reaches the host, which answers
-/// Cancel.
+/// The dialog host moves the focus itself (Enigma.Avalonia.Desktop 1.4): into the dialog as it opens — on its default
+/// button, or else its first, unless its content takes the keyboard — and back, as it closes, to what had it before.
+/// What had it before may be gone by then: the item of a menu that has closed, a control the answer removed. The
+/// keyboard would then be nowhere, and the first key typed lost. Here it goes to the page on screen instead.
 /// </para>
 /// <para>
-/// The default button rather than always the first, so that a question whose safe answer is Cancel — a
-/// confirmation to throw changes away — cannot be answered the other way by an Enter typed too soon.
-/// "Save changes?" declares Save, its first button, as its default.
+/// The default button matters: a question whose safe answer is Cancel — a confirmation to throw changes away — declares
+/// it, so that an Enter typed too soon cannot answer it the other way.
 /// </para>
 /// </remarks>
 internal sealed class DialogKeyboard
 {
-    // Left to right, as the host's template lays them out.
-    private static readonly string[] ButtonOrder = ["PART_PrimaryButton", "PART_SecondaryButton", "PART_CloseButton"];
-
     private readonly ContentDialog _host;
     private readonly Action _focusFallback;
-    private IInputElement? _returnTo;
 
     private DialogKeyboard(ContentDialog host, Action focusFallback)
     {
@@ -62,90 +53,34 @@ internal sealed class DialogKeyboard
         return keyboard;
     }
 
-    /// <summary>
-    /// The button a dialog opens with the keyboard on: its default button, or else its first.
-    /// </summary>
-    /// <param name="host">The dialog host.</param>
-    /// <returns>The button, or <see langword="null"/> when the dialog shows none.</returns>
-    internal static Button? ButtonToFocus(ContentDialog host)
-    {
-        ArgumentNullException.ThrowIfNull(host);
-
-        Button[] buttons = [.. ButtonOrder
-            .Select(name => host.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.Name == name))
-            .OfType<Button>()
-            .Where(button => button.IsEffectivelyVisible && button.IsEffectivelyEnabled)];
-
-        string? preferred = host.DefaultButton switch
-        {
-            DefaultButton.Primary => ButtonOrder[0],
-            DefaultButton.Secondary => ButtonOrder[1],
-            DefaultButton.Close => ButtonOrder[2],
-            _ => null,
-        };
-
-        return buttons.FirstOrDefault(button => button.Name == preferred) ?? buttons.FirstOrDefault();
-    }
-
+    // Posted: the host hides as it closes, and gives the focus back itself when it can. Only then is it known whether
+    // anything has it.
     private void OnHostPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property != ContentDialog.IsOpenProperty)
+        if ((e.Property == ContentDialog.IsOpenProperty) && !e.GetNewValue<bool>())
+        {
+            Dispatcher.UIThread.Post(FocusWhenNothingHasIt, DispatcherPriority.Background);
+        }
+    }
+
+    private void FocusWhenNothingHasIt()
+    {
+        // A dialog opened again in the meantime keeps the keyboard.
+        if (_host.IsOpen)
         {
             return;
         }
 
-        if (e.GetNewValue<bool>())
-        {
-            Opened();
-        }
-        else
-        {
-            Closed();
-        }
-    }
+        TopLevel? window = TopLevel.GetTopLevel(_host);
 
-    private void Opened()
-    {
-        IInputElement? focused = TopLevel.GetTopLevel(_host)?.FocusManager?.GetFocusedElement();
-        _returnTo = (focused is Visual visual) && _host.IsVisualAncestorOf(visual) ? null : focused;
-
-        // Background: after the layout that builds the dialog, and after whatever focus its content
-        // claims as it loads.
-        Dispatcher.UIThread.Post(TakeKeyboard, DispatcherPriority.Background);
-    }
-
-    private void TakeKeyboard()
-    {
-        if (!_host.IsOpen || _host.IsKeyboardFocusWithin)
+        if ((window?.FocusManager?.GetFocusedElement() is Visual { IsEffectivelyVisible: true } focused)
+            && !ReferenceEquals(focused, window)
+            && focused.IsAttachedToVisualTree()
+            && !_host.IsVisualAncestorOf(focused))
         {
             return;
         }
 
-        ButtonToFocus(_host)?.Focus(NavigationMethod.Tab);
-    }
-
-    // Posted: the host hides as it closes, and the focus it held has to have left before it is put back.
-    private void Closed()
-    {
-        IInputElement? returnTo = _returnTo;
-        _returnTo = null;
-
-        Dispatcher.UIThread.Post(
-            () =>
-            {
-                // A dialog opened again in the meantime keeps the keyboard.
-                if (_host.IsOpen)
-                {
-                    return;
-                }
-
-                if ((returnTo is Visual { IsEffectivelyVisible: true } visual) && visual.IsAttachedToVisualTree() && (returnTo.Focus()))
-                {
-                    return;
-                }
-
-                _focusFallback();
-            },
-            DispatcherPriority.Background);
+        _focusFallback();
     }
 }

@@ -1,8 +1,12 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Sessions;
+using Enigma.TextEditor.Core.Vim;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Xunit;
@@ -83,7 +87,7 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             {
                 Assert.Equal("This file could not be opened", error.Title);
                 Assert.Equal(
-                    "locked.txt — another program has it locked and lets no other program read it. Close it there, then try again.",
+                    "locked.txt — Another program has it locked and lets no other program use it. Close it there, then try again.",
                     error.Message);
             });
         });
@@ -144,6 +148,95 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             Assert.True(await harness.Documents.ReopenWithEncodingAsync(restored, TextEncodings.Windows1252));
             Assert.Equal("cafÃ©", restored.Document.Text);
             Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAbandonedRead_LeavesTheBuffersAsTheyWere_AndReportsNothing(bool alreadyAbandoned)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("a.txt", new string('x', 4_000_000));
+            string other = harness.Folder.Write("b.txt", new string('y', 4_000_000));
+            DocumentViewModel document = (await harness.Documents.OpenAsync(other))!;
+            using CancellationTokenSource abandoned = new();
+
+            if (alreadyAbandoned)
+            {
+                await abandoned.CancelAsync();
+            }
+
+            List<Task> reads =
+            [
+                harness.Documents.OpenAsync(path, cancellationToken: abandoned.Token),
+                harness.Documents.OpenAsync(path, forceText: true, abandoned.Token),
+                harness.Documents.RestoreAsync(new SessionDocument(path, "Untitled-1"), abandoned.Token),
+                harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252, abandoned.Token),
+            ];
+
+            if (alreadyAbandoned)
+            {
+                // Not once under way: the hex view reads nothing to open, and could be open before it is abandoned.
+                reads.Add(harness.Documents.OpenHexAsync(path, abandoned.Token));
+                reads.Add(harness.Documents.RestoreAsync(new SessionDocument(path, "Untitled-1", IsHex: true), abandoned.Token));
+            }
+
+            // Whatever has been read by now comes back to this thread, and finds the work abandoned.
+            await abandoned.CancelAsync();
+
+            foreach (Task read in reads)
+            {
+                await Assert.ThrowsAnyAsync<System.OperationCanceledException>(() => read);
+            }
+
+            Assert.Same(document, Assert.Single(harness.Registry.Documents));
+            Assert.Equal(65001, document.Encoding.CodePage);
+            Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Fact]
+    public void APathNoFileCanHave_IsReportedLikeAnyOtherFailure()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            DocumentViewModel document = harness.Documents.CreateUntitled();
+            string path = harness.Folder.PathOf("a\0b.txt");
+
+            Assert.Null(await harness.Documents.OpenAsync(path));
+            Assert.Null(await harness.Documents.OpenHexAsync(path));
+            Assert.False(await harness.Documents.SaveAsAsync(document, path));
+
+            Assert.Equal(
+                ["This file could not be opened", "This file could not be opened", "This file could not be saved"],
+                harness.Messages.Errors.Select(error => error.Title));
+            Assert.All(harness.Messages.Errors, error => Assert.EndsWith("This is not a valid path.", error.Message, System.StringComparison.Ordinal));
+            Assert.True(document.IsUntitled);
+        });
+
+    [Fact]
+    public void TextTypedWhileTheFileIsReadAgain_IsKept_AndTheUserTold()
+        => fixture.RunAsync(async () =>
+        {
+            // Long enough for the read to still be under way when the call comes back.
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("a.txt", new string('x', 8_000_000));
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+
+            Task<bool> reopening = harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252);
+            Assert.False(reopening.IsCompleted);
+            document.Document.Insert(0, "typed ");
+
+            Assert.False(await reopening);
+            Assert.Equal("typed xxx", document.Document.GetText(0, 9));
+            Assert.True(document.Document.UndoStack.CanUndo);
+            Assert.True(document.IsDirty);
+            Assert.Equal("This file was not reopened", Assert.Single(harness.Messages.Errors).Title);
+
+            // Once more, with nothing typed.
+            Assert.True(await harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252));
+            Assert.Equal("xxx", document.Document.GetText(0, 3));
+            Assert.False(document.IsDirty);
         });
 
     [Fact]
@@ -318,20 +411,24 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("mine one\n", File.ReadAllText(path));
         });
 
-    [Fact]
-    public void SavingTextTheSessionKept_AsksNothing()
+    [Theory]
+    [InlineData(true, "kept\n")]
+    [InlineData(false, "on disk\n")]
+    public void SavingTextKeptByASessionWithoutAStamp_AsksFirst(bool answer, string expected)
         => fixture.RunAsync(async () =>
         {
+            // As 1.25 wrote it: nothing says whether the file is still the one the text was typed over.
             using EditorHarness harness = new();
             string path = harness.Folder.Write("kept.txt", "on disk\n");
             DocumentViewModel document = (await harness.Documents.RestoreAsync(
                 new SessionDocument(path, "Untitled-1", UnsavedText: "kept\n")))!;
             Assert.Null(document.DiskStamp);
+            harness.Confirm.Answers.Enqueue(answer);
 
-            Assert.True(await harness.Documents.SaveAsync(document));
+            Assert.Equal(answer, await harness.Documents.SaveAsync(document));
 
-            Assert.Empty(harness.Confirm.Asked);
-            Assert.Equal("kept\n", File.ReadAllText(path));
+            Assert.Equal(["This file already exists"], harness.Confirm.Asked);
+            Assert.Equal(expected, File.ReadAllText(path));
         });
 
     [Fact]
@@ -344,12 +441,66 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
             document.Document.Insert(0, "mine ");
             File.AppendAllText(path, "theirs\n");
+            harness.Prompts.SavePaths.Enqueue(other);
 
-            Assert.True(await harness.Documents.SaveAsAsync(document, other));
+            Assert.True(await harness.Documents.SaveAsAsync(document));
 
             Assert.Empty(harness.Confirm.Asked);
             Assert.Equal("mine one\n", File.ReadAllText(other));
             Assert.Equal("one\ntheirs\n", File.ReadAllText(path));
+        });
+
+    [Theory]
+    [InlineData(true, "mine one\n", "b.txt")]
+    [InlineData(false, "other\n", "a.txt")]
+    public void SavingOverAFileNamedByACommand_AsksFirst(bool answer, string kept, string title)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string other = harness.Folder.Write("b.txt", "other\n");
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "one\n"));
+            DocumentViewModel document = harness.Workspace.ActiveDocument!;
+            document.Document.Insert(0, "mine ");
+            harness.Confirm.Answers.Enqueue(answer);
+
+            await harness.ExCommands.ExecuteAsync(harness.Workspace, harness.Workspace.ActivePane, new VimExRequest(VimExCommand.Write, "b.txt"));
+
+            Assert.Equal(["This file already exists"], harness.Confirm.Asked);
+            Assert.Equal(kept, File.ReadAllText(other));
+            Assert.Equal(title, document.Title);
+            Assert.Equal(!answer, document.IsDirty);
+        });
+
+    [Theory]
+    [InlineData("a.txt")]
+    [InlineData("new.txt")]
+    public void SavingToItsOwnFile_OrToANewOne_AsksNothing(string name)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "one\n"));
+            harness.Workspace.ActiveDocument!.Document.Insert(0, "mine ");
+
+            await harness.ExCommands.ExecuteAsync(harness.Workspace, harness.Workspace.ActivePane, new VimExRequest(VimExCommand.Write, name));
+
+            Assert.Empty(harness.Confirm.Asked);
+            Assert.Equal("mine one\n", File.ReadAllText(harness.Folder.PathOf(name)));
+        });
+
+    [Fact]
+    public void AFileThatAppearedUnderANewName_IsAskedAboutBeforeItIsReplaced()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.PathOf("new.txt");
+            DocumentViewModel document = harness.Documents.CreateForMissingFile(path);
+            document.Document.Text = "mine";
+            File.WriteAllText(path, "theirs");
+
+            Assert.False(await harness.Documents.SaveAsync(document));
+
+            Assert.Equal(["This file already exists"], harness.Confirm.Asked);
+            Assert.Equal("theirs", File.ReadAllText(path));
         });
 
     [Fact]

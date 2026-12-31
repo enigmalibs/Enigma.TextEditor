@@ -96,11 +96,11 @@ internal static class VimRanges
             VimMotion.FirstNonBlank => Characters(line.FirstNonBlankOffset, caret),
             VimMotion.Column => Characters(caret, ColumnOffset(line, count)),
             VimMotion.LineEnd => Characters(caret, LineBelow(buffer, line, count - 1).EndOffset),
-            VimMotion.Left => Characters(Math.Max(line.Offset, caret - count), caret),
+            VimMotion.Left => Characters(VimCharacters.Left(buffer, caret, count, line.Offset), caret),
 
             // One further than the motion itself would go: 'l' stops on the last character of the
             // line, 'dl' on that character deletes it.
-            VimMotion.Right => Characters(caret, Math.Min(line.EndOffset, caret + count)),
+            VimMotion.Right => Characters(caret, VimCharacters.Right(buffer, caret, count, line.EndOffset)),
 
             VimMotion.RightWrapping => RightWrapping(buffer, caret, count),
             VimMotion.LeftWrapping => ExclusiveLinewise(buffer, Characters(Walk(buffer, caret, count, VimWhichWrap.Left), caret)),
@@ -178,7 +178,7 @@ internal static class VimRanges
     /// <param name="percent">The count that was typed.</param>
     /// <returns>The line number, never past the last line.</returns>
     public static int PercentLine(IVimBuffer buffer, int percent)
-        => Math.Clamp(((percent * buffer.LineCount) + 99) / 100, 1, buffer.LineCount);
+        => (int)Math.Clamp((((long)percent * buffer.LineCount) + 99) / 100, 1, buffer.LineCount);
 
     /// <summary>
     /// The offset <c>|</c> names on a line: column <paramref name="column"/> counted from one, and
@@ -188,7 +188,11 @@ internal static class VimRanges
     /// <param name="column">The count that was typed, one when none was.</param>
     /// <returns>The offset.</returns>
     public static int ColumnOffset(VimLine line, int column)
-        => line.Offset + Math.Min(column - 1, Math.Max(0, line.Length - 1));
+    {
+        int index = Math.Min(column - 1, Math.Max(0, line.Length - 1));
+
+        return line.Offset + (VimCharacters.IsInside(line.Text, index) ? index - 1 : index);
+    }
 
     /// <summary>
     /// What an operator over a find covers.
@@ -207,7 +211,7 @@ internal static class VimRanges
             return null;
         }
 
-        return request.IsForward ? Characters(caret, target + 1) : Characters(target, caret);
+        return request.IsForward ? Characters(caret, Inclusive(buffer, target)) : Characters(target, caret);
     }
 
     private static VimTextRange WordForward(
@@ -256,7 +260,7 @@ internal static class VimRanges
             at = next;
         }
 
-        int end = (stuck && (at < buffer.GetLineByOffset(at).EndOffset)) ? at + 1 : at;
+        int end = (stuck && (at < buffer.GetLineByOffset(at).EndOffset)) ? VimCharacters.After(buffer, at) : at;
 
         return ExclusiveLinewise(buffer, Characters(caret, end));
     }
@@ -341,7 +345,7 @@ internal static class VimRanges
     private static VimLine LineBelow(IVimBuffer buffer, VimLine line, int distance)
         => buffer.GetLine(Math.Min(line.Number + distance, buffer.LineCount));
 
-    private static int Inclusive(IVimBuffer buffer, int target) => Math.Min(target + 1, buffer.TextLength);
+    private static int Inclusive(IVimBuffer buffer, int target) => VimCharacters.After(buffer, target);
 
     private static int Walk(IVimBuffer buffer, int caret, int count, Func<IVimBuffer, int, int> step)
     {

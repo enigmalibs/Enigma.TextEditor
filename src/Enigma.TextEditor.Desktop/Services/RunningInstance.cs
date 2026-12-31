@@ -13,8 +13,7 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// file whenever its window is the one in use.
 /// </summary>
 /// <remarks>
-/// Built by the composition root once the window exists, and disposed as the application exits — process-edge
-/// plumbing, as the unhandled-exception hooks are. When the pipe cannot be served, this instance only misses out on
+/// Started and stopped with the host, by <see cref="RunningInstanceService"/>. When the pipe cannot be served, this instance only misses out on
 /// files: a launch that cannot reach it opens them in an instance of its own.
 /// </remarks>
 public sealed class RunningInstance : IAsyncDisposable

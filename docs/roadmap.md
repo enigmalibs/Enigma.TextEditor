@@ -204,5 +204,36 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE04        | Watch the open files                     | DONE      | (in FEATURE-594A.md)          |
 | - PHASE05        | Ask before saving over a change          | DONE      | (in FEATURE-594A.md)          |
 | FEATURE-614D     | Release 1.25.0                           | DONE      | docs/plan/FEATURE-614D.md     |
+| FEATURE-EEB0     | Enigma.Avalonia.Desktop 1.4.0            | DONE      | docs/plan/FEATURE-EEB0.md     |
+| FEATURE-D6A2     | Update the other NuGet packages          | DONE      | docs/plan/FEATURE-D6A2.md     |
+| CODE-REVIEW-08A9 | [Critical] Unread session overwritten    | DONE      | docs/plan/CODE-REVIEW-08A9.md |
+| CODE-REVIEW-2C4E | [High] Default font not monospace        | DONE      | docs/plan/CODE-REVIEW-2C4E.md |
+| CODE-REVIEW-D991 | [High] Close during start loses session  | DONE      | docs/plan/CODE-REVIEW-D991.md |
+| CODE-REVIEW-B828 | [High] :w {file} overwrites unasked      | DONE      | docs/plan/CODE-REVIEW-B828.md |
+| CODE-REVIEW-35DA | [High] Vim commands split emoji          | DONE      | docs/plan/CODE-REVIEW-35DA.md |
+| CODE-REVIEW-65AC | [High] Restored text overwrites a file   | DONE      | docs/plan/CODE-REVIEW-65AC.md |
+| CODE-REVIEW-6E2C | [Medium] Counted search rescans the text | DONE      | docs/plan/CODE-REVIEW-6E2C.md |
+| CODE-REVIEW-D2D1 | [Medium] Timed-out pattern stays drawn   | DONE      | docs/plan/CODE-REVIEW-D2D1.md |
+| CODE-REVIEW-4791 | [Medium] Long file names cannot be saved | DONE      | docs/plan/CODE-REVIEW-4791.md |
+| CODE-REVIEW-367B | [Medium] Tab scroll position is lost     | DONE      | docs/plan/CODE-REVIEW-367B.md |
+| CODE-REVIEW-88AA | [Medium] Reopen with encoding drops text | DONE      | docs/plan/CODE-REVIEW-88AA.md |
+| CODE-REVIEW-B615 | [Medium] Font list offers unusable faces | DONE      | docs/plan/CODE-REVIEW-B615.md |
+| CODE-REVIEW-575D | [Medium] Terminate signal is ignored     | DONE      | docs/plan/CODE-REVIEW-575D.md |
+| CODE-REVIEW-8601 | [Low] Static file I/O not documented     | DONE      | docs/plan/CODE-REVIEW-8601.md |
+| CODE-REVIEW-5594 | [Low] Raw exception messages shown       | DONE      | docs/plan/CODE-REVIEW-5594.md |
+| CODE-REVIEW-5B83 | [Low] Undisposed semaphore and token     | DONE      | docs/plan/CODE-REVIEW-5B83.md |
+| CODE-REVIEW-EC35 | [Low] Failed moves leave stray files     | DONE      | docs/plan/CODE-REVIEW-EC35.md |
+| CODE-REVIEW-E4CA | [Low] Invalid paths escape the handlers  | DONE      | docs/plan/CODE-REVIEW-E4CA.md |
+| CODE-REVIEW-8F24 | [Low] Autosave can forget a newer save   | DONE      | docs/plan/CODE-REVIEW-8F24.md |
+| CODE-REVIEW-125D | [Low] Desktop file I/O not cancellable   | DONE      | docs/plan/CODE-REVIEW-125D.md |
+| CODE-REVIEW-D575 | [Low] Instance server runs outside host  | DONE      | docs/plan/CODE-REVIEW-D575.md |
+| CODE-REVIEW-E5AF | [Low] Manual backing field in first run  | DONE      | docs/plan/CODE-REVIEW-E5AF.md |
+| CODE-REVIEW-1350 | [Low] IsOwner takes the session lock     | DONE      | docs/plan/CODE-REVIEW-1350.md |
+| CODE-REVIEW-E1AE | [Low] Stray doc comment in HexRowBlock   | DONE      | docs/plan/CODE-REVIEW-E1AE.md |
+| CODE-REVIEW-0F05 | [Low] Heavy work on UI thread at start   | DONE      | docs/plan/CODE-REVIEW-0F05.md |
+| CODE-REVIEW-4CAA | [Low] N% overflows on large counts       | DONE      | docs/plan/CODE-REVIEW-4CAA.md |
+| CODE-REVIEW-304B | [Low] Size in too-large message is off   | DONE      | docs/plan/CODE-REVIEW-304B.md |
+| CODE-REVIEW-3B96 | [Low] macOS path case handled two ways   | DONE      | docs/plan/CODE-REVIEW-3B96.md |
+| FEATURE-7470     | Release 1.26.0                           | DONE      | docs/plan/FEATURE-7470.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.

@@ -899,7 +899,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         }
         catch (Exception exception) when (exception is InvalidOperationException or ExternalException)
         {
-            _status.Show($"The path could not be copied: {exception.Message}");
+            _status.Show("The path could not be copied: the clipboard is not available. Try again.");
 
             return false;
         }

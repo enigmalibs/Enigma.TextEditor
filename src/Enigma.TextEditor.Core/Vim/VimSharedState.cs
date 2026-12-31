@@ -66,7 +66,8 @@ public sealed class VimSharedState
     public Regex? HighlightPattern { get; private set; }
 
     /// <summary>
-    /// Gets a value indicating whether <c>:nohlsearch</c> has hidden the highlight until the next search.
+    /// Gets a value indicating whether the highlight is hidden until the next search: by <c>:nohlsearch</c>, or because
+    /// its pattern ran out of time.
     /// </summary>
     public bool IsHighlightSuppressed { get; private set; }
 
@@ -88,9 +89,14 @@ public sealed class VimSharedState
     internal VimMotion LastFind { get; set; } = VimMotion.None;
 
     /// <summary>
-    /// Gets or sets the character the last find looked for.
+    /// Gets or sets the character the last find looked for, or its first half when it takes two.
     /// </summary>
     internal char LastFindCharacter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the second half of the character the last find looked for, or <c>'\0'</c>.
+    /// </summary>
+    internal char LastFindSecondHalf { get; set; }
 
     /// <summary>
     /// Highlights a search pattern, lifting a <c>:noh</c>: every search does, <c>n</c> and <c>N</c>
@@ -105,7 +111,7 @@ public sealed class VimSharedState
     }
 
     /// <summary>
-    /// <c>:nohlsearch</c>: hides the highlight without forgetting the pattern.
+    /// <c>:nohlsearch</c>, or a pattern that ran out of time: hides the highlight without forgetting the pattern.
     /// </summary>
     internal void SuppressHighlight()
     {

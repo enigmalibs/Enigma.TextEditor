@@ -11,7 +11,9 @@ namespace Enigma.TextEditor.Core.Vim;
 /// which a command that could not tell 1 from "none" would have no way to express.
 /// </param>
 /// <param name="Operator">What to do to the motion's text, for <see cref="VimAction.Operate"/>.</param>
-/// <param name="Argument">The character a command reads after itself, for <c>r</c> and the finds.</param>
+/// <param name="Argument">
+/// The character a command reads after itself, for <c>r</c> and the finds; its first half when it takes two.
+/// </param>
 /// <param name="TextObject">
 /// The text an <c>i</c> or an <c>a</c> named, for the commands that say which text instead of where
 /// to move. Set on an <see cref="VimAction.Operate"/> in place of the <see cref="Motion"/>, and on a
@@ -26,6 +28,9 @@ namespace Enigma.TextEditor.Core.Vim;
 /// <see cref="VimMotion.SearchBackward"/>; <see langword="null"/> on every other command, and on a
 /// search typed with nothing after the slash, which means the last pattern again.
 /// </param>
+/// <param name="ArgumentSecondHalf">
+/// The second half of an <paramref name="Argument"/> outside the basic plane — an emoji — or <c>'\0'</c>.
+/// </param>
 /// <remarks>
 /// The shape the grammar produces. The count and the operator live here rather than in the engine's
 /// own state, so that "what was asked for" stays one value a test can name in one expression.
@@ -38,7 +43,8 @@ public readonly record struct VimCommand(
     char Argument = '\0',
     VimTextObject TextObject = VimTextObject.None,
     char Register = '\0',
-    string? Pattern = null)
+    string? Pattern = null,
+    char ArgumentSecondHalf = '\0')
 {
     /// <summary>
     /// Gets a value indicating whether a count was typed.
@@ -49,6 +55,16 @@ public readonly record struct VimCommand(
     /// Gets how many times the command asks for, with an untyped count reading as one.
     /// </summary>
     public int EffectiveCount => Count > 0 ? Count : 1;
+
+    /// <summary>
+    /// Gets the character a command read after itself, whole.
+    /// </summary>
+    internal string ArgumentText
+        => ArgumentSecondHalf == '\0' ? Argument.ToString() : string.Create(2, this, static (text, command) =>
+        {
+            text[0] = command.Argument;
+            text[1] = command.ArgumentSecondHalf;
+        });
 
     /// <summary>
     /// A pure motion.

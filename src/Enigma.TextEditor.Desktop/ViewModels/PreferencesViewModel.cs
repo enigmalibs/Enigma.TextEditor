@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Configuration;
@@ -30,7 +31,7 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 public sealed class PreferencesViewModel : ObservableObject
 {
     /// <summary>
-    /// What the font list calls "no choice": the built-in monospace stack.
+    /// What the font list calls "no choice": the built-in monospace family.
     /// </summary>
     public const string DefaultFontLabel = "Default";
 
@@ -62,11 +63,25 @@ public sealed class PreferencesViewModel : ObservableObject
     /// machine's monospace faces, then the saved family if the machine does not have it.
     /// </summary>
     /// <remarks>
-    /// Built on first read rather than in the constructor: listing the installed fonts needs a font manager,
-    /// and the container is resolved where there is no Avalonia platform behind it. A saved family stays
-    /// listed so the dropdown can show it, rather than show nothing.
+    /// Read from the machine on first read rather than in the constructor: it needs a font manager, and the container is
+    /// resolved where there is no Avalonia platform behind it. Measuring every installed face takes a while — half a
+    /// second for some hundreds of them — so it is done away from the UI thread, and until then the list holds the
+    /// default and the saved family. The saved one is always there, so the dropdown shows it rather than nothing.
     /// </remarks>
-    public IReadOnlyList<string> Fonts => field ??= BuildFontList(Value.EditorFontFamily);
+    public IReadOnlyList<string> Fonts
+    {
+        get
+        {
+            if (field is null)
+            {
+                field = BuildFontList([]);
+                ListInstalledFontsAsync().Forget();
+            }
+
+            return field;
+        }
+        private set => SetProperty(ref field, value);
+    }
 
     /// <summary>
     /// Gets or sets the family the editor's text is drawn in, as the font list writes it.
@@ -244,9 +259,18 @@ public sealed class PreferencesViewModel : ObservableObject
 
     private AppSettings Value => _settings.Value;
 
-    private static IReadOnlyList<string> BuildFontList(string saved)
+    private async Task ListInstalledFontsAsync()
     {
-        List<string> fonts = [DefaultFontLabel, .. MonospaceFonts.InstalledNames()];
+        Fonts = BuildFontList(await Task.Run(MonospaceFonts.InstalledNames));
+
+        // The dropdown drops its selection with the list it was made in.
+        OnPropertyChanged(nameof(EditorFont));
+    }
+
+    private List<string> BuildFontList(IReadOnlyList<string> installed)
+    {
+        string saved = Value.EditorFontFamily;
+        List<string> fonts = [DefaultFontLabel, .. installed];
 
         if (!string.IsNullOrWhiteSpace(saved) && !fonts.Contains(saved, StringComparer.Ordinal))
         {

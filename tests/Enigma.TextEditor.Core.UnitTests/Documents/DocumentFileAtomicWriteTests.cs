@@ -39,6 +39,20 @@ public sealed class DocumentFileAtomicWriteTests
     }
 
     [Fact]
+    public async Task AFileWithTheLongestNameThereIs_IsWritten()
+    {
+        // 255 bytes, the most a file system takes: the temporary file beside it cannot be named after it.
+        using TempDocumentFolder folder = new();
+        string path = Path.Combine(folder.Root, new string('n', 251) + ".txt");
+        File.WriteAllText(path, "before");
+
+        await DocumentFile.WriteBytesAsync(path, Replacement, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Replacement, File.ReadAllBytes(path));
+        Assert.Equal([path], Directory.GetFiles(folder.Root));
+    }
+
+    [Fact]
     public async Task AWrite_ReplacesTheBytes_AndLeavesNoTemporaryFile()
     {
         using TempDocumentFolder folder = new();

@@ -271,9 +271,8 @@ public static class DocumentFile
             ProbeWritable(target);
         }
 
-        string temporary = Path.Combine(
-            Path.GetDirectoryName(target) ?? string.Empty,
-            $".{Path.GetFileName(target)}.{Guid.NewGuid():N}.tmp");
+        // Not named after the file: a name near the file system's limit has no room for anything more.
+        string temporary = Path.Combine(Path.GetDirectoryName(target) ?? string.Empty, $".{Guid.NewGuid():N}.tmp");
         FileStream stream;
 
         try

@@ -1,17 +1,14 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="using:Enigma.TextEditor.Desktop.Services"
              xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
              x:Class="Enigma.TextEditor.Desktop.Views.UnhandledErrorView"
              x:DataType="vm:UnhandledErrorViewModel"
              MinWidth="480">
 
   <!-- Enigma.GitClient's error view, at the same size and in the same style, so the Enigma apps fail
-       alike. Its monospace family and toolbar button live in GitClient's app-wide styles; here they are
-       the view's own, the only place this app uses them. -->
-
-  <UserControl.Resources>
-    <FontFamily x:Key="MonospaceFontFamily">Cascadia Mono, JetBrains Mono, DejaVu Sans Mono, Consolas, Menlo, monospace</FontFamily>
-  </UserControl.Resources>
+       alike. Its toolbar button lives in GitClient's app-wide styles; here it is the view's own, the only
+       place this app uses it. -->
 
   <UserControl.Styles>
     <Style Selector="Button.toolbar">
@@ -80,7 +77,7 @@
                  MaxHeight="220"
                  MaxWidth="560"
                  FontSize="12"
-                 FontFamily="{DynamicResource MonospaceFontFamily}"
+                 FontFamily="{x:Static services:MonospaceFonts.BuiltIn}"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  ScrollViewer.VerticalScrollBarVisibility="Auto"
                  AutomationProperties.Name="The details of the error" />

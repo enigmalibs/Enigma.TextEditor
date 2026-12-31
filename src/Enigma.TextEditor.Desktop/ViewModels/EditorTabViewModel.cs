@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.TextEditor.Core.Hex;
+using Enigma.TextEditor.Desktop.Services;
 
 namespace Enigma.TextEditor.Desktop.ViewModels;
 
@@ -67,7 +68,21 @@ public sealed class EditorTabViewModel : ObservableObject
     /// <summary>
     /// Gets or sets how far the view was scrolled down.
     /// </summary>
+    /// <remarks>
+    /// Where the view goes back to only when <see cref="TopLine"/> is not known: with word wrap, the same offset is
+    /// another line once the lines above have not been laid out yet.
+    /// </remarks>
     public double VerticalScrollOffset { get; set; }
+
+    /// <summary>
+    /// Gets or sets the line at the top of the view, counted from one; 0 when it is not known.
+    /// </summary>
+    public int TopLine { get; set; }
+
+    /// <summary>
+    /// Gets or sets how far down <see cref="TopLine"/> the view begins.
+    /// </summary>
+    public double TopLineOffset { get; set; }
 
     /// <summary>
     /// Gets or sets how far the view was scrolled right.
@@ -113,7 +128,7 @@ public sealed class EditorTabViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
-            return HexCopyResult.Refused($"Could not read the selection: {exception.Message}");
+            return HexCopyResult.Refused($"Could not read the selection: {FileFailure.Describe(exception)}");
         }
     }
 

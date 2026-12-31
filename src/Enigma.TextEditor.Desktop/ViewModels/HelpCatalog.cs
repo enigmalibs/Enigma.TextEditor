@@ -127,7 +127,7 @@ public static class HelpCatalog
         ]),
         Section("Files & tabs", PhosphorIcon.Files, null,
         [
-            Ex("Ctrl+S", "Save; with a file, save under that name", VimExCommand.Write, " [file]"),
+            Ex("Ctrl+S", "Save; with a file, save under that name, asking before it replaces one", VimExCommand.Write, " [file]"),
             Ex("ZZ", "Save, then close the tab", VimExCommand.WriteQuit),
             Ex("", "Close the tab, asking about unsaved changes; the app stays open", VimExCommand.Quit),
             Ex("ZQ", "Close the tab, throwing its changes away", VimExCommand.QuitDiscard, bang: true),

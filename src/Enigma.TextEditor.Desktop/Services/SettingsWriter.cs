@@ -11,13 +11,14 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// <summary>
 /// Writes <see cref="AppSettings"/> through Enigma.Configuration, reporting a failure once.
 /// </summary>
-public sealed class SettingsWriter : ISettingsWriter
+public sealed class SettingsWriter : ISettingsWriter, IDisposable
 {
     private readonly IConfig<AppSettings> _settings;
     private readonly IMessageService _messages;
     private readonly ILogger<SettingsWriter> _logger;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _reported;
+    private bool _isDisposed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SettingsWriter"/> class.
@@ -30,6 +31,15 @@ public sealed class SettingsWriter : ISettingsWriter
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <summary>
+    /// Releases what makes the writes take turns: the editor is closing, and nothing is saved after this.
+    /// </summary>
+    public void Dispose()
+    {
+        _isDisposed = true;
+        _gate.Dispose();
     }
 
     /// <inheritdoc />
@@ -53,15 +63,22 @@ public sealed class SettingsWriter : ISettingsWriter
         }
         finally
         {
-            _gate.Release();
+            // Still writing when the editor closed: nobody waits for the turn any more.
+            if (!_isDisposed)
+            {
+                _gate.Release();
+            }
         }
 
         if (!_reported)
         {
             _reported = true;
+
+            // The library names the file and wraps what went wrong with it; the reason is what the user can act on.
+            Exception cause = failure is EnigmaConfigurationException { InnerException: { } inner } ? inner : failure;
             await _messages.ShowErrorAsync(
                 "Settings could not be saved",
-                $"Changes apply until the editor closes, but will not be remembered. {failure.Message}");
+                $"Changes apply until the editor closes, but will not be remembered. The settings file could not be written: {FileFailure.Describe(cause)}");
         }
 
         return false;

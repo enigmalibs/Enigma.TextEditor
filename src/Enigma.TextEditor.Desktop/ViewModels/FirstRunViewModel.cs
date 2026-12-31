@@ -31,9 +31,6 @@ public sealed class FirstRunViewModel : ObservableObject
     private readonly SettingsMenuViewModel _menu;
     private readonly ILogger<FirstRunViewModel> _logger;
 
-    // Not the property's own field: the choice starts from the settings without repainting anything.
-    private AppTheme _theme;
-
     /// <summary>
     /// Initializes a new instance of the <see cref="FirstRunViewModel"/> class.
     /// </summary>
@@ -53,7 +50,9 @@ public sealed class FirstRunViewModel : ObservableObject
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
         AppSettings value = settings.Value;
-        _theme = value.Theme;
+
+        // Applied again by its setter, which repaints nothing: the window already is in the settings' theme.
+        Theme = value.Theme;
         VimEnabled = value.VimEnabled;
         ShowMinimap = value.ShowMinimap;
         WordWrap = value.WordWrap;
@@ -69,10 +68,10 @@ public sealed class FirstRunViewModel : ObservableObject
     /// </summary>
     public AppTheme Theme
     {
-        get => _theme;
+        get;
         set
         {
-            if (SetProperty(ref _theme, value))
+            if (SetProperty(ref field, value))
             {
                 _themes.Apply(value);
             }

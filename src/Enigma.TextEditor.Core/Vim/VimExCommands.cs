@@ -191,6 +191,8 @@ internal sealed class VimExCommands
         }
         catch (RegexMatchTimeoutException)
         {
+            // As after a search that ran out of time: a repaint would run the pattern again.
+            _shared.SuppressHighlight();
             _engine.Fail($"Invalid pattern: {VimPattern.TimedOut}");
 
             return;

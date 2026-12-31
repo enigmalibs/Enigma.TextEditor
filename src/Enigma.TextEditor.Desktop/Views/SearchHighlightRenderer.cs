@@ -39,6 +39,9 @@ public sealed class SearchHighlightRenderer : IBackgroundRenderer
     private readonly Func<VimIncSearch?> _incSearch;
     private readonly Func<bool> _isEnabled;
 
+    // The last pattern that ran out of time while drawing. A search compiles its own, so the next one is tried afresh.
+    private Regex? _tooSlow;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SearchHighlightRenderer"/> class.
     /// </summary>
@@ -83,7 +86,7 @@ public sealed class SearchHighlightRenderer : IBackgroundRenderer
         VimIncSearch? preview = _incSearch();
         Regex? pattern = preview?.Pattern ?? _shared()?.VisibleHighlight;
 
-        if (pattern is null)
+        if ((pattern is null) || ReferenceEquals(pattern, _tooSlow))
         {
             return;
         }
@@ -114,7 +117,10 @@ public sealed class SearchHighlightRenderer : IBackgroundRenderer
         }
         catch (RegexMatchTimeoutException)
         {
-            // A pattern too slow for the screen draws nothing rather than freezing it.
+            // A pattern too slow for the screen draws nothing, and is not run again: each keystroke and each scroll
+            // would wait for it. Remembered here rather than hidden for everyone, which would ask for a draw during one.
+            _tooSlow = pattern;
+
             return;
         }
 

@@ -31,6 +31,8 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             first.CaretOffset = 6;
             first.VerticalScrollOffset = 12.5;
             first.HorizontalScrollOffset = 3;
+            first.TopLine = 2;
+            first.TopLineOffset = 1.5;
 
             // A new untitled buffer in the new pane on the right, then the same file as on the left.
             before.Workspace.Split(SplitAxis.Columns);
@@ -43,8 +45,9 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             SessionState state = SessionFile.Read(path).State!;
 
             using EditorHarness after = new();
-            IReadOnlyList<string> skipped = await after.WorkspaceSession.RestoreAsync(after.Workspace, state);
+            IReadOnlyList<string>? skipped = await after.WorkspaceSession.RestoreAsync(after.Workspace, state);
 
+            Assert.NotNull(skipped);
             Assert.Empty(skipped);
             Assert.Equal(before.Workspace.Layout.ToSnapshot(), after.Workspace.Layout.ToSnapshot());
             Assert.Equal(Describe(before.Workspace), Describe(after.Workspace));
@@ -58,6 +61,7 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             Assert.Same(left.Tabs[0].Document, right.Tabs[1].Document);
             Assert.Equal(2, after.Registry.ViewCount(left.Tabs[0].Document));
             Assert.Equal((6, 12.5, 3.0), (left.Tabs[0].CaretOffset, left.Tabs[0].VerticalScrollOffset, left.Tabs[0].HorizontalScrollOffset));
+            Assert.Equal((2, 1.5), (left.Tabs[0].TopLine, left.Tabs[0].TopLineOffset));
             Assert.Equal(2, right.Tabs[1].CaretOffset);
             Assert.Equal("alpha\nbeta\n", left.Tabs[0].Document.Document.Text);
             Assert.False(left.Tabs[0].Document.IsDirty);
@@ -130,7 +134,7 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             File.Delete(b);
 
             using EditorHarness after = new();
-            IReadOnlyList<string> skipped = await after.WorkspaceSession.RestoreAsync(after.Workspace, state);
+            IReadOnlyList<string>? skipped = await after.WorkspaceSession.RestoreAsync(after.Workspace, state);
 
             Assert.Equal(["b.txt"], skipped);
             Assert.IsType<PaneNode>(after.Workspace.Layout.Root);
@@ -193,7 +197,7 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness after = new();
             await after.Workspace.OpenAsync(after.Folder.Write("c.txt", "c"));
 
-            Assert.Empty(await after.WorkspaceSession.RestoreAsync(after.Workspace, state));
+            Assert.Null(await after.WorkspaceSession.RestoreAsync(after.Workspace, state));
             Assert.Equal("c.txt", Assert.Single(after.Workspace.ActivePane.Tabs).Document.Title);
             Assert.Single(after.Registry.Documents);
         });

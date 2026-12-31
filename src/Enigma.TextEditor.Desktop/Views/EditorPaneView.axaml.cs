@@ -98,6 +98,10 @@ public partial class EditorPaneView : UserControl
     // of the text is on screen, and the one whose offset actually moves the view in AvaloniaEdit 12.
     private ScrollViewer? _scroll;
 
+    // From a buffer's arrival in the editor until the view is back where its tab left it. The offset the view goes
+    // through meanwhile — the outgoing text's, cut to the new one's length — is not a place to remember for the tab.
+    private bool _isRestoringScroll;
+
     // How the view stood when its file's new text arrived, until that text is in.
     private RefreshPlace? _refreshing;
 
@@ -122,7 +126,8 @@ public partial class EditorPaneView : UserControl
 
         Editor.DocumentChanged += OnEditorDocumentChanged;
         Editor.TextArea.Caret.PositionChanged += OnCaretPositionChanged;
-        Editor.TextArea.TextView.ScrollOffsetChanged += OnScrollOffsetChanged;
+        Editor.TextArea.TextView.ScrollOffsetChanged += OnTextViewMoved;
+        Editor.TextArea.TextView.VisualLinesChanged += OnTextViewMoved;
 
         Editor.TemplateApplied += OnEditorTemplateApplied;
         SearchPanelTabOrder.Attach(Editor);
@@ -533,6 +538,7 @@ public partial class EditorPaneView : UserControl
         // Matched on the control's document rather than read from ActiveTab: the binding and the
         // property notification have no guaranteed order between them, and this answer cannot be wrong.
         _current = _pane?.Tabs.FirstOrDefault(tab => ReferenceEquals(tab.Document.Document, Editor.Document));
+        _isRestoringScroll = _current is not null;
 
         FollowIndentation(_current?.Document);
 
@@ -669,14 +675,15 @@ public partial class EditorPaneView : UserControl
                     return;
                 }
 
+                _isRestoringScroll = false;
+
                 if (toEnd)
                 {
                     Editor.TextArea.Caret.BringCaretToView();
                 }
                 else
                 {
-                    Editor.ScrollToVerticalOffset(tab.VerticalScrollOffset);
-                    Editor.ScrollToHorizontalOffset(tab.HorizontalScrollOffset);
+                    RestoreScroll(tab);
                 }
 
                 if (tab.Document.IsHex && (tab.HexRow >= 0))
@@ -687,6 +694,31 @@ public partial class EditorPaneView : UserControl
                 FocusEditor();
             },
             DispatcherPriority.Background);
+    }
+
+    // Through the scroll viewer, as the minimap does: the editor's own ScrollToVerticalOffset moves nothing in
+    // AvaloniaEdit 12.0. It stops at the end of a text that has become shorter.
+    private void RestoreScroll(EditorTabViewModel tab)
+    {
+        if ((_scroll is null) || (Editor.Document is not { } document))
+        {
+            return;
+        }
+
+        AvaloniaEdit.Rendering.TextView view = Editor.TextArea.TextView;
+        double top = tab.VerticalScrollOffset;
+
+        if ((tab.TopLine > 0) && (tab.TopLine <= document.LineCount) && (view.Bounds.Width > 0))
+        {
+            // Laid out first: until it is, a wrapped line counts as one row, and any place further down it would be on
+            // one of the lines after.
+            view.EnsureVisualLines();
+            double height = view.GetOrConstructVisualLine(document.GetLineByNumber(tab.TopLine)).Height;
+
+            top = view.GetVisualTopByDocumentLine(tab.TopLine) + Math.Clamp(tab.TopLineOffset, 0, height);
+        }
+
+        _scroll.Offset = new Vector(tab.HorizontalScrollOffset, top);
     }
 
     // The editor's indentation options are per control, the indentation is per buffer: they are put in
@@ -917,15 +949,25 @@ public partial class EditorPaneView : UserControl
         ReportCaretToMinimap();
     }
 
-    private void OnScrollOffsetChanged(object? sender, EventArgs e)
+    // A scroll, and each layout of the lines on screen: a wrapped line that has just been measured can put another line at
+    // the top without a scroll.
+    private void OnTextViewMoved(object? sender, EventArgs e)
     {
-        if (!ShowsCurrentTab)
+        AvaloniaEdit.Rendering.TextView view = Editor.TextArea.TextView;
+
+        if (!ShowsCurrentTab || _isRestoringScroll || !ReferenceEquals(view.Document, Editor.Document))
         {
             return;
         }
 
-        _current!.VerticalScrollOffset = Editor.VerticalOffset;
-        _current.HorizontalScrollOffset = Editor.HorizontalOffset;
+        // The text view's own offset: when the caret is what moved the view, the editor's still says where it was before.
+        Vector offset = view.ScrollOffset;
+        int line = view.GetDocumentLineByVisualTop(offset.Y).LineNumber;
+
+        _current!.VerticalScrollOffset = offset.Y;
+        _current.HorizontalScrollOffset = offset.X;
+        _current.TopLine = line;
+        _current.TopLineOffset = Math.Max(0, offset.Y - view.GetVisualTopByDocumentLine(line));
     }
 
     // Both handlers also fire during a swap, while the control already shows the incoming text but

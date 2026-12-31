@@ -841,7 +841,7 @@ public sealed class VimEngine : IVimEngineContext
         // Resolved before the switch because it is the one motion that writes state as it is read:
         // 'f' and its three siblings are what ';' repeats, and both the move and the operator paths
         // need the answer.
-        VimFindRequest? find = ResolveFind(command.Motion, command.Argument);
+        VimFindRequest? find = ResolveFind(command);
 
         switch (command.Action)
         {
@@ -885,7 +885,7 @@ public sealed class VimEngine : IVimEngineContext
                 break;
 
             case VimAction.InsertAfterCaret:
-                EnterInsertAt(Math.Min(_buffer.CaretOffset + 1, CurrentLine.EndOffset));
+                EnterInsertAt(Math.Min(VimCharacters.After(_buffer, _buffer.CaretOffset), CurrentLine.EndOffset));
                 break;
 
             case VimAction.InsertAtLineEnd:
@@ -926,11 +926,11 @@ public sealed class VimEngine : IVimEngineContext
                 // goes over every selected one rather than over the caret's.
                 if (IsVisual)
                 {
-                    FillSelection(command.Argument);
+                    FillSelection(command.ArgumentText);
                 }
                 else
                 {
-                    ReplaceCharacters(command.Argument, count);
+                    ReplaceCharacters(command.ArgumentText, count);
                 }
 
                 break;
@@ -1172,24 +1172,25 @@ public sealed class VimEngine : IVimEngineContext
     /// nothing is still the find <c>;</c> repeats. <c>,</c> reads the memory back the other way
     /// round and never writes it, so <c>fa</c> then <c>,</c> then <c>;</c> still goes forwards.
     /// </remarks>
-    private VimFindRequest? ResolveFind(VimMotion motion, char argument)
+    private VimFindRequest? ResolveFind(VimCommand command)
     {
-        switch (motion)
+        switch (command.Motion)
         {
             case VimMotion.FindForward:
             case VimMotion.FindBackward:
             case VimMotion.TillForward:
             case VimMotion.TillBackward:
-                _shared.LastFind = motion;
-                _shared.LastFindCharacter = argument;
+                _shared.LastFind = command.Motion;
+                _shared.LastFindCharacter = command.Argument;
+                _shared.LastFindSecondHalf = command.ArgumentSecondHalf;
 
-                return new VimFindRequest(motion, argument, Repeat: false);
+                return new VimFindRequest(command.Motion, command.Argument, Repeat: false, command.ArgumentSecondHalf);
 
             case VimMotion.RepeatFind when _shared.LastFind != VimMotion.None:
-                return new VimFindRequest(_shared.LastFind, _shared.LastFindCharacter, Repeat: true);
+                return new VimFindRequest(_shared.LastFind, _shared.LastFindCharacter, Repeat: true, _shared.LastFindSecondHalf);
 
             case VimMotion.RepeatFindReverse when _shared.LastFind != VimMotion.None:
-                return new VimFindRequest(Reversed(_shared.LastFind), _shared.LastFindCharacter, Repeat: true);
+                return new VimFindRequest(Reversed(_shared.LastFind), _shared.LastFindCharacter, Repeat: true, _shared.LastFindSecondHalf);
 
             default:
                 return null;
@@ -1216,11 +1217,11 @@ public sealed class VimEngine : IVimEngineContext
         switch (command.Motion)
         {
             case VimMotion.Left:
-                SetCaret(Math.Max(line.Offset, caret - count));
+                SetCaret(VimCharacters.Left(_buffer, caret, count, line.Offset));
                 break;
 
             case VimMotion.Right:
-                SetCaret(Math.Min(line.LastCaretOffset, caret + count));
+                SetCaret(VimCharacters.Right(_buffer, caret, count, line.LastCaretOffset));
                 break;
 
             case VimMotion.Up:
@@ -1846,7 +1847,7 @@ public sealed class VimEngine : IVimEngineContext
     /// what was selected — for lines, the first column of the first, which is vim's landing and,
     /// after every character on it has become the same one, also its first non-blank.
     /// </remarks>
-    private void FillSelection(char replacement)
+    private void FillSelection(string replacement)
     {
         VimTextRange range = VisualRange();
 
@@ -2033,19 +2034,23 @@ public sealed class VimEngine : IVimEngineContext
         return text[..end];
     }
 
-    private static string Overwrite(string text, char replacement)
+    private static string Overwrite(string text, string replacement)
     {
-        char[] characters = text.ToCharArray();
+        StringBuilder written = new(text.Length);
 
-        for (int index = 0; index < characters.Length; index++)
+        for (int index = 0; index < text.Length; index++)
         {
-            if (characters[index] is not ('\r' or '\n'))
+            if (text[index] is '\r' or '\n')
             {
-                characters[index] = replacement;
+                written.Append(text[index]);
+            }
+            else if (!VimCharacters.IsInside(text, index))
+            {
+                written.Append(replacement);
             }
         }
 
-        return new string(characters);
+        return written.ToString();
     }
 
     /// <summary>
@@ -2103,7 +2108,7 @@ public sealed class VimEngine : IVimEngineContext
 
         // After the caret, not after the line: on an empty line there is nowhere past the caret to
         // go, and the end of the line is where the text belongs.
-        int at = after ? Math.Min(_buffer.CaretOffset + 1, CurrentLine.EndOffset) : _buffer.CaretOffset;
+        int at = after ? Math.Min(VimCharacters.After(_buffer, _buffer.CaretOffset), CurrentLine.EndOffset) : _buffer.CaretOffset;
 
         _buffer.Replace(at, 0, text);
         SetCaret((at + text.Length) - 1);
@@ -2354,7 +2359,7 @@ public sealed class VimEngine : IVimEngineContext
     {
         VimLine line = CurrentLine;
         int caret = _buffer.CaretOffset;
-        int length = Math.Min(count, line.EndOffset - caret);
+        int length = VimCharacters.Right(_buffer, caret, count, line.EndOffset) - caret;
 
         if (length <= 0)
         {
@@ -2372,26 +2377,30 @@ public sealed class VimEngine : IVimEngineContext
         _desiredColumn = NoDesiredColumn;
     }
 
-    private void ReplaceCharacters(char replacement, int count)
+    private void ReplaceCharacters(string replacement, int count)
     {
         int caret = _buffer.CaretOffset;
 
         // Vim refuses rather than doing as much as it can: '3rx' with two characters left on the line
         // leaves the line alone, so that a mistyped count cannot half-destroy a word.
-        if ((CurrentLine.EndOffset - caret) < count)
+        int end = VimCharacters.Right(_buffer, caret, count, CurrentLine.EndOffset);
+
+        if (VimCharacters.Count(_buffer, caret, end) < count)
         {
             return;
         }
 
-        _buffer.Replace(caret, count, new string(replacement, count));
-        SetCaret((caret + count) - 1);
+        string text = Repeat(replacement, count, string.Empty);
+
+        _buffer.Replace(caret, end - caret, text);
+        SetCaret((caret + text.Length) - 1);
         _desiredColumn = NoDesiredColumn;
     }
 
     private void ToggleCase(int count)
     {
         int caret = _buffer.CaretOffset;
-        int length = Math.Min(count, CurrentLine.EndOffset - caret);
+        int length = VimCharacters.Right(_buffer, caret, count, CurrentLine.EndOffset) - caret;
 
         if (length <= 0)
         {
@@ -2782,8 +2791,10 @@ public sealed class VimEngine : IVimEngineContext
             case VimSpecialKey.Backspace:
                 if (_buffer.CaretOffset > 0)
                 {
-                    _buffer.Replace(_buffer.CaretOffset - 1, 1, string.Empty);
-                    _buffer.CaretOffset--;
+                    int before = VimCharacters.Before(_buffer, _buffer.CaretOffset);
+
+                    _buffer.Replace(before, _buffer.CaretOffset - before, string.Empty);
+                    _buffer.CaretOffset = before;
                 }
 
                 break;
@@ -2822,13 +2833,14 @@ public sealed class VimEngine : IVimEngineContext
 
     private void SetCaret(int offset) => _buffer.CaretOffset = OnTheLine(offset);
 
-    // The nearest place normal mode allows: on a character of the line, never past its last one.
+    // The nearest place normal mode allows: on a character of the line, never past its last one nor between the two halves
+    // of one.
     private int OnTheLine(int offset)
     {
         int clamped = Math.Clamp(offset, 0, _buffer.TextLength);
         VimLine line = _buffer.GetLineByOffset(clamped);
 
-        return Math.Clamp(clamped, line.Offset, line.LastCaretOffset);
+        return VimCharacters.Start(_buffer, Math.Clamp(clamped, line.Offset, line.LastCaretOffset));
     }
 
     private int Walk(int caret, int count, Func<IVimBuffer, int, int> step)

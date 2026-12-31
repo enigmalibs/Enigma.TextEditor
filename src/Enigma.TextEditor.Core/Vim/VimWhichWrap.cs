@@ -25,7 +25,7 @@ internal static class VimWhichWrap
 
         if (offset < line.LastCaretOffset)
         {
-            return offset + 1;
+            return VimCharacters.After(buffer, offset);
         }
 
         return line.DelimiterLength > 0 ? line.EndOffset + line.DelimiterLength : offset;
@@ -44,7 +44,7 @@ internal static class VimWhichWrap
 
         if (offset > line.Offset)
         {
-            return offset - 1;
+            return VimCharacters.Before(buffer, offset);
         }
 
         return line.Number > 1 ? buffer.GetLine(line.Number - 1).LastCaretOffset : offset;

@@ -12,7 +12,8 @@ Security fixes are provided for the latest released version. Enigma.TextEditor f
 
 | Version | Supported          |
 |---------|--------------------|
-| 1.25.x  | :white_check_mark: |
+| 1.26.x  | :white_check_mark: |
+| 1.25.x  | :x:                |
 | 1.24.x  | :x:                |
 | 1.23.x  | :x:                |
 | 1.22.x  | :x:                |

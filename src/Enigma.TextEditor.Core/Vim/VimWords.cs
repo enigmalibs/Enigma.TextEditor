@@ -175,7 +175,8 @@ internal static class VimWords
     private static int End(IVimBuffer buffer, int offset, Func<char, CharacterClass> classOf)
     {
         int length = buffer.TextLength;
-        int index = offset + 1;
+        // Past the whole character: from the first half of a pair the second would be the end of its own word, for ever.
+        int index = VimCharacters.After(buffer, offset);
 
         while ((index < length) && (classOf(buffer.CharAt(index)) == CharacterClass.Blank))
         {

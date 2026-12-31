@@ -65,7 +65,7 @@ public sealed class LinuxTrashService : ITrashService
         // Offloaded for the reason DirectoryLister offloads its enumeration: moving a directory into
         // the trash is a blocking file-system operation with no asynchronous form, and it must not
         // run on the thread that called it.
-        return await Task.Run(() => MoveToHomeTrash(fullPath), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => MoveToHomeTrash(fullPath, FindTrashRoot()), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -126,17 +126,19 @@ public sealed class LinuxTrashService : ITrashService
     /// Moves an entry into the home trash the way the freedesktop.org Trash specification describes.
     /// </summary>
     /// <param name="fullPath">The absolute path to trash.</param>
+    /// <param name="trashRoot">The home trash, or <see langword="null"/> when there is none to find.</param>
     /// <returns>
     /// <see langword="true"/> when the entry is in the trash, <see langword="false"/> when it is
     /// still exactly where it was.
     /// </returns>
+    /// <exception cref="UnauthorizedAccessException">This user is not allowed to move the entry.</exception>
     /// <remarks>
     /// Every failure before the entry itself is touched answers <see langword="false"/> rather than
     /// throwing: at that point nothing has moved, which is precisely the promise
     /// <see langword="false"/> makes, and the caller's permanent-delete offer is a better outcome for
     /// the user than an error about a trash directory they never asked about.
     /// </remarks>
-    private static bool MoveToHomeTrash(string fullPath)
+    internal static bool MoveToHomeTrash(string fullPath, string? trashRoot)
     {
         bool isDirectory = Directory.Exists(fullPath);
 
@@ -145,8 +147,6 @@ public sealed class LinuxTrashService : ITrashService
             // Already gone. The caller wanted it not to be there, and it is not.
             return true;
         }
-
-        string? trashRoot = FindTrashRoot();
 
         if (trashRoot is null)
         {
@@ -196,9 +196,17 @@ public sealed class LinuxTrashService : ITrashService
             // home directory, and the specification answers that with a per-volume trash directory
             // this minimal implementation does not provide. The .trashinfo written a moment ago has
             // to go with it, or the trash grows an entry pointing at a file that is not in it.
-            TryDelete(claim.Value.InfoPath);
+            Abandon(fullPath, claim.Value.TargetPath, claim.Value.InfoPath);
 
             return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Not this user's to move, so not theirs to delete for good either: reported rather than answered with
+            // false. The record has to go all the same.
+            Abandon(fullPath, claim.Value.TargetPath, claim.Value.InfoPath);
+
+            throw;
         }
 
         return true;
@@ -301,6 +309,18 @@ public sealed class LinuxTrashService : ITrashService
         }
 
         return Path.Combine(dataHome, "Trash");
+    }
+
+    // Takes back what a failed move left in the trash: the record, and — a move to another file system being a copy, then
+    // a delete — the copy of a file that is still where it was.
+    private static void Abandon(string fullPath, string targetPath, string infoPath)
+    {
+        if (File.Exists(fullPath))
+        {
+            TryDelete(targetPath);
+        }
+
+        TryDelete(infoPath);
     }
 
     private static void TryDelete(string path)

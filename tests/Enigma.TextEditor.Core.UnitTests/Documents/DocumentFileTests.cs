@@ -163,9 +163,15 @@ public sealed class DocumentFileTests
         FileTooLargeException failure = await Assert.ThrowsAsync<FileTooLargeException>(
             () => DocumentFile.ReadAsync(path, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Contains("MB", failure.Message, StringComparison.Ordinal);
-        Assert.Contains("huge.md", failure.Message, StringComparison.Ordinal);
+        Assert.Equal("'huge.md' is 32.1 MB. The editor opens text files up to 32 MB.", failure.Message);
     }
+
+    [Theory]
+    [InlineData(33L * 1024 * 1024, "33 MB")]
+    [InlineData((33L * 1024 * 1024) + 1, "33.1 MB")]
+    [InlineData(5L * 1024 * 1024 * 1024, "5120 MB")]
+    public void ATooLargeFile_IsNeverSaidToBeSmallerThanItIs(long length, string size)
+        => Assert.StartsWith($"'a.log' is {size}. ", new FileTooLargeException("a.log", length, DocumentFile.MaximumBytes).Message, StringComparison.Ordinal);
 
     [Fact]
     public async Task AFileRead_CarriesItsStamp()

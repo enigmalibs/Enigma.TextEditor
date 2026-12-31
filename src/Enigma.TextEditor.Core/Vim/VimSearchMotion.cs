@@ -147,54 +147,50 @@ internal sealed class VimSearchMotion
     }
 
     /// <summary>
-    /// Walks <paramref name="count"/> matches along from <paramref name="from"/>, or says why it could not.
+    /// Finds the match <paramref name="count"/> along from <paramref name="from"/>, or says why it could not.
     /// </summary>
     /// <remarks>
-    /// A count walks match by match rather than jumping, because each step has to start from where the last one landed
-    /// for the wrap to be right. Nothing is moved here: a <c>3n</c> that runs out of matches leaves the caret where it
-    /// was rather than two thirds of the way there, and the caller puts the caret — or the operator's range — where the
-    /// answer says. With <c>wrapscan</c> off, the step that would have gone round the end is the step that fails, and
-    /// the message says which end it hit; with it on, the message says the search went round.
+    /// Nothing is moved here: a <c>3n</c> that runs out of matches leaves the caret where it was rather than two thirds of
+    /// the way there, and the caller puts the caret — or the operator's range — where the answer says. With <c>wrapscan</c>
+    /// off, a count that would have gone round the end fails, and the message says which end it hit; with it on, the
+    /// message says the search went round.
     /// </remarks>
     private int? Search(Regex regex, string pattern, int from, bool forward, int count)
     {
-        int at = from;
-        bool wrapped = false;
+        VimSearchHit? found;
 
         try
         {
-            for (int index = 0; index < count; index++)
-            {
-                if (VimSearch.Find(_buffer, regex, at, forward) is not { } hit)
-                {
-                    _engine.Fail($"Pattern not found: {pattern}");
-
-                    return null;
-                }
-
-                if (hit.Wrapped && !_options.WrapScan)
-                {
-                    _engine.Fail((forward ? HitBottomNoWrap : HitTopNoWrap) + pattern);
-
-                    return null;
-                }
-
-                at = hit.Offset;
-                wrapped |= hit.Wrapped;
-            }
+            found = VimSearch.Find(_buffer, regex, from, forward, count);
         }
         catch (RegexMatchTimeoutException)
         {
+            // Not left to be drawn: every repaint would run it again, and wait for it again.
+            _shared.SuppressHighlight();
             _engine.Fail($"Invalid pattern: {VimPattern.TimedOut}");
 
             return null;
         }
 
-        if (wrapped)
+        if (found is not { } hit)
+        {
+            _engine.Fail($"Pattern not found: {pattern}");
+
+            return null;
+        }
+
+        if (hit.Wrapped && !_options.WrapScan)
+        {
+            _engine.Fail((forward ? HitBottomNoWrap : HitTopNoWrap) + pattern);
+
+            return null;
+        }
+
+        if (hit.Wrapped)
         {
             _buffer.ShowStatus(forward ? HitBottom : HitTop);
         }
 
-        return at;
+        return hit.Offset;
     }
 }

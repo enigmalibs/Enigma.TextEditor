@@ -32,7 +32,7 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 /// A listing still running when the folder changes or closes is abandoned, and what it would have shown is dropped.
 /// </para>
 /// </remarks>
-public sealed class FileExplorerViewModel : ObservableObject
+public sealed class FileExplorerViewModel : ObservableObject, IDisposable
 {
     /// <summary>
     /// What the header says with no folder open.
@@ -46,6 +46,11 @@ public sealed class FileExplorerViewModel : ObservableObject
     private readonly ITrashService _trash;
     private readonly ILogger<FileExplorerViewModel> _logger;
     private CancellationTokenSource _work = new();
+
+    // The source's own token, kept beside it: a disposed source no longer gives it out, and an operation that comes back
+    // after the end still has to find it cancelled.
+    private CancellationToken _workToken;
+    private bool _isDisposed;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileExplorerViewModel"/> class, hidden and with no folder.
@@ -70,6 +75,7 @@ public sealed class FileExplorerViewModel : ObservableObject
         _messages = messages ?? throw new ArgumentNullException(nameof(messages));
         _trash = trash ?? throw new ArgumentNullException(nameof(trash));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _workToken = _work.Token;
 
         ToggleCommand = new RelayCommand(() => IsVisible = !IsVisible);
         OpenFolderCommand = new AsyncRelayCommand(OpenFolderFromPromptAsync);
@@ -307,6 +313,21 @@ public sealed class FileExplorerViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Abandons whatever is still being listed or done on the disk: the editor is closing.
+    /// </summary>
+    public void Dispose()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed = true;
+        _work.Cancel();
+        _work.Dispose();
+    }
+
+    /// <summary>
     /// Lists the folder, and every folder below it listed so far, again, keeping the rows whose entries are still
     /// there.
     /// </summary>
@@ -315,7 +336,7 @@ public sealed class FileExplorerViewModel : ObservableObject
     {
         if (FolderPath is { } folder)
         {
-            await ListAsync(folder, Roots, _work.Token);
+            await ListAsync(folder, Roots, _workToken);
         }
     }
 
@@ -356,7 +377,7 @@ public sealed class FileExplorerViewModel : ObservableObject
             return;
         }
 
-        if (await RunAsync("The file could not be created", Path.Combine(folder, name), () => FileOperations.CreateFileAsync(folder, name, _work.Token), folder) is { } created)
+        if (await RunAsync("The file could not be created", Path.Combine(folder, name), () => FileOperations.CreateFileAsync(folder, name, _workToken), folder) is { } created)
         {
             await RevealAsync(folder, created);
             await OpenFileAsync(created);
@@ -370,7 +391,7 @@ public sealed class FileExplorerViewModel : ObservableObject
             return;
         }
 
-        if (await RunAsync("The folder could not be created", Path.Combine(folder, name), () => FileOperations.CreateDirectoryAsync(folder, name, _work.Token), folder) is { } created)
+        if (await RunAsync("The folder could not be created", Path.Combine(folder, name), () => FileOperations.CreateDirectoryAsync(folder, name, _workToken), folder) is { } created)
         {
             await RevealAsync(folder, created);
         }
@@ -386,7 +407,7 @@ public sealed class FileExplorerViewModel : ObservableObject
         }
 
         string failure = row.IsFolder ? "The folder could not be renamed" : "The file could not be renamed";
-        string? renamed = await RunAsync(failure, row.FullPath, () => FileOperations.RenameAsync(row.FullPath, name, _work.Token), parent);
+        string? renamed = await RunAsync(failure, row.FullPath, () => FileOperations.RenameAsync(row.FullPath, name, _workToken), parent);
 
         if ((renamed is null) || string.Equals(renamed, row.FullPath, StringComparison.Ordinal))
         {
@@ -430,13 +451,13 @@ public sealed class FileExplorerViewModel : ObservableObject
 
             try
             {
-                gone = await _trash.MoveToTrashAsync(row.FullPath, _work.Token);
+                gone = await _trash.MoveToTrashAsync(row.FullPath, _workToken);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 // Logged before it is shown: once the dialog is closed, the log is all that is left of it.
                 _logger.LogError(exception, "{Path} could not be moved to the trash.", row.FullPath);
-                await _messages.ShowErrorAsync(failure, exception.Message);
+                await _messages.ShowErrorAsync(failure, $"{row.Name} — {FileFailure.Describe(exception)}");
                 await RevealAsync(parent, null);
                 return;
             }
@@ -465,7 +486,7 @@ public sealed class FileExplorerViewModel : ObservableObject
 
     private async Task<string> DeleteForGoodAsync(string path)
     {
-        await FileOperations.DeleteAsync(path, _work.Token);
+        await FileOperations.DeleteAsync(path, _workToken);
 
         return path;
     }
@@ -498,7 +519,7 @@ public sealed class FileExplorerViewModel : ObservableObject
     // named. A folder no longer in the tree is not revealed: the whole tree is listed again instead.
     private async Task RevealAsync(string folder, string? entry)
     {
-        CancellationToken token = _work.Token;
+        CancellationToken token = _workToken;
         ObservableCollection<FileTreeNodeViewModel> rows;
 
         if (FilePaths.Comparer.Equals(folder, FolderPath))
@@ -588,17 +609,21 @@ public sealed class FileExplorerViewModel : ObservableObject
     // Abandons what the previous folder was still listing, and returns the token of the work that follows.
     private CancellationToken Restart()
     {
-        _work.Cancel();
-        _work.Dispose();
-        _work = new CancellationTokenSource();
+        if (!_isDisposed)
+        {
+            _work.Cancel();
+            _work.Dispose();
+            _work = new CancellationTokenSource();
+            _workToken = _work.Token;
+        }
 
-        return _work.Token;
+        return _workToken;
     }
 
     // The first expansion of a folder. Observed: a failure here is a bug, and goes to the safety net.
     private Task OnFirstExpanded(FileTreeNodeViewModel node)
     {
-        Task listing = LoadAsync(node, _work.Token);
+        Task listing = LoadAsync(node, _workToken);
         listing.Forget();
 
         return listing;

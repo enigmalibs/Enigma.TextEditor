@@ -1,8 +1,11 @@
+using System;
+using System.Diagnostics;
 using System.Linq;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using AvaloniaEdit.Rendering;
 using Enigma.TextEditor.Core.Layout;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
@@ -107,6 +110,39 @@ public sealed class SearchHighlightTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal([(19, 5)], panes[0].Vim!.Highlight.LastMatches);
             Assert.Equal([(19, 5)], panes[1].Vim!.Highlight.LastMatches);
+            window.Close();
+        });
+
+    [Fact]
+    public void APatternTooSlowForTheScreen_IsRunOnce_AndTheNextSearchIsDrawn()
+        => fixture.RunAsync(async () =>
+        {
+            // The search stops at the first match; the drawing goes on into the line that never ends.
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", $"x ab\n{new string('a', 40)}c\n"));
+            harness.VimShared.IncSearch = false;
+            MainWindow window = Show(harness);
+            EditorPaneView pane = Pane(window);
+
+            window.KeyTextInput("/(a+)+b");
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            Render(window);
+
+            Assert.Equal(2, pane.EditorControl.CaretOffset);
+            TimeSpan timeout = harness.VimShared.VisibleHighlight!.MatchTimeout;
+            Assert.Empty(pane.Vim!.Highlight.LastMatches);
+
+            Stopwatch watch = Stopwatch.StartNew();
+            pane.EditorControl.TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+            Render(window);
+
+            Assert.True(watch.Elapsed < timeout, $"The second draw took {watch.ElapsedMilliseconds} ms.");
+
+            window.KeyTextInput("/x");
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            Render(window);
+
+            Assert.Equal([(0, 1)], pane.Vim.Highlight.LastMatches);
             window.Close();
         });
 

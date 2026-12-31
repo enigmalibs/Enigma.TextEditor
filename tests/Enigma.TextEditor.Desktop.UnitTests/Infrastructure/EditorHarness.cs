@@ -179,6 +179,8 @@ internal sealed class EditorHarness : IDisposable
     public void Dispose()
     {
         DiskChanges.Dispose();
+        Explorer.Dispose();
+        SettingsWriter.Dispose();
 
         // The lock before the folder it sits in, which cannot be removed while it is held.
         Autosave.Dispose();
