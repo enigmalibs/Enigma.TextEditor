@@ -43,14 +43,14 @@ internal static class VimFind
         // repeat steps over it first. Only a till needs this — 'f' already leaves the caret on the
         // match, and the scan's own first step is past it.
         int at = (request.Repeat && request.IsTill)
-            ? (request.IsForward ? caret + 1 : caret - 1)
+            ? (request.IsForward ? VimCharacters.After(buffer, caret) : VimCharacters.Before(buffer, caret))
             : caret;
 
         for (int step = 0; step < count; step++)
         {
             at = request.IsForward
-                ? NextOccurrence(buffer, at + 1, line.EndOffset, request.Character)
-                : PreviousOccurrence(buffer, at - 1, line.Offset, request.Character);
+                ? NextOccurrence(buffer, at + 1, line.EndOffset, request)
+                : PreviousOccurrence(buffer, at - 1, line.Offset, request);
 
             if (at < 0)
             {
@@ -62,17 +62,17 @@ internal static class VimFind
         // than three short steps.
         if (request.IsTill)
         {
-            at += request.IsForward ? -1 : 1;
+            at = request.IsForward ? VimCharacters.Before(buffer, at) : VimCharacters.After(buffer, at);
         }
 
         return at;
     }
 
-    private static int NextOccurrence(IVimBuffer buffer, int from, int end, char character)
+    private static int NextOccurrence(IVimBuffer buffer, int from, int end, VimFindRequest request)
     {
         for (int index = from; index < end; index++)
         {
-            if (buffer.CharAt(index) == character)
+            if (IsAt(buffer, index, request))
             {
                 return index;
             }
@@ -81,11 +81,11 @@ internal static class VimFind
         return -1;
     }
 
-    private static int PreviousOccurrence(IVimBuffer buffer, int from, int start, char character)
+    private static int PreviousOccurrence(IVimBuffer buffer, int from, int start, VimFindRequest request)
     {
         for (int index = from; index >= start; index--)
         {
-            if (buffer.CharAt(index) == character)
+            if (IsAt(buffer, index, request))
             {
                 return index;
             }
@@ -93,4 +93,10 @@ internal static class VimFind
 
         return -1;
     }
+
+    // Both halves, when the character has two: many characters share their first one.
+    private static bool IsAt(IVimBuffer buffer, int offset, VimFindRequest request)
+        => (buffer.CharAt(offset) == request.Character)
+            && ((request.SecondHalf == '\0')
+                || (((offset + 1) < buffer.TextLength) && (buffer.CharAt(offset + 1) == request.SecondHalf)));
 }

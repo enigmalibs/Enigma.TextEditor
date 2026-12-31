@@ -149,7 +149,8 @@ internal sealed class VimCommandLine
 
                 // Rubbing out the ':' itself closes the line, which is vim's answer and the only one that leaves no way
                 // to be stuck in a command line with nothing in it.
-                line.Remove(line.Length - 1, 1);
+                int rubbedOut = (line.Length > 1) && char.IsSurrogatePair(line[^2], line[^1]) ? 2 : 1;
+                line.Remove(line.Length - rubbedOut, rubbedOut);
 
                 if (line.Length == 0)
                 {

@@ -147,7 +147,7 @@ internal sealed class VimVisualSelection
         VimLine last = _buffer.GetLineByOffset(range.IsLinewise ? range.End : Math.Max(range.Start, range.End - 1));
         int lines = (last.Number - first.Number) + 1;
 
-        return new VimVisualExtent(mode, lines, lines == 1 ? range.Length : range.End - last.Offset);
+        return new VimVisualExtent(mode, lines, lines == 1 ? VimCharacters.Count(_buffer, range.Start, range.End) : range.End - last.Offset);
     }
 
     /// <summary>
@@ -174,7 +174,7 @@ internal sealed class VimVisualSelection
         {
             caret = extent.Mode == VimMode.VisualLine
                 ? anchor
-                : Math.Min(anchor + Math.Max(extent.Column - 1, 0), line.LastCaretOffset);
+                : VimCharacters.Right(_buffer, anchor, extent.Column - 1, line.LastCaretOffset);
         }
 
         Anchor = anchor;
@@ -200,7 +200,7 @@ internal sealed class VimVisualSelection
     {
         VimLine line = _buffer.GetLine(Math.Clamp(lineNumber, 1, _buffer.LineCount));
 
-        return Math.Min(line.Offset + column, line.LastCaretOffset);
+        return VimCharacters.Start(_buffer, Math.Min(line.Offset + column, line.LastCaretOffset));
     }
 }
 

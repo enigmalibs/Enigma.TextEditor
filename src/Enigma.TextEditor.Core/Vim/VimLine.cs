@@ -37,7 +37,8 @@ public readonly record struct VimLine(int Number, int Offset, string Text, int D
     /// exception every editor has to make: there is no character to sit on, so the caret sits where
     /// the line starts.
     /// </remarks>
-    public int LastCaretOffset => Text.Length == 0 ? Offset : EndOffset - 1;
+    public int LastCaretOffset
+        => Text.Length == 0 ? Offset : EndOffset - (VimCharacters.IsInside(Text, Text.Length - 1) ? 2 : 1);
 
     /// <summary>
     /// Gets the offset of the line's first character that is not a space or a tab.

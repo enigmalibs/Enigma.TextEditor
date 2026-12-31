@@ -314,8 +314,10 @@ internal sealed class FakeVimBuffer : IVimBuffer
             return;
         }
 
-        Replace(CaretOffset - 1, 1, string.Empty);
-        CaretOffset--;
+        int before = VimCharacters.Before(this, CaretOffset);
+
+        Replace(before, CaretOffset - before, string.Empty);
+        CaretOffset = before;
     }
 
     private Snapshot Current() => new(Text, CaretOffset);

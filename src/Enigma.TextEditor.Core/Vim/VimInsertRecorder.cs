@@ -71,13 +71,14 @@ internal sealed class VimInsertRecorder
             return;
         }
 
-        if ((change.RemovedLength == 1)
+        // One character rubbed out, which is two chars when it is a pair.
+        if ((change.RemovedLength is 1 or 2)
             && (change.InsertedText.Length == 0)
-            && (change.Offset == _end - 1)
-            && (_text.Length > 0))
+            && ((change.Offset + change.RemovedLength) == _end)
+            && (_text.Length >= change.RemovedLength))
         {
-            _text.Length--;
-            _end--;
+            _text.Length -= change.RemovedLength;
+            _end -= change.RemovedLength;
 
             return;
         }

@@ -88,9 +88,14 @@ public sealed class VimSharedState
     internal VimMotion LastFind { get; set; } = VimMotion.None;
 
     /// <summary>
-    /// Gets or sets the character the last find looked for.
+    /// Gets or sets the character the last find looked for, or its first half when it takes two.
     /// </summary>
     internal char LastFindCharacter { get; set; }
+
+    /// <summary>
+    /// Gets or sets the second half of the character the last find looked for, or <c>'\0'</c>.
+    /// </summary>
+    internal char LastFindSecondHalf { get; set; }
 
     /// <summary>
     /// Highlights a search pattern, lifting a <c>:noh</c>: every search does, <c>n</c> and <c>N</c>

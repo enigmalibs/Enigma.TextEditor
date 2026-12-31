@@ -1,6 +1,6 @@
 # CODE-REVIEW-35DA — [High] Vim commands split emoji
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-35da-vim-surrogate-pairs`
 **Run:** feature/2026-12-31-packages-review-release

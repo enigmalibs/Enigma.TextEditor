@@ -57,6 +57,12 @@ internal static class VimSearch
         {
             int at = match.Index;
 
+            // The second half of a character: '.' matches each of the two, and the first one was this character's.
+            if (VimCharacters.IsInside(text, at))
+            {
+                continue;
+            }
+
             if (first < 0)
             {
                 first = at;
@@ -104,6 +110,11 @@ internal static class VimSearch
 
         foreach (Match match in pattern.Matches(text))
         {
+            if (VimCharacters.IsInside(text, match.Index))
+            {
+                continue;
+            }
+
             first ??= match;
             last = match;
 
