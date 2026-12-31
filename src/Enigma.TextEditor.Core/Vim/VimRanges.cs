@@ -178,7 +178,7 @@ internal static class VimRanges
     /// <param name="percent">The count that was typed.</param>
     /// <returns>The line number, never past the last line.</returns>
     public static int PercentLine(IVimBuffer buffer, int percent)
-        => Math.Clamp(((percent * buffer.LineCount) + 99) / 100, 1, buffer.LineCount);
+        => (int)Math.Clamp((((long)percent * buffer.LineCount) + 99) / 100, 1, buffer.LineCount);
 
     /// <summary>
     /// The offset <c>|</c> names on a line: column <paramref name="column"/> counted from one, and

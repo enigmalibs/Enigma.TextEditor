@@ -231,7 +231,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-1350 | [Low] IsOwner takes the session lock     | DONE      | docs/plan/CODE-REVIEW-1350.md |
 | CODE-REVIEW-E1AE | [Low] Stray doc comment in HexRowBlock   | DONE      | docs/plan/CODE-REVIEW-E1AE.md |
 | CODE-REVIEW-0F05 | [Low] Heavy work on UI thread at start   | DONE      | docs/plan/CODE-REVIEW-0F05.md |
-| CODE-REVIEW-4CAA | [Low] N% overflows on large counts       | TODO      | docs/plan/CODE-REVIEW-4CAA.md |
+| CODE-REVIEW-4CAA | [Low] N% overflows on large counts       | DONE      | docs/plan/CODE-REVIEW-4CAA.md |
 | CODE-REVIEW-304B | [Low] Size in too-large message is off   | TODO      | docs/plan/CODE-REVIEW-304B.md |
 | CODE-REVIEW-3B96 | [Low] macOS path case handled two ways   | TODO      | docs/plan/CODE-REVIEW-3B96.md |
 | FEATURE-7470     | Release 1.26.0                           | TODO      | docs/plan/FEATURE-7470.md     |

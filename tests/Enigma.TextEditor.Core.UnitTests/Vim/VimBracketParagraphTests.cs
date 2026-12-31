@@ -1,3 +1,4 @@
+using System.Linq;
 using Enigma.TextEditor.Core.Vim;
 using Xunit;
 
@@ -86,6 +87,20 @@ public sealed class VimBracketParagraphTests
     [InlineData("|a\n  b\nc\nd", "50%", "a\n  |b\nc\nd")]
     public void PercentWithACount_GoesToThatPercentageOfTheBuffer(string before, string keys, string after)
         => Assert.Equal(after, VimScript.Run(before, keys).Text);
+
+    // Both products are past what an int holds: the largest percentage of a long file, and two counts multiplied.
+    [Theory]
+    [InlineData("99999%", false)]
+    [InlineData("d99999%", true)]
+    [InlineData("50000d50000j", true)]
+    public void ACountTooLargeToMultiply_StillMeansTheEndOfTheFile(string keys, bool deletes)
+    {
+        string before = string.Concat(Enumerable.Repeat("a\n", 29_999));
+
+        VimRun run = VimScript.Run("|" + before + "a", keys);
+
+        Assert.Equal(deletes ? "|" : before + "|a", run.Text);
+    }
 
     [Fact]
     public void AnOperatorOverACountedPercent_IsLinewise()

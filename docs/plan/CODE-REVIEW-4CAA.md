@@ -1,6 +1,6 @@
 # CODE-REVIEW-4CAA — [Low] N% overflows on large counts
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-4caa-percent-overflow`
 **Run:** feature/2026-12-31-packages-review-release

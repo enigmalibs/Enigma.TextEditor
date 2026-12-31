@@ -545,7 +545,7 @@ public sealed class KeySequenceParser
                 return 0;
             }
 
-            return Math.Min(Math.Max(_count, 1) * Math.Max(_operatorCount, 1), MaxCount);
+            return (int)Math.Min((long)Math.Max(_count, 1) * Math.Max(_operatorCount, 1), MaxCount);
         }
     }
 
