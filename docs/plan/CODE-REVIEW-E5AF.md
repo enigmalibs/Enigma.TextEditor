@@ -1,6 +1,6 @@
 # CODE-REVIEW-E5AF — [Low] Manual backing field in first run
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e5af-first-run-field`
 **Run:** feature/2026-12-31-packages-review-release
