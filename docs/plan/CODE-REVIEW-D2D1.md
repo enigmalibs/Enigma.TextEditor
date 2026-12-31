@@ -1,6 +1,6 @@
 # CODE-REVIEW-D2D1 — [Medium] Timed-out pattern stays drawn
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d2d1-timed-out-pattern`
 **Run:** feature/2026-12-31-packages-review-release

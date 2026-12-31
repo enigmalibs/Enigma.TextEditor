@@ -52,6 +52,23 @@ public sealed class VimSearchHighlightTests
         Assert.True(session.HighlightChanges > 0);
     }
 
+    [Theory]
+    [InlineData("/(a+)+b<CR>")]
+    [InlineData(":s/(a+)+b/x/<CR>")]
+    public void APatternThatRunsOutOfTime_IsNotLeftHighlighted(string keys)
+    {
+        Session session = new("|" + new string('a', 40) + "c");
+
+        session.Type(keys);
+
+        Assert.Null(session.Shared.VisibleHighlight);
+        Assert.Equal("(a+)+b", session.Shared.LastSearch?.Pattern);
+
+        session.Type("/c<CR>");
+
+        Assert.Matches(session.Shared.VisibleHighlight!, "c");
+    }
+
     [Fact]
     public void Escape_EndsThePreviewAndLeavesThePreviousHighlightAlone()
     {

@@ -66,7 +66,8 @@ public sealed class VimSharedState
     public Regex? HighlightPattern { get; private set; }
 
     /// <summary>
-    /// Gets a value indicating whether <c>:nohlsearch</c> has hidden the highlight until the next search.
+    /// Gets a value indicating whether the highlight is hidden until the next search: by <c>:nohlsearch</c>, or because
+    /// its pattern ran out of time.
     /// </summary>
     public bool IsHighlightSuppressed { get; private set; }
 
@@ -110,7 +111,7 @@ public sealed class VimSharedState
     }
 
     /// <summary>
-    /// <c>:nohlsearch</c>: hides the highlight without forgetting the pattern.
+    /// <c>:nohlsearch</c>, or a pattern that ran out of time: hides the highlight without forgetting the pattern.
     /// </summary>
     internal void SuppressHighlight()
     {

@@ -165,6 +165,8 @@ internal sealed class VimSearchMotion
         }
         catch (RegexMatchTimeoutException)
         {
+            // Not left to be drawn: every repaint would run it again, and wait for it again.
+            _shared.SuppressHighlight();
             _engine.Fail($"Invalid pattern: {VimPattern.TimedOut}");
 
             return null;
