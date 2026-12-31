@@ -178,6 +178,37 @@ public sealed class SessionAutosaveTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void ABackgroundWriteHeardOfAfterANewerOne_IsNotTakenForWhatTheDiskHolds()
+        => fixture.RunAsync(async () =>
+        {
+            // Written at once, but reported only when the test says, as on a UI thread busy with the newer write.
+            FakeSessionStore store = new();
+            TaskCompletionSource heard = new();
+            using SessionAutosave autosave = new(
+                store,
+                new ManualTimeProvider(),
+                NullLogger<SessionAutosave>.Instance,
+                async work =>
+                {
+                    bool written = work();
+                    await heard.Task;
+
+                    return written;
+                });
+            autosave.Start(() => State(1));
+
+            Task tick = autosave.SaveIfChangedAsync();
+            Assert.True(autosave.SaveNow(State(2)));
+            heard.SetResult();
+            await tick;
+
+            // Back to the first state, with the second one on the disk.
+            await autosave.SaveIfChangedAsync();
+
+            Assert.Equal([1, 2, 1], store.Saved.Select(CaretOf));
+        });
+
+    [Fact]
     public void TheClosesWrite_IsWritten_EvenOnceStopped()
         => fixture.Run(() =>
         {

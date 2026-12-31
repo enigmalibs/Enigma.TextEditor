@@ -1,6 +1,6 @@
 # CODE-REVIEW-8F24 — [Low] Autosave can forget a newer save
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-8f24-autosave-saved-state`
 **Run:** feature/2026-12-31-packages-review-release
