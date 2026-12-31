@@ -31,29 +31,37 @@ namespace Enigma.TextEditor.Core.Vim;
 internal static class VimSearch
 {
     /// <summary>
-    /// Looks for the next match in one direction, wrapping round the end of the buffer.
+    /// Looks for a match in one direction, wrapping round the end of the buffer.
     /// </summary>
     /// <param name="buffer">The buffer to search.</param>
     /// <param name="pattern">What to look for.</param>
     /// <param name="caret">Where the search starts from. The match never begins here on the first pass.</param>
     /// <param name="forward">Whether to search towards the end of the buffer or towards its start.</param>
+    /// <param name="count">How many matches along, never less than one.</param>
     /// <returns>The match, or <see langword="null"/> when the pattern is nowhere in the buffer.</returns>
     /// <exception cref="RegexMatchTimeoutException">A match ran past <see cref="VimPattern.Timeout"/>.</exception>
     /// <remarks>
+    /// <para>
     /// The caret's own offset is excluded on the first pass and included on the wrapped one, which is
     /// vim's rule and the reason searching for the word you are standing on says "search hit BOTTOM"
     /// and leaves you where you were rather than reporting that it found nothing.
+    /// </para>
+    /// <para>
+    /// A count is worked out by numbering the matches rather than by searching again from each: from the first match past
+    /// the caret, the one <paramref name="count"/> along has a number, and past the last it goes on from the first. So the
+    /// text is copied once and read at most twice, whatever the count, and no match is kept.
+    /// </para>
     /// </remarks>
-    public static VimSearchHit? Find(IVimBuffer buffer, Regex pattern, int caret, bool forward)
+    public static VimSearchHit? Find(IVimBuffer buffer, Regex pattern, int caret, bool forward, int count = 1)
     {
         string text = buffer.GetText(0, buffer.TextLength);
 
-        int first = -1;
-        int last = -1;
-        int ahead = -1;
-        int behind = -1;
+        // The matches before the one the first step goes to, and all of them; the latest seen on the way.
+        int before = 0;
+        int total = 0;
+        int latest = -1;
 
-        foreach (Match match in pattern.Matches(text))
+        foreach (ValueMatch match in pattern.EnumerateMatches(text))
         {
             int at = match.Index;
 
@@ -63,30 +71,66 @@ internal static class VimSearch
                 continue;
             }
 
-            if (first < 0)
+            if (forward)
             {
-                first = at;
+                if (at <= caret)
+                {
+                    before++;
+                }
+                else if ((total - before) == (count - 1))
+                {
+                    return new VimSearchHit(at, false);
+                }
+            }
+            else if (at < caret)
+            {
+                before++;
+            }
+            else if (before >= count)
+            {
+                // Everything on this side of the caret has been seen, and the count stays within it.
+                break;
             }
 
-            last = at;
-
-            if ((at > caret) && (ahead < 0))
-            {
-                ahead = at;
-            }
-
-            if (at < caret)
-            {
-                behind = at;
-            }
+            total++;
+            latest = at;
         }
 
-        if (forward)
+        if (!forward && (count == 1) && (before > 0))
         {
-            return ahead >= 0 ? new VimSearchHit(ahead, false) : Wrap(first);
+            // The last one before the caret: the loop stopped at the first one past it, or ran out.
+            return new VimSearchHit(latest, false);
         }
 
-        return behind >= 0 ? new VimSearchHit(behind, false) : Wrap(last);
+        if (total == 0)
+        {
+            return null;
+        }
+
+        // Numbered from the first match. Never below zero nor past the last, after going round as often as it takes.
+        long wanted = forward ? (long)before + count - 1 : (long)before - count;
+        bool wrapped = forward || (wanted < 0);
+
+        if (wrapped)
+        {
+            wanted = ((wanted % total) + total) % total;
+        }
+
+        return new VimSearchHit(OffsetOf(text, pattern, wanted), wrapped);
+    }
+
+    // The offset of a match by its number; there is one.
+    private static int OffsetOf(string text, Regex pattern, long number)
+    {
+        foreach (ValueMatch match in pattern.EnumerateMatches(text))
+        {
+            if (!VimCharacters.IsInside(text, match.Index) && (number-- == 0))
+            {
+                return match.Index;
+            }
+        }
+
+        throw new InvalidOperationException("The text or the pattern changed during the search.");
     }
 
     /// <summary>
@@ -188,8 +232,6 @@ internal static class VimSearch
 
         return new VimSearchWord(line.Offset + from, Regex.Escape(text[from..to]));
     }
-
-    private static VimSearchHit? Wrap(int offset) => offset >= 0 ? new VimSearchHit(offset, true) : null;
 
     /// <summary>
     /// The run of one class the character at <paramref name="index"/> belongs to.

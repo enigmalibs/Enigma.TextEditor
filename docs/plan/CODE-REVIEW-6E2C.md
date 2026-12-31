@@ -1,6 +1,6 @@
 # CODE-REVIEW-6E2C — [Medium] Counted search rescans the text
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-6e2c-counted-search`
 **Run:** feature/2026-12-31-packages-review-release
