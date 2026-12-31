@@ -1,6 +1,6 @@
 # CODE-REVIEW-304B — [Low] Size in too-large message is off
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-304b-too-large-message`
 **Run:** feature/2026-12-31-packages-review-release

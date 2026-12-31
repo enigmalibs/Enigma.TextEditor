@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 
 namespace Enigma.TextEditor.Core.Documents;
@@ -19,7 +20,7 @@ public sealed class FileTooLargeException : IOException
     /// <param name="length">Its size, in bytes.</param>
     /// <param name="maximum">The largest size the editor opens as text.</param>
     public FileTooLargeException(string filePath, long length, long maximum)
-        : base($"'{Path.GetFileName(filePath)}' is {length / (1024 * 1024)} MB. The editor opens text files up to {maximum / (1024 * 1024)} MB.")
+        : base($"'{Path.GetFileName(filePath)}' is {Megabytes(length)} MB. The editor opens text files up to {Megabytes(maximum)} MB.")
     {
         FilePath = filePath ?? throw new ArgumentNullException(nameof(filePath));
         Length = length;
@@ -40,4 +41,8 @@ public sealed class FileTooLargeException : IOException
     /// Gets the largest size the editor opens as text.
     /// </summary>
     public long Maximum { get; }
+
+    // To one decimal, rounded up: a file one byte over the limit must not read as the limit itself.
+    private static string Megabytes(long length)
+        => (Math.Ceiling(length * 10m / (1024 * 1024)) / 10).ToString("0.#", CultureInfo.InvariantCulture);
 }
