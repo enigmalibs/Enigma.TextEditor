@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Avalonia.Media;
 
@@ -29,8 +28,6 @@ public static class MonospaceFonts
 {
     // The platform's own choice: what a Linux desktop is configured to use, and the end of every list here.
     private const string Generic = "monospace";
-
-    private const double ProbeSize = 16;
 
     // The faces the editor would rather be drawn in, best first; between them, every platform has one.
     private static readonly string[] Preferred = ["Cascadia Mono", "Consolas", "JetBrains Mono", "DejaVu Sans Mono", "Menlo", "Courier New"];
@@ -64,19 +61,27 @@ public static class MonospaceFonts
     /// </summary>
     /// <param name="family">The family.</param>
     /// <returns>
-    /// Whether its <c>i</c> and its <c>W</c> are the same width; <see langword="false"/> for a family the
-    /// font manager lists but cannot draw.
+    /// Whether it has an <c>i</c> and a <c>W</c> of the same width; <see langword="false"/> for a face without Latin
+    /// letters, and for a family the font manager lists but cannot load.
     /// </returns>
     public static bool IsMonospace(FontFamily family)
     {
         ArgumentNullException.ThrowIfNull(family);
 
-        if (!TryMeasure("i", family, out double narrow) || !TryMeasure("W", family, out double wide))
+        try
         {
+            return FontManager.Current.TryGetGlyphTypeface(new Typeface(family), out GlyphTypeface? face)
+                && TryMeasure(face, 'i', out ushort narrow)
+                && TryMeasure(face, 'W', out ushort wide)
+                && (narrow > 0)
+                && (narrow == wide);
+        }
+        catch (InvalidOperationException)
+        {
+            // A name the platform lists but whose file is missing or unreadable. A font list is not worth taking the
+            // preferences down for.
             return false;
         }
-
-        return (narrow > 0) && (Math.Abs(narrow - wide) < 0.01);
     }
 
     /// <summary>
@@ -109,27 +114,12 @@ public static class MonospaceFonts
     private static FontFamily FamilyOf(IEnumerable<string> names)
         => new(string.Join(", ", names.Append(Generic).Distinct(StringComparer.OrdinalIgnoreCase)));
 
-    // The system collection lists families it cannot always turn into glyphs — a name the platform
-    // enumerates but whose file is missing or unreadable — and asking one of those for a typeface throws.
-    // A font list is not worth taking the preferences down for.
-    private static bool TryMeasure(string text, FontFamily family, out double width)
+    // From the face's own tables, not from drawn text: a letter the face lacks would be drawn, and measured, in the face
+    // that stands in for it.
+    private static bool TryMeasure(GlyphTypeface face, char letter, out ushort width)
     {
-        try
-        {
-            width = new FormattedText(
-                text,
-                CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight,
-                new Typeface(family),
-                ProbeSize,
-                Brushes.Black).Width;
+        width = 0;
 
-            return true;
-        }
-        catch (InvalidOperationException)
-        {
-            width = 0;
-            return false;
-        }
+        return face.CharacterToGlyphMap.TryGetGlyph(letter, out ushort glyph) && face.TryGetHorizontalGlyphAdvance(glyph, out width);
     }
 }

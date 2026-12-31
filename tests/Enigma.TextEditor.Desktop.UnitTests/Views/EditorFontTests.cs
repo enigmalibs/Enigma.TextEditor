@@ -168,6 +168,17 @@ public sealed class EditorFontTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void EveryListedFace_HasTheLettersItIsListedFor()
+        => fixture.Run(() => Assert.All(
+            MonospaceFonts.InstalledNames(),
+            name =>
+            {
+                Assert.True(FontManager.Current.TryGetGlyphTypeface(new Typeface(new FontFamily(name)), out GlyphTypeface? face));
+                Assert.All("iW", letter => Assert.True(face.CharacterToGlyphMap.TryGetGlyph(letter, out _), $"{name} has no {letter}."));
+            },
+            throwIfEmpty: true));
+
+    [Fact]
     public void AProportionalFace_IsNotMonospace()
         => fixture.Run(() => Assert.False(MonospaceFonts.IsMonospace(FontFamily.Default)));
 

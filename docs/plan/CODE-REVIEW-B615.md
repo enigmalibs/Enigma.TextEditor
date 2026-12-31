@@ -1,6 +1,6 @@
 # CODE-REVIEW-B615 — [Medium] Font list offers unusable faces
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-b615-font-list-letters`
 **Run:** feature/2026-12-31-packages-review-release

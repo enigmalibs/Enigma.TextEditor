@@ -217,7 +217,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-4791 | [Medium] Long file names cannot be saved | DONE      | docs/plan/CODE-REVIEW-4791.md |
 | CODE-REVIEW-367B | [Medium] Tab scroll position is lost     | DONE      | docs/plan/CODE-REVIEW-367B.md |
 | CODE-REVIEW-88AA | [Medium] Reopen with encoding drops text | DONE      | docs/plan/CODE-REVIEW-88AA.md |
-| CODE-REVIEW-B615 | [Medium] Font list offers unusable faces | TODO      | docs/plan/CODE-REVIEW-B615.md |
+| CODE-REVIEW-B615 | [Medium] Font list offers unusable faces | DONE      | docs/plan/CODE-REVIEW-B615.md |
 | CODE-REVIEW-575D | [Medium] Terminate signal is ignored     | DONE      | docs/plan/CODE-REVIEW-575D.md |
 | CODE-REVIEW-8601 | [Low] Static file I/O not documented     | DONE      | docs/plan/CODE-REVIEW-8601.md |
 | CODE-REVIEW-5594 | [Low] Raw exception messages shown       | DONE      | docs/plan/CODE-REVIEW-5594.md |
