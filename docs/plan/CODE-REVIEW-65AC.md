@@ -1,6 +1,6 @@
 # CODE-REVIEW-65AC — [High] Restored text overwrites a file
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-65ac-restored-text-stamp`
 **Run:** feature/2026-12-31-packages-review-release

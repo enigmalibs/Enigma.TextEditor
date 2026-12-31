@@ -83,6 +83,44 @@ public sealed class HotExitTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("ab", File.ReadAllText(a));
         });
 
+    [Theory]
+    [InlineData(false, "changed by another program")]
+    [InlineData(true, "zero one")]
+    public void AFileChangedSinceTheClose_IsAskedAboutBeforeTheKeptTextReplacesIt(bool answer, string kept)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness before = new();
+            string a = before.Folder.Write("a.txt", "one");
+            (await before.Workspace.OpenAsync(a))!.Document.Document.Insert(0, "zero ");
+            await before.Window.StartAsync(new StartupFiles([], []));
+            Assert.True(CloseWindow(before));
+            File.WriteAllText(a, "changed by another program");
+
+            using EditorHarness after = await NextStartAsync(before);
+            after.Confirm.Answers.Enqueue(answer);
+            await after.Workspace.SaveAsync(after.Registry.Find(a)!);
+
+            Assert.Equal(["This file has changed on disk"], after.Confirm.Asked);
+            Assert.Equal(kept, File.ReadAllText(a));
+        });
+
+    [Fact]
+    public void AFileNotChangedSinceTheClose_IsSavedWithoutAQuestion()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness before = new();
+            string a = before.Folder.Write("a.txt", "one");
+            (await before.Workspace.OpenAsync(a))!.Document.Document.Insert(0, "zero ");
+            await before.Window.StartAsync(new StartupFiles([], []));
+            Assert.True(CloseWindow(before));
+
+            using EditorHarness after = await NextStartAsync(before);
+            Assert.True(await after.Workspace.SaveAsync(after.Registry.Find(a)!));
+
+            Assert.Empty(after.Confirm.Asked);
+            Assert.Equal("zero one", File.ReadAllText(a));
+        });
+
     [Fact]
     public void QuitAllDiscard_ClosesWithoutAQuestion_TheTabsComeBackButNotTheChanges()
         => fixture.RunAsync(async () =>

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Layout;
 using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Core.Settings;
@@ -40,6 +41,19 @@ public sealed class SessionTextFilesTests : IDisposable
     }
 
     [Fact]
+    public void TheStampOfTheFileUnderAText_ComesBackToTheTick()
+    {
+        string file = Path.Combine(_root, "a.txt");
+        FileStamp stamp = new(3, new DateTime(638_712_345_678_901_234, DateTimeKind.Utc));
+        SessionState state = Untitled("a-1.txt");
+        state = state with { Documents = [state.Documents[0] with { FilePath = file, DiskStamp = stamp }] };
+
+        SessionFile.Write(SessionPath, state, [Text("a-1.txt", "a")]);
+
+        Assert.Equal(stamp, Assert.Single(SessionFile.Read(SessionPath).State!.Documents).DiskStamp);
+    }
+
+    [Fact]
     public void AVersion1Session_WithItsTextInline_IsStillRead()
     {
         Directory.CreateDirectory(_root);
@@ -51,7 +65,9 @@ public sealed class SessionTextFilesTests : IDisposable
         SessionLoadResult result = SessionFile.Read(SessionPath);
 
         Assert.Null(result.Failure);
-        Assert.Equal("kept inline", Assert.Single(result.State!.Documents).UnsavedText);
+        SessionDocument document = Assert.Single(result.State!.Documents);
+        Assert.Equal("kept inline", document.UnsavedText);
+        Assert.Null(document.DiskStamp);
     }
 
     [Fact]

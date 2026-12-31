@@ -361,10 +361,12 @@ public sealed class DocumentService : IDocumentService
         return _registry.Add(document);
     }
 
-    // The text the session kept, not the file's: the file is not read at all, and need not exist.
+    // The text the session kept, not the file's: the file is not read at all, and need not exist. Its stamp comes back with
+    // the text, so that a file changed while the editor was closed is asked about before it is replaced.
     private DocumentViewModel RestoreUnsaved(string path, SessionDocument saved, string text, Indentation indentation)
     {
-        DocumentViewModel document = new(path, _registry.NextUntitledName(), new DocumentContent(text, FormatOf(saved)), indentation);
+        DocumentContent content = new(text, FormatOf(saved)) { Stamp = saved.DiskStamp };
+        DocumentViewModel document = new(path, _registry.NextUntitledName(), content, indentation);
         ApplyLanguage(document, saved.Language);
         document.MarkRestoredUnsaved();
 
@@ -412,8 +414,8 @@ public sealed class DocumentService : IDocumentService
         => (document.Document.Text, document.Document.Version, document.Format);
 
     // Whether a save may replace what the file holds. Its own file is asked about when another program wrote it since the
-    // buffer last read or wrote it; another one whenever it is there, unless the user already agreed to that. A file that
-    // is gone is simply written anew.
+    // buffer last read or wrote it, or when the buffer never did either; another one whenever it is there, unless the user
+    // already agreed to that. A file that is gone is simply written anew.
     private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath, bool mayReplaceAnother)
     {
         if (!string.Equals(document.FilePath, fullPath, DocumentRegistry.PathComparison))
@@ -427,11 +429,7 @@ public sealed class DocumentService : IDocumentService
                     "Overwrite");
         }
 
-        if (document.DiskStamp is not { } known)
-        {
-            return true;
-        }
-
+        FileStamp? known = document.DiskStamp;
         FileStamp? now = await Task.Run(() => DocumentFile.Stamp(fullPath));
 
         // Against the stamp as it is by now too: a save started just before this one may have finished meanwhile, or
@@ -439,6 +437,15 @@ public sealed class DocumentService : IDocumentService
         if ((now is null) || (now == known) || (now == document.DiskStamp) || document.IsBeingWritten)
         {
             return true;
+        }
+
+        if (known is null)
+        {
+            // A name that had no file when the buffer was made, or text kept by a session older than the stamp in it.
+            return await _confirm.ConfirmAsync(
+                "This file already exists",
+                $"What {Path.GetFileName(fullPath)} holds now was never read into this tab. Saving replaces it with your text.",
+                "Overwrite");
         }
 
         return await _confirm.ConfirmAsync(

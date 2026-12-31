@@ -319,20 +319,24 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("mine one\n", File.ReadAllText(path));
         });
 
-    [Fact]
-    public void SavingTextTheSessionKept_AsksNothing()
+    [Theory]
+    [InlineData(true, "kept\n")]
+    [InlineData(false, "on disk\n")]
+    public void SavingTextKeptByASessionWithoutAStamp_AsksFirst(bool answer, string expected)
         => fixture.RunAsync(async () =>
         {
+            // As 1.25 wrote it: nothing says whether the file is still the one the text was typed over.
             using EditorHarness harness = new();
             string path = harness.Folder.Write("kept.txt", "on disk\n");
             DocumentViewModel document = (await harness.Documents.RestoreAsync(
                 new SessionDocument(path, "Untitled-1", UnsavedText: "kept\n")))!;
             Assert.Null(document.DiskStamp);
+            harness.Confirm.Answers.Enqueue(answer);
 
-            Assert.True(await harness.Documents.SaveAsync(document));
+            Assert.Equal(answer, await harness.Documents.SaveAsync(document));
 
-            Assert.Empty(harness.Confirm.Asked);
-            Assert.Equal("kept\n", File.ReadAllText(path));
+            Assert.Equal(["This file already exists"], harness.Confirm.Asked);
+            Assert.Equal(expected, File.ReadAllText(path));
         });
 
     [Fact]
@@ -389,6 +393,22 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Empty(harness.Confirm.Asked);
             Assert.Equal("mine one\n", File.ReadAllText(harness.Folder.PathOf(name)));
+        });
+
+    [Fact]
+    public void AFileThatAppearedUnderANewName_IsAskedAboutBeforeItIsReplaced()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.PathOf("new.txt");
+            DocumentViewModel document = harness.Documents.CreateForMissingFile(path);
+            document.Document.Text = "mine";
+            File.WriteAllText(path, "theirs");
+
+            Assert.False(await harness.Documents.SaveAsync(document));
+
+            Assert.Equal(["This file already exists"], harness.Confirm.Asked);
+            Assert.Equal("theirs", File.ReadAllText(path));
         });
 
     [Fact]

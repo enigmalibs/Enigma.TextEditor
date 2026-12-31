@@ -485,7 +485,8 @@ public sealed class DocumentViewModel : ObservableObject
             Indentation.UseTabs,
             Indentation.Size,
             IsLanguageChosen ? Language.Id : null,
-            UnsavedTextFile: text?.FileName);
+            UnsavedTextFile: text?.FileName,
+            DiskStamp: keepsText ? DiskStamp : null);
 
         return (document, text);
     }
