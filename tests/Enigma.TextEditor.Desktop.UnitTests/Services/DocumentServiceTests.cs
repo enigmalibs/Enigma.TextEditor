@@ -84,7 +84,7 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
             {
                 Assert.Equal("This file could not be opened", error.Title);
                 Assert.Equal(
-                    "locked.txt — another program has it locked and lets no other program read it. Close it there, then try again.",
+                    "locked.txt — Another program has it locked and lets no other program use it. Close it there, then try again.",
                     error.Message);
             });
         });

@@ -1,6 +1,6 @@
 # CODE-REVIEW-5594 — [Low] Raw exception messages shown
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5594-failure-wording`
 **Run:** feature/2026-12-31-packages-review-release

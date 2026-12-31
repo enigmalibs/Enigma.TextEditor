@@ -436,7 +436,7 @@ public sealed class FileExplorerViewModel : ObservableObject
             {
                 // Logged before it is shown: once the dialog is closed, the log is all that is left of it.
                 _logger.LogError(exception, "{Path} could not be moved to the trash.", row.FullPath);
-                await _messages.ShowErrorAsync(failure, exception.Message);
+                await _messages.ShowErrorAsync(failure, $"{row.Name} — {FileFailure.Describe(exception)}");
                 await RevealAsync(parent, null);
                 return;
             }

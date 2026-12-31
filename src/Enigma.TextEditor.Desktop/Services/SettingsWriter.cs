@@ -59,9 +59,12 @@ public sealed class SettingsWriter : ISettingsWriter
         if (!_reported)
         {
             _reported = true;
+
+            // The library names the file and wraps what went wrong with it; the reason is what the user can act on.
+            Exception cause = failure is EnigmaConfigurationException { InnerException: { } inner } ? inner : failure;
             await _messages.ShowErrorAsync(
                 "Settings could not be saved",
-                $"Changes apply until the editor closes, but will not be remembered. {failure.Message}");
+                $"Changes apply until the editor closes, but will not be remembered. The settings file could not be written: {FileFailure.Describe(cause)}");
         }
 
         return false;

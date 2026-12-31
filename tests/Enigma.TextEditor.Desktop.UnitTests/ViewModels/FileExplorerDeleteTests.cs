@@ -158,7 +158,7 @@ public sealed class FileExplorerDeleteTests(HeadlessAvaloniaFixture fixture)
             Assert.Contains(Path.Combine(project, "readme.txt"), message);
             (string title, string shown) = Assert.Single(harness.Messages.Errors);
             Assert.Equal("The file could not be deleted", title);
-            Assert.Equal(full.Message, shown);
+            Assert.Equal($"readme.txt — {full.Message}", shown);
             Assert.True(File.Exists(Path.Combine(project, "readme.txt")));
         });
 

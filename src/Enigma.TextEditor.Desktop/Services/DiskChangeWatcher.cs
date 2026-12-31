@@ -276,7 +276,7 @@ public sealed class DiskChangeWatcher : IDisposable
             case FindingKind.Unreadable:
                 _unreadable[document] = finding.Stamp;
                 _logger.LogWarning(finding.Failure, "{FilePath} changed on disk and could not be read again.", path);
-                _status.Show($"{document.Title} changed on disk and could not be read again: {finding.Failure!.Message}");
+                _status.Show($"{document.Title} changed on disk and could not be read again: {FileFailure.Describe(finding.Failure!)}");
                 break;
 
             default:

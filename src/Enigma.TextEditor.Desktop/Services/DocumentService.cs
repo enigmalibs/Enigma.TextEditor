@@ -19,10 +19,6 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// </summary>
 public sealed class DocumentService : IDocumentService
 {
-    // ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION, as the HRESULTs .NET gives the exceptions it throws for them.
-    private const int SharingViolation = unchecked((int)0x80070020);
-    private const int LockViolation = unchecked((int)0x80070021);
-
     private readonly DocumentRegistry _registry;
     private readonly IFilePrompts _prompts;
     private readonly IMessageService _messages;
@@ -409,17 +405,9 @@ public sealed class DocumentService : IDocumentService
         => failure is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException
             or UnrepresentableTextException;
 
-    // Why a read failed, for the user. A file is read whatever other programs do with it, unless one of them shares it
-    // with no one: then the system's "being used by another process" says nothing of what to do about it.
+    // Which file, and why it could not be read or written, for the user.
     private static string Describe(string fullPath, Exception failure)
-        => IsLockedByAnotherProgram(failure)
-            ? $"{Path.GetFileName(fullPath)} — another program has it locked and lets no other program read it. Close it there, then try again."
-            : $"{Path.GetFileName(fullPath)} — {failure.Message}";
-
-    // Windows' sharing and lock violations. Elsewhere a lock between programs is advisory, taken only by other .NET
-    // programs, and reported with a raw error number that says nothing for certain.
-    private static bool IsLockedByAnotherProgram(Exception failure)
-        => OperatingSystem.IsWindows() && (failure is IOException { HResult: SharingViolation or LockViolation });
+        => $"{Path.GetFileName(fullPath)} — {FileFailure.Describe(failure)}";
 
     // Read on this thread: the document belongs to the thread that built it. The version is taken with the text, because a
     // keystroke can land while the write is in flight.
@@ -518,7 +506,7 @@ public sealed class DocumentService : IDocumentService
         catch (Exception failure) when (IsFileFailure(failure))
         {
             _logger.LogError(failure, "{FilePath} could not be written.", fullPath);
-            await _messages.ShowErrorAsync("This file could not be saved", $"{Path.GetFileName(fullPath)} — {failure.Message}");
+            await _messages.ShowErrorAsync("This file could not be saved", Describe(fullPath, failure));
 
             return false;
         }

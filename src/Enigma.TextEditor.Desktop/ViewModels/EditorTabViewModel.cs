@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.TextEditor.Core.Hex;
+using Enigma.TextEditor.Desktop.Services;
 
 namespace Enigma.TextEditor.Desktop.ViewModels;
 
@@ -127,7 +128,7 @@ public sealed class EditorTabViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
-            return HexCopyResult.Refused($"Could not read the selection: {exception.Message}");
+            return HexCopyResult.Refused($"Could not read the selection: {FileFailure.Describe(exception)}");
         }
     }
 
