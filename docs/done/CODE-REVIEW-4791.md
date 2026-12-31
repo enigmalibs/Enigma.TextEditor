@@ -20,9 +20,7 @@ A save writes a temporary file beside the file, then moves it over. That file wa
 
 ## Decisions taken at build time
 
-| Question | Chosen | Why |
-|---|---|---|
-| none |
+None beyond the plan.
 
 ## Deviations & follow-ups
 

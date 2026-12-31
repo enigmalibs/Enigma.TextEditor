@@ -1,6 +1,6 @@
 # FEATURE-7470 — Release 1.26.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-7470-release-1-26-0`
 **Run:** feature/2026-12-31-packages-review-release

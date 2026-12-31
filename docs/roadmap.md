@@ -234,6 +234,6 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-4CAA | [Low] N% overflows on large counts       | DONE      | docs/plan/CODE-REVIEW-4CAA.md |
 | CODE-REVIEW-304B | [Low] Size in too-large message is off   | DONE      | docs/plan/CODE-REVIEW-304B.md |
 | CODE-REVIEW-3B96 | [Low] macOS path case handled two ways   | DONE      | docs/plan/CODE-REVIEW-3B96.md |
-| FEATURE-7470     | Release 1.26.0                           | TODO      | docs/plan/FEATURE-7470.md     |
+| FEATURE-7470     | Release 1.26.0                           | DONE      | docs/plan/FEATURE-7470.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.

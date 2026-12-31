@@ -20,9 +20,7 @@ The host takes `SIGTERM` and Ctrl+C and keeps them from ending the process, but 
 
 ## Decisions taken at build time
 
-| Question | Chosen | Why |
-|---|---|---|
-| none beyond the plan | — | — |
+None beyond the plan.
 
 ## Deviations & follow-ups
 
