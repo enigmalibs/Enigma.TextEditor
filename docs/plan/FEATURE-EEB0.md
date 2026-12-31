@@ -1,6 +1,6 @@
 # FEATURE-EEB0 — Enigma.Avalonia.Desktop 1.4.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-eeb0-enigma-avalonia-desktop`
 **Run:** feature/2026-12-31-packages-review-release

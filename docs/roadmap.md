@@ -204,7 +204,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE04        | Watch the open files                     | DONE      | (in FEATURE-594A.md)          |
 | - PHASE05        | Ask before saving over a change          | DONE      | (in FEATURE-594A.md)          |
 | FEATURE-614D     | Release 1.25.0                           | DONE      | docs/plan/FEATURE-614D.md     |
-| FEATURE-EEB0     | Enigma.Avalonia.Desktop 1.4.0            | TODO      | docs/plan/FEATURE-EEB0.md     |
+| FEATURE-EEB0     | Enigma.Avalonia.Desktop 1.4.0            | DONE      | docs/plan/FEATURE-EEB0.md     |
 | FEATURE-D6A2     | Update the other NuGet packages          | TODO      | docs/plan/FEATURE-D6A2.md     |
 | CODE-REVIEW-08A9 | [Critical] Unread session overwritten    | TODO      | docs/plan/CODE-REVIEW-08A9.md |
 | CODE-REVIEW-2C4E | [High] Default font not monospace        | TODO      | docs/plan/CODE-REVIEW-2C4E.md |
