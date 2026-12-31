@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Sessions;
@@ -145,6 +147,51 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
 
             Assert.True(await harness.Documents.ReopenWithEncodingAsync(restored, TextEncodings.Windows1252));
             Assert.Equal("cafÃ©", restored.Document.Text);
+            Assert.Empty(harness.Messages.Errors);
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnAbandonedRead_LeavesTheBuffersAsTheyWere_AndReportsNothing(bool alreadyAbandoned)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("a.txt", new string('x', 4_000_000));
+            string other = harness.Folder.Write("b.txt", new string('y', 4_000_000));
+            DocumentViewModel document = (await harness.Documents.OpenAsync(other))!;
+            using CancellationTokenSource abandoned = new();
+
+            if (alreadyAbandoned)
+            {
+                await abandoned.CancelAsync();
+            }
+
+            List<Task> reads =
+            [
+                harness.Documents.OpenAsync(path, cancellationToken: abandoned.Token),
+                harness.Documents.OpenAsync(path, forceText: true, abandoned.Token),
+                harness.Documents.RestoreAsync(new SessionDocument(path, "Untitled-1"), abandoned.Token),
+                harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252, abandoned.Token),
+            ];
+
+            if (alreadyAbandoned)
+            {
+                // Not once under way: the hex view reads nothing to open, and could be open before it is abandoned.
+                reads.Add(harness.Documents.OpenHexAsync(path, abandoned.Token));
+                reads.Add(harness.Documents.RestoreAsync(new SessionDocument(path, "Untitled-1", IsHex: true), abandoned.Token));
+            }
+
+            // Whatever has been read by now comes back to this thread, and finds the work abandoned.
+            await abandoned.CancelAsync();
+
+            foreach (Task read in reads)
+            {
+                await Assert.ThrowsAnyAsync<System.OperationCanceledException>(() => read);
+            }
+
+            Assert.Same(document, Assert.Single(harness.Registry.Documents));
+            Assert.Equal(65001, document.Encoding.CodePage);
             Assert.Empty(harness.Messages.Errors);
         });
 

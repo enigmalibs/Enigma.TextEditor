@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AvaloniaEdit.Document;
 using Enigma.Configuration;
@@ -70,7 +71,7 @@ public sealed class DocumentService : IDocumentService
         : Indentation.Spaces(_settings.Value.IndentSize);
 
     /// <inheritdoc />
-    public async Task<DocumentViewModel?> OpenAsync(string filePath, bool forceText = false)
+    public async Task<DocumentViewModel?> OpenAsync(string filePath, bool forceText = false, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
@@ -95,13 +96,13 @@ public sealed class DocumentService : IDocumentService
         {
             if (!forceText)
             {
-                FileProbe probe = await DocumentFile.ProbeAsync(fullPath);
+                FileProbe probe = await DocumentFile.ProbeAsync(fullPath, cancellationToken);
                 string name = Path.GetFileName(fullPath);
 
                 if (probe.IsTooLargeForText)
                 {
                     return await _binary.AskTooLargeAsync(name, HexDocument.FormatSize(probe.Length))
-                        ? await OpenHexAsync(fullPath)
+                        ? await OpenHexAsync(fullPath, cancellationToken)
                         : null;
                 }
 
@@ -110,7 +111,7 @@ public sealed class DocumentService : IDocumentService
                     switch (await _binary.AskBinaryAsync(name))
                     {
                         case BinaryFileChoice.Hex:
-                            return await OpenHexAsync(fullPath);
+                            return await OpenHexAsync(fullPath, cancellationToken);
 
                         case BinaryFileChoice.Cancel:
                             return null;
@@ -121,7 +122,8 @@ public sealed class DocumentService : IDocumentService
                 }
             }
 
-            DocumentContent content = await DocumentFile.ReadAsync(fullPath);
+            DocumentContent content = await DocumentFile.ReadAsync(fullPath, cancellationToken: cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Checked again after the await: the same file opened twice in quick succession — two
             // startup arguments naming it — must still end up as one buffer.
@@ -147,7 +149,7 @@ public sealed class DocumentService : IDocumentService
     }
 
     /// <inheritdoc />
-    public async Task<DocumentViewModel?> OpenHexAsync(string filePath)
+    public async Task<DocumentViewModel?> OpenHexAsync(string filePath, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
@@ -163,7 +165,7 @@ public sealed class DocumentService : IDocumentService
 
         try
         {
-            return AddHex(fullPath, await Task.Run(() => HexDocument.Open(fullPath)));
+            return await AddHexAsync(fullPath, cancellationToken);
         }
         catch (Exception failure) when (IsFileFailure(failure))
         {
@@ -175,7 +177,7 @@ public sealed class DocumentService : IDocumentService
     }
 
     /// <inheritdoc />
-    public async Task<DocumentViewModel?> RestoreAsync(SessionDocument saved)
+    public async Task<DocumentViewModel?> RestoreAsync(SessionDocument saved, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(saved);
 
@@ -190,7 +192,7 @@ public sealed class DocumentService : IDocumentService
         {
             if (saved.IsHex)
             {
-                return _registry.FindHex(path) ?? AddHex(path, await Task.Run(() => HexDocument.Open(path)));
+                return _registry.FindHex(path) ?? await AddHexAsync(path, cancellationToken);
             }
 
             if (_registry.Find(path) is { } open)
@@ -205,7 +207,11 @@ public sealed class DocumentService : IDocumentService
 
             // In the encoding the buffer had: a file reopened in another one comes back in it. A code page this
             // machine does not have is left to detection.
-            DocumentContent content = await DocumentFile.ReadAsync(path, TextEncodings.ForCodePage(saved.CodePage, saved.ByteOrderMark));
+            DocumentContent content = await DocumentFile.ReadAsync(
+                path,
+                TextEncodings.ForCodePage(saved.CodePage, saved.ByteOrderMark),
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // Checked again after the await, as an open is: one session never names a file twice, but a file can
             // arrive from elsewhere in the meantime.
@@ -301,7 +307,7 @@ public sealed class DocumentService : IDocumentService
     }
 
     /// <inheritdoc />
-    public async Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding)
+    public async Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(encoding);
@@ -314,7 +320,8 @@ public sealed class DocumentService : IDocumentService
         try
         {
             ITextSourceVersion before = document.Document.Version;
-            DocumentContent content = await DocumentFile.ReadAsync(path, encoding);
+            DocumentContent content = await DocumentFile.ReadAsync(path, encoding, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
 
             // The caller asked about unsaved changes before the read, and a slow disk leaves time to type: what came
             // after that question was never asked about, and would be replaced along with the undo history.
@@ -341,11 +348,25 @@ public sealed class DocumentService : IDocumentService
     }
 
     /// <inheritdoc />
-    public Task<PathKind> ProbeAsync(string path)
+    public Task<PathKind> ProbeAsync(string path, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
 
-        return Task.Run(() => File.Exists(path) ? PathKind.File : Directory.Exists(path) ? PathKind.Folder : PathKind.Missing);
+        return Task.Run(() => File.Exists(path) ? PathKind.File : Directory.Exists(path) ? PathKind.Folder : PathKind.Missing, cancellationToken);
+    }
+
+    // Opening is one call to the system and cannot be cut short: abandoned meanwhile, its handle is let go.
+    private async Task<DocumentViewModel> AddHexAsync(string fullPath, CancellationToken cancellationToken)
+    {
+        HexDocument hex = await Task.Run(() => HexDocument.Open(fullPath), cancellationToken);
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            hex.Dispose();
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        return AddHex(fullPath, hex);
     }
 
     // Checked again after the open, which ran away from the UI thread: the same file opened twice meanwhile must still

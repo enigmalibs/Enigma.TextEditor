@@ -224,7 +224,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-EC35 | [Low] Failed moves leave stray files     | DONE      | docs/plan/CODE-REVIEW-EC35.md |
 | CODE-REVIEW-E4CA | [Low] Invalid paths escape the handlers  | DONE      | docs/plan/CODE-REVIEW-E4CA.md |
 | CODE-REVIEW-8F24 | [Low] Autosave can forget a newer save   | DONE      | docs/plan/CODE-REVIEW-8F24.md |
-| CODE-REVIEW-125D | [Low] Desktop file I/O not cancellable   | TODO      | docs/plan/CODE-REVIEW-125D.md |
+| CODE-REVIEW-125D | [Low] Desktop file I/O not cancellable   | DONE      | docs/plan/CODE-REVIEW-125D.md |
 | CODE-REVIEW-D575 | [Low] Instance server runs outside host  | TODO      | docs/plan/CODE-REVIEW-D575.md |
 | CODE-REVIEW-E5AF | [Low] Manual backing field in first run  | TODO      | docs/plan/CODE-REVIEW-E5AF.md |
 | CODE-REVIEW-1350 | [Low] IsOwner takes the session lock     | TODO      | docs/plan/CODE-REVIEW-1350.md |

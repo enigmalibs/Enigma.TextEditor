@@ -1,6 +1,6 @@
 # CODE-REVIEW-125D — [Low] Desktop file I/O not cancellable
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-125d-document-cancellation`
 **Run:** feature/2026-12-31-packages-review-release

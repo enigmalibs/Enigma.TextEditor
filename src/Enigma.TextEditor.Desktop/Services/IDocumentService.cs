@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Sessions;
@@ -9,9 +10,17 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// Opens files into buffers and saves buffers into files, telling the user when either fails.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Every failure is reported here — a dialog and a log entry — and comes back as a plain answer
 /// (<see langword="null"/>, <see langword="false"/>), so no caller has to know which exceptions file
 /// I/O can throw.
+/// </para>
+/// <para>
+/// A read can be abandoned: the members that read a file take a token, and an abandoned one throws
+/// <see cref="System.OperationCanceledException"/>, reports nothing and leaves the open buffers as they were. The saves
+/// take none, on purpose — cut short, one would leave the user unsure of what is on the disk — and neither do the
+/// services that show a dialog, throughout this project: a dialog is closed by its buttons.
+/// </para>
 /// </remarks>
 public interface IDocumentService
 {
@@ -24,24 +33,27 @@ public interface IDocumentService
     /// own answer to the binary-file question. Without it, a file that looks binary or is too large to
     /// edit asks how to open it.
     /// </param>
+    /// <param name="cancellationToken">Abandons the read.</param>
     /// <returns>
     /// The buffer — a text buffer, or the hex view of the file when the user chose it — or
     /// <see langword="null"/> when nothing was opened.
     /// </returns>
-    Task<DocumentViewModel?> OpenAsync(string filePath, bool forceText = false);
+    Task<DocumentViewModel?> OpenAsync(string filePath, bool forceText = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Opens a file in the read-only hex viewer, or finds the hex buffer it is already open in.
     /// </summary>
     /// <param name="filePath">The file.</param>
+    /// <param name="cancellationToken">Abandons the open.</param>
     /// <returns>The buffer, or <see langword="null"/> when the file could not be opened.</returns>
-    Task<DocumentViewModel?> OpenHexAsync(string filePath);
+    Task<DocumentViewModel?> OpenHexAsync(string filePath, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Brings a buffer of a saved session back, or finds the one it is already open in — without a question or a
     /// dialog: a failure is logged and comes back as <see langword="null"/>, for the restore to name.
     /// </summary>
     /// <param name="saved">The buffer as the session stored it.</param>
+    /// <param name="cancellationToken">Abandons the read.</param>
     /// <returns>The buffer, or <see langword="null"/> when its file is gone or cannot be read.</returns>
     /// <remarks>
     /// A buffer whose unsaved text the session kept comes back with that text and format, marked unsaved, without
@@ -49,7 +61,7 @@ public interface IDocumentService
     /// the session names, with the indentation and the chosen language the buffer had; a hex view opens its file
     /// again; an untitled buffer comes back empty, under its name.
     /// </remarks>
-    Task<DocumentViewModel?> RestoreAsync(SessionDocument saved);
+    Task<DocumentViewModel?> RestoreAsync(SessionDocument saved, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Creates an empty, untitled buffer in the default format.
@@ -96,17 +108,19 @@ public interface IDocumentService
     /// </summary>
     /// <param name="document">The buffer; it must have a file.</param>
     /// <param name="encoding">The encoding to read it in.</param>
+    /// <param name="cancellationToken">Abandons the read.</param>
     /// <returns>Whether the text was replaced.</returns>
     /// <remarks>
     /// A buffer that changed while its file was being read is left as it is, and the user told so.
     /// </remarks>
-    Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding);
+    Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Finds out what is at a path — a file, a folder, or nothing — away from the UI thread: a slow or disconnected
     /// network path must not stop the window while it is asked.
     /// </summary>
     /// <param name="path">The path.</param>
+    /// <param name="cancellationToken">Abandons the look.</param>
     /// <returns>What is there.</returns>
-    Task<PathKind> ProbeAsync(string path);
+    Task<PathKind> ProbeAsync(string path, CancellationToken cancellationToken = default);
 }
