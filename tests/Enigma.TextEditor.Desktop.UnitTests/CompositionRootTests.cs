@@ -215,6 +215,26 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     }
 
     [Fact]
+    public void TheHostsEnd_DisposesTheExplorerAndTheSettingsWriter()
+    {
+        using TempFolder folder = new();
+
+        fixture.RunAsync(async () =>
+        {
+            IHost host = BuildHost(folder);
+            FileExplorerViewModel explorer = host.Services.GetRequiredService<FileExplorerViewModel>();
+            ISettingsWriter settings = host.Services.GetRequiredService<ISettingsWriter>();
+            folder.Write("a.txt", "x");
+
+            host.Dispose();
+            await explorer.OpenFolderAsync(folder.Root);
+
+            Assert.Empty(explorer.Roots);
+            await Assert.ThrowsAsync<ObjectDisposedException>(settings.SaveAsync);
+        });
+    }
+
+    [Fact]
     public void WithoutAFirstRunState_TheContainerSaysItIsNotAFirstRun()
     {
         using TempFolder folder = new();

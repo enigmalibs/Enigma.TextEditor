@@ -1,6 +1,6 @@
 # CODE-REVIEW-5B83 — [Low] Undisposed semaphore and token
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-5b83-dispose-singletons`
 **Run:** feature/2026-12-31-packages-review-release
