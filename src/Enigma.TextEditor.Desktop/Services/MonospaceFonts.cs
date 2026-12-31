@@ -22,7 +22,7 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// </para>
 /// <para>
 /// Measuring needs a font manager, so nothing here runs before there is an Avalonia platform to ask;
-/// callers build their list on first use rather than in a constructor.
+/// callers build their list on first use rather than in a constructor. Any thread can measure.
 /// </para>
 /// </remarks>
 public static class MonospaceFonts

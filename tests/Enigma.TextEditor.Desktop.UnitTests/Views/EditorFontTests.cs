@@ -122,16 +122,49 @@ public sealed class EditorFontTests(HeadlessAvaloniaFixture fixture)
 
     [Fact]
     public void TheFontList_StartsWithDefault_ListsMonospaceFacesOnly_AndKeepsASavedOneTheMachineLacks()
-        => fixture.Run(() =>
+        => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new(settings => settings.EditorFontFamily = MissingFamily);
+            PreferencesViewModel page = harness.PreferencesPage;
 
-            IReadOnlyList<string> fonts = harness.PreferencesPage.Fonts;
+            // At once, without measuring anything: the two that need no measuring.
+            Assert.Equal([PreferencesViewModel.DefaultFontLabel, MissingFamily], page.Fonts);
+
+            await UiWait.UntilAsync(() => page.Fonts.Count > 2, "the installed faces were listed");
+            IReadOnlyList<string> fonts = page.Fonts;
 
             Assert.Equal(PreferencesViewModel.DefaultFontLabel, fonts[0]);
             Assert.Equal(MissingFamily, fonts[^1]);
             Assert.Equal(fonts.Count, fonts.Distinct().Count());
             Assert.All(fonts.Skip(1).SkipLast(1), name => Assert.True(MonospaceFonts.IsMonospace(new FontFamily(name)), $"{name} is not monospace."));
+        });
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(MissingFamily)]
+    public void TheDropdown_KeepsItsSelection_WhenTheInstalledFacesArrive(string saved)
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new(settings => settings.EditorFontFamily = saved);
+            SettingsPageView view = new() { DataContext = harness.PreferencesPage };
+            Window window = new() { Content = view };
+            window.Show();
+            ComboBox dropdown = view.FindControl<ComboBox>("FontChoice")!;
+            string selected = harness.PreferencesPage.EditorFont;
+            Assert.Equal(selected, dropdown.SelectedItem);
+            Assert.InRange(dropdown.ItemCount, 1, 2);
+
+            await UiWait.UntilAsync(() => dropdown.ItemCount > 2, "the installed faces were listed");
+            await UiWait.SettleAsync();
+
+            Assert.Equal(selected, dropdown.SelectedItem);
+            Assert.Equal(saved, harness.Settings.Value.EditorFontFamily);
+
+            // And a face that has just arrived can be chosen.
+            dropdown.SelectedIndex = 1;
+            await UiWait.UntilAsync(() => harness.Settings.Value.EditorFontFamily.Length > 0 && harness.Settings.Value.EditorFontFamily != saved, "the choice was applied");
+            Assert.Equal(harness.PreferencesPage.Fonts[1], harness.Settings.Value.EditorFontFamily);
+            window.Close();
         });
 
     [Fact]

@@ -1,6 +1,6 @@
 # CODE-REVIEW-0F05 — [Low] Heavy work on UI thread at start
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-0f05-lazy-startup-work`
 **Run:** feature/2026-12-31-packages-review-release
