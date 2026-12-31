@@ -305,7 +305,20 @@ public sealed class DocumentService : IDocumentService
 
         try
         {
+            ITextSourceVersion before = document.Document.Version;
             DocumentContent content = await DocumentFile.ReadAsync(path, encoding);
+
+            // The caller asked about unsaved changes before the read, and a slow disk leaves time to type: what came
+            // after that question was never asked about, and would be replaced along with the undo history.
+            if (before.CompareAge(document.Document.Version) != 0)
+            {
+                await _messages.ShowErrorAsync(
+                    "This file was not reopened",
+                    $"The text of {Path.GetFileName(path)} changed while the file was being read. It was left as it is; reopen the file again to replace it.");
+
+                return false;
+            }
+
             document.ApplyReload(content);
 
             return true;

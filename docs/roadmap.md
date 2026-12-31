@@ -216,7 +216,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-D2D1 | [Medium] Timed-out pattern stays drawn   | DONE      | docs/plan/CODE-REVIEW-D2D1.md |
 | CODE-REVIEW-4791 | [Medium] Long file names cannot be saved | DONE      | docs/plan/CODE-REVIEW-4791.md |
 | CODE-REVIEW-367B | [Medium] Tab scroll position is lost     | DONE      | docs/plan/CODE-REVIEW-367B.md |
-| CODE-REVIEW-88AA | [Medium] Reopen with encoding drops text | TODO      | docs/plan/CODE-REVIEW-88AA.md |
+| CODE-REVIEW-88AA | [Medium] Reopen with encoding drops text | DONE      | docs/plan/CODE-REVIEW-88AA.md |
 | CODE-REVIEW-575D | [Medium] Terminate signal is ignored     | TODO      | docs/plan/CODE-REVIEW-575D.md |
 | CODE-REVIEW-8601 | [Low] Static file I/O not documented     | TODO      | docs/plan/CODE-REVIEW-8601.md |
 | CODE-REVIEW-5594 | [Low] Raw exception messages shown       | TODO      | docs/plan/CODE-REVIEW-5594.md |

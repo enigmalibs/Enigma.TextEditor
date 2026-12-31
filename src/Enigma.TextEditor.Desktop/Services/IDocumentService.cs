@@ -92,7 +92,10 @@ public interface IDocumentService
     /// </summary>
     /// <param name="document">The buffer; it must have a file.</param>
     /// <param name="encoding">The encoding to read it in.</param>
-    /// <returns>Whether the file was read.</returns>
+    /// <returns>Whether the text was replaced.</returns>
+    /// <remarks>
+    /// A buffer that changed while its file was being read is left as it is, and the user told so.
+    /// </remarks>
     Task<bool> ReopenWithEncodingAsync(DocumentViewModel document, TextEncoding encoding);
 
     /// <summary>

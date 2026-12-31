@@ -148,6 +148,31 @@ public sealed class DocumentServiceTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void TextTypedWhileTheFileIsReadAgain_IsKept_AndTheUserTold()
+        => fixture.RunAsync(async () =>
+        {
+            // Long enough for the read to still be under way when the call comes back.
+            using EditorHarness harness = new();
+            string path = harness.Folder.Write("a.txt", new string('x', 8_000_000));
+            DocumentViewModel document = (await harness.Documents.OpenAsync(path))!;
+
+            Task<bool> reopening = harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252);
+            Assert.False(reopening.IsCompleted);
+            document.Document.Insert(0, "typed ");
+
+            Assert.False(await reopening);
+            Assert.Equal("typed xxx", document.Document.GetText(0, 9));
+            Assert.True(document.Document.UndoStack.CanUndo);
+            Assert.True(document.IsDirty);
+            Assert.Equal("This file was not reopened", Assert.Single(harness.Messages.Errors).Title);
+
+            // Once more, with nothing typed.
+            Assert.True(await harness.Documents.ReopenWithEncodingAsync(document, TextEncodings.Windows1252));
+            Assert.Equal("xxx", document.Document.GetText(0, 3));
+            Assert.False(document.IsDirty);
+        });
+
+    [Fact]
     public void Saving_WritesTheTextInTheFilesOwnFormat()
         => fixture.RunAsync(async () =>
         {

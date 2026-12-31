@@ -1,6 +1,6 @@
 # CODE-REVIEW-88AA — [Medium] Reopen with encoding drops text
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-88aa-reopen-drops-text`
 **Run:** feature/2026-12-31-packages-review-release
