@@ -1,6 +1,6 @@
 # CODE-REVIEW-E1AE — [Low] Stray doc comment in HexRowBlock
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-e1ae-stray-doc-comment`
 **Run:** feature/2026-12-31-packages-review-release

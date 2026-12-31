@@ -136,7 +136,6 @@ public sealed class HexRowBlock : TextBlock
         }
     }
 
-    /// <inheritdoc />
     /// <summary>
     /// Finds the byte at a distance from the row's left edge.
     /// </summary>

@@ -228,7 +228,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-D575 | [Low] Instance server runs outside host  | DONE      | docs/plan/CODE-REVIEW-D575.md |
 | CODE-REVIEW-E5AF | [Low] Manual backing field in first run  | DONE      | docs/plan/CODE-REVIEW-E5AF.md |
 | CODE-REVIEW-1350 | [Low] IsOwner takes the session lock     | DONE      | docs/plan/CODE-REVIEW-1350.md |
-| CODE-REVIEW-E1AE | [Low] Stray doc comment in HexRowBlock   | TODO      | docs/plan/CODE-REVIEW-E1AE.md |
+| CODE-REVIEW-E1AE | [Low] Stray doc comment in HexRowBlock   | DONE      | docs/plan/CODE-REVIEW-E1AE.md |
 | CODE-REVIEW-0F05 | [Low] Heavy work on UI thread at start   | TODO      | docs/plan/CODE-REVIEW-0F05.md |
 | CODE-REVIEW-4CAA | [Low] N% overflows on large counts       | TODO      | docs/plan/CODE-REVIEW-4CAA.md |
 | CODE-REVIEW-304B | [Low] Size in too-large message is off   | TODO      | docs/plan/CODE-REVIEW-304B.md |
