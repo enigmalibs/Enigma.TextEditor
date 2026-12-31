@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Threading;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Layout;
@@ -31,6 +32,7 @@ public sealed class SessionStartupTests(HeadlessAvaloniaFixture fixture)
             await before.Workspace.OpenAsync(before.Folder.Write("c.txt", "c"));
             string d = before.Folder.Write("d.txt", "d");
 
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(before.Window.SaveSession());
 
             // The process ends, and its lock with it.
@@ -74,6 +76,7 @@ public sealed class SessionStartupTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness first = new();
             await first.Workspace.OpenAsync(first.Folder.Write("a.txt", "a"));
+            await first.Window.StartAsync(new StartupFiles([], []));
             Assert.True(first.Window.SaveSession());
             string kept = File.ReadAllText(first.Folder.PathOf(AppPaths.SessionFileName));
 
@@ -88,6 +91,75 @@ public sealed class SessionStartupTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void AWindowClosedWhileTheSessionComesBack_LeavesItWhole()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness before = new();
+            await before.Window.StartAsync(new StartupFiles([], []));
+            before.Workspace.NewDocument().Document.Document.Text = "draft";
+            Assert.True(before.Window.KeepSessionOnClose());
+            before.Session.Dispose();
+
+            using EditorHarness closing = new(sessionFolder: before.Folder.Root);
+            Assert.False(closing.Window.KeepSessionOnClose());
+            Task starting = closing.Window.StartAsync(new StartupFiles([], []));
+            Assert.False(starting.IsCompleted);
+            Assert.False(closing.Window.KeepSessionOnClose());
+            Assert.False(closing.Window.SaveSession());
+            await starting;
+
+            // From here on it is this window's to keep.
+            Assert.Contains(closing.Registry.Documents, document => document.Document.Text == "draft");
+            Assert.True(closing.Window.KeepSessionOnClose());
+        });
+
+    [Fact]
+    public void AFileOpenedBeforeTheSessionIsBack_Stays_AndTheSessionIsLeftForTheNextStart()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness before = new();
+            await before.Window.StartAsync(new StartupFiles([], []));
+            before.Workspace.NewDocument().Document.Document.Text = "draft";
+            Assert.True(before.Window.KeepSessionOnClose());
+            before.Session.Dispose();
+
+            using EditorHarness faster = new(sessionFolder: before.Folder.Root);
+            await faster.Workspace.OpenAsync(faster.Folder.Write("c.txt", "c"));
+            await faster.Window.StartAsync(new StartupFiles([], []));
+
+            Assert.Equal("c.txt", Assert.Single(faster.Workspace.ActivePane.Tabs).Document.Title);
+            Assert.Contains("not restored", faster.StatusLine.Current, StringComparison.Ordinal);
+            Assert.False(faster.Autosave.IsRunning);
+            Assert.False(faster.Window.KeepSessionOnClose());
+            faster.Session.Dispose();
+
+            using EditorHarness after = new(sessionFolder: before.Folder.Root);
+            await after.Window.StartAsync(new StartupFiles([], []));
+            Assert.Contains(after.Registry.Documents, document => document.Document.Text == "draft");
+        });
+
+    [Fact]
+    public void AStartThatFailed_LeavesTheSessionWhole_WhenTheWindowCloses()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness before = new();
+            await before.Window.StartAsync(new StartupFiles([], []));
+            before.Workspace.NewDocument().Document.Document.Text = "draft";
+            Assert.True(before.Window.KeepSessionOnClose());
+            before.Session.Dispose();
+            string kept = File.ReadAllText(before.Folder.PathOf(AppPaths.SessionFileName));
+
+            // Thrown as the panes come back: it stands for anything a start may stumble on half way.
+            using EditorHarness failing = new(sessionFolder: before.Folder.Root);
+            failing.Workspace.LayoutChanged += (_, _) => throw new InvalidOperationException("The start failed.");
+            await Assert.ThrowsAsync<InvalidOperationException>(() => failing.Window.StartAsync(new StartupFiles([], [])));
+
+            Assert.False(failing.Window.KeepSessionOnClose());
+            Assert.False(failing.Window.SaveSession());
+            Assert.Equal(kept, File.ReadAllText(before.Folder.PathOf(AppPaths.SessionFileName)));
+        });
+
+    [Fact]
     public void ClosingTheWindowWithEverythingSaved_KeepsTheTabsForTheNextStart()
         => fixture.RunAsync(async () =>
         {
@@ -95,6 +167,7 @@ public sealed class SessionStartupTests(HeadlessAvaloniaFixture fixture)
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a"));
             await harness.Workspace.OpenAsync(harness.Folder.Write("b.txt", "b"));
             MainWindow window = new() { DataContext = harness.Window };
+            await harness.Window.StartAsync(new StartupFiles([], []));
             window.Show();
 
             window.Close();

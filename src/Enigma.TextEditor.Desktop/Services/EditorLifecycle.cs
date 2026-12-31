@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Enigma.TextEditor.Core;
 using Enigma.TextEditor.Core.Documents;
@@ -24,6 +26,9 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// </remarks>
 public sealed class EditorLifecycle
 {
+    private const string LeftBehind =
+        "The previous session was not restored, because a file was opened first. It comes back at the next start; this one is not kept.";
+
     private readonly WorkspaceViewModel _workspace;
     private readonly WorkspaceSession _workspaceSession;
     private readonly FileExplorerViewModel _explorer;
@@ -33,6 +38,11 @@ public sealed class EditorLifecycle
     private readonly SessionAutosave _autosave;
     private readonly DiskChangeWatcher _diskChanges;
     private readonly IAppShutdown _shutdown;
+
+    private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    // Whether the window shows all of the session it started from: until then the one on the disk is the whole one.
+    private bool _isRestored;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EditorLifecycle"/> class.
@@ -75,6 +85,12 @@ public sealed class EditorLifecycle
     public bool IsStarting { get; private set; }
 
     /// <summary>
+    /// Gets a task that completes once <see cref="StartAsync"/> has run, whether it went through or failed. What did not
+    /// come from the user — files another launch hands over — waits for it: a session only comes back into an empty window.
+    /// </summary>
+    public Task Started => _started.Task;
+
+    /// <summary>
     /// Runs what needs the window on screen: the welcome dialog of a first start, then the session the editor last
     /// closed with, then the files named on the command line, then the session's explorer — and from then on follows the
     /// open files on the disk, and keeps the session every few seconds.
@@ -85,8 +101,9 @@ public sealed class EditorLifecycle
     /// In that order: the window has one dialog host, so a file that fails to open must not ask its question while the
     /// welcome dialog is up — and the files then open with the editor set up as chosen. The session comes back first,
     /// so the files named now open beside it, in the pane that had the keyboard. The explorer comes last: listing a
-    /// large folder must not keep the documents waiting. The session is kept only once all that went through: its first
-    /// write replaces the session it was restored from, which a start that failed half way must leave as it was.
+    /// large folder must not keep the documents waiting. The session is kept only once all that went through, by the
+    /// clock and by a close alike: its first write replaces the session it was restored from, which a start that failed
+    /// half way, or a window closed before the end of it, must leave as it was.
     /// </remarks>
     public async Task StartAsync(StartupFiles startup)
     {
@@ -103,10 +120,14 @@ public sealed class EditorLifecycle
 
             // Read and checked away from the UI thread: it can hold many unsaved texts, and the window is on screen.
             SessionState? session = await Task.Run(_session.Load);
+            bool isLeftBehind = false;
 
             if (session is not null)
             {
-                await _workspaceSession.RestoreAsync(_workspace, session);
+                IReadOnlyList<string>? skipped = await _workspaceSession.RestoreAsync(_workspace, session);
+
+                // The user was faster and what they opened stays, but the texts only the disk has are not given up for it.
+                isLeftBehind = (skipped is null) && session.Documents.Any(document => document.UnsavedText is not null);
             }
 
             await _workspace.OpenStartupFilesAsync(startup);
@@ -116,20 +137,26 @@ public sealed class EditorLifecycle
                 await _explorer.RestoreAsync(session.ExplorerFolder, session.ExplorerVisible);
             }
 
+            _isRestored = !isLeftBehind;
+
             // Last, so that nothing the start itself had to say replaces it: this one is about text that is not on screen.
-            if (_session.LoadProblem is { } problem)
+            if ((isLeftBehind ? LeftBehind : _session.LoadProblem) is { } problem)
             {
                 _workspace.ShowStatus(problem);
             }
 
             _diskChanges.Start();
 
-            // What a close would keep, so that a crash brings back what closing would have.
-            _autosave.Start(() => Capture(keepUnsaved: !_shutdown.DiscardChangesOnExit));
+            if (_isRestored)
+            {
+                // What a close would keep, so that a crash brings back what closing would have.
+                _autosave.Start(() => Capture(keepUnsaved: !_shutdown.DiscardChangesOnExit));
+            }
         }
         finally
         {
             IsStarting = false;
+            _started.TrySetResult();
         }
     }
 
@@ -146,20 +173,20 @@ public sealed class EditorLifecycle
     /// explorer — so that closing need not ask about any of them.
     /// </summary>
     /// <returns>
-    /// Whether the session was kept. Not when this instance does not own the session, or the write failed: the unsaved
-    /// changes are then asked about, as before there was a session.
+    /// Whether the session was kept. Not when this instance does not own the session, when the write failed, or while the
+    /// last session is still being brought back: the unsaved changes are then asked about, as before there was a session.
     /// </returns>
     /// <remarks>
     /// After <c>:qa!</c> the changes are not kept — the user said to throw them away — but the tabs and splits are.
     /// </remarks>
-    public bool KeepSessionOnClose() => _autosave.SaveNow(Capture(keepUnsaved: !_shutdown.DiscardChangesOnExit));
+    public bool KeepSessionOnClose() => _isRestored && _autosave.SaveNow(Capture(keepUnsaved: !_shutdown.DiscardChangesOnExit));
 
     /// <summary>
     /// Keeps the splits, the tabs and the explorer for the next start, without unsaved changes — after every one has
     /// been asked about and saved or thrown away.
     /// </summary>
-    /// <returns>Whether it was kept; not when this instance does not own the session, or the write failed.</returns>
-    public bool SaveSession() => _autosave.SaveNow(Capture(keepUnsaved: false));
+    /// <returns>Whether it was kept; not when <see cref="KeepSessionOnClose"/> would not have kept it either.</returns>
+    public bool SaveSession() => _isRestored && _autosave.SaveNow(Capture(keepUnsaved: false));
 
     // The editor area's session and texts, with the explorer's folder.
     private SessionCapture Capture(bool keepUnsaved)

@@ -208,7 +208,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-D6A2     | Update the other NuGet packages          | DONE      | docs/plan/FEATURE-D6A2.md     |
 | CODE-REVIEW-08A9 | [Critical] Unread session overwritten    | DONE      | docs/plan/CODE-REVIEW-08A9.md |
 | CODE-REVIEW-2C4E | [High] Default font not monospace        | DONE      | docs/plan/CODE-REVIEW-2C4E.md |
-| CODE-REVIEW-D991 | [High] Close during start loses session  | TODO      | docs/plan/CODE-REVIEW-D991.md |
+| CODE-REVIEW-D991 | [High] Close during start loses session  | DONE      | docs/plan/CODE-REVIEW-D991.md |
 | CODE-REVIEW-B828 | [High] :w {file} overwrites unasked      | TODO      | docs/plan/CODE-REVIEW-B828.md |
 | CODE-REVIEW-35DA | [High] Vim commands split emoji          | TODO      | docs/plan/CODE-REVIEW-35DA.md |
 | CODE-REVIEW-65AC | [High] Restored text overwrites a file   | TODO      | docs/plan/CODE-REVIEW-65AC.md |

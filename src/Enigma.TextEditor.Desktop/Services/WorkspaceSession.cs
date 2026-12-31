@@ -132,7 +132,10 @@ public sealed class WorkspaceSession
     /// </summary>
     /// <param name="workspace">The editor area.</param>
     /// <param name="state">The session, as <see cref="SessionFile.Read(string)"/> checked it.</param>
-    /// <returns>The names of the buffers that could not be brought back; none when every one was.</returns>
+    /// <returns>
+    /// The names of the buffers that could not be brought back, none when every one was; or <see langword="null"/> when
+    /// the editor area had a tab, and nothing was brought back at all.
+    /// </returns>
     /// <remarks>
     /// <para>
     /// Only onto an editor area with no tab, which is what a start has: a session replaces the panes, and must not
@@ -143,14 +146,14 @@ public sealed class WorkspaceSession
     /// a start is not the moment for a stack of dialogs. A pane left with no tab closes, unless it is the last.
     /// </para>
     /// </remarks>
-    public async Task<IReadOnlyList<string>> RestoreAsync(WorkspaceViewModel workspace, SessionState state)
+    public async Task<IReadOnlyList<string>?> RestoreAsync(WorkspaceViewModel workspace, SessionState state)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(state);
 
         if (workspace.HasTabs)
         {
-            return [];
+            return null;
         }
 
         // Only the buffers a tab shows, each once, read before anything on screen changes.
@@ -181,7 +184,7 @@ public sealed class WorkspaceSession
                 }
             }
 
-            return [];
+            return null;
         }
 
         workspace.ReplacePanes(state.Layout, [.. state.Panes.Select(saved => Restore(saved, documents))], new PaneId(state.ActivePane));

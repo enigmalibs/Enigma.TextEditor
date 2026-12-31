@@ -20,10 +20,33 @@ namespace Enigma.TextEditor.Desktop.UnitTests.ViewModels;
 public sealed class ForwardedFilesTests(HeadlessAvaloniaFixture fixture)
 {
     [Fact]
+    public void FilesHandedOverWhileTheSessionComesBack_JoinIt()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness before = new();
+            await before.Window.StartAsync(new StartupFiles([], []));
+            before.Workspace.NewDocument().Document.Document.Text = "draft";
+            Assert.True(before.Window.KeepSessionOnClose());
+            before.Session.Dispose();
+
+            using EditorHarness harness = new(sessionFolder: before.Folder.Root);
+            harness.Folder.Write("c.txt", "c");
+            Task opening = harness.Window.OpenForwardedAsync(Read(harness, "c.txt"));
+            Task starting = harness.Window.StartAsync(new StartupFiles([], []));
+            Assert.False(opening.IsCompleted);
+            await starting;
+            await opening;
+
+            Assert.Contains(harness.Registry.Documents, document => document.Document.Text == "draft");
+            Assert.Equal("c.txt", harness.Workspace.ActiveDocument?.Title);
+        });
+
+    [Fact]
     public void HandedOverFiles_OpenInTheActivePane_OnTheFilesPage()
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
+            await harness.Window.StartAsync(new StartupFiles([], []));
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a"));
             harness.Workspace.Split(SplitAxis.Columns, newDocument: false);
             await harness.Workspace.OpenAsync(harness.Folder.Write("b.txt", "b"));
@@ -43,6 +66,7 @@ public sealed class ForwardedFilesTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
+            await harness.Window.StartAsync(new StartupFiles([], []));
             await harness.Workspace.OpenStartupFilesAsync(new StartupFiles([], []));
             EditorPaneViewModel pane = harness.Workspace.ActivePane;
             Assert.True(Assert.Single(pane.Tabs).Document.IsUntitled);
@@ -60,6 +84,7 @@ public sealed class ForwardedFilesTests(HeadlessAvaloniaFixture fixture)
             EditorTabViewModel untitled = harness.Workspace.NewDocument();
             untitled.Document.Document.Insert(0, "draft");
 
+            await harness.Window.StartAsync(new StartupFiles([], []));
             await harness.Window.OpenForwardedAsync(Read(harness, "c.txt"));
 
             Assert.Equal([untitled.Document.Title, "c.txt"], harness.Workspace.ActivePane.Tabs.Select(tab => tab.Document.Title));
@@ -70,6 +95,7 @@ public sealed class ForwardedFilesTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
+            await harness.Window.StartAsync(new StartupFiles([], []));
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a"));
             Directory.CreateDirectory(harness.Folder.PathOf("folder"));
             string missing = harness.Folder.PathOf("new.txt");

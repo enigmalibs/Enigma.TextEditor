@@ -73,6 +73,7 @@ public sealed class CrashRecoveryTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness before = new();
             await before.Workspace.OpenAsync(before.Folder.Write("a.txt", "a"));
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(before.Window.SaveSession());
             before.Session.Dispose();
             string kept = File.ReadAllText(before.Folder.PathOf(AppPaths.SessionFileName));

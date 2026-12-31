@@ -36,6 +36,7 @@ public sealed class HotExitTests(HeadlessAvaloniaFixture fixture)
             file.Indentation = Indentation.Tabs(4);
             before.Workspace.NewDocument().Document.Document.Text = "draft";
 
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(CloseWindow(before));
             Assert.Empty(before.Unsaved.AskedAbout);
             Assert.Equal("one\ntwo\n", File.ReadAllText(a));
@@ -70,6 +71,7 @@ public sealed class HotExitTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness before = new();
             string a = before.Folder.Write("a.txt", "a");
             (await before.Workspace.OpenAsync(a))!.Document.Document.Insert(1, "b");
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(CloseWindow(before));
             File.Delete(a);
 
@@ -91,6 +93,7 @@ public sealed class HotExitTests(HeadlessAvaloniaFixture fixture)
             before.Workspace.NewDocument().Document.Document.Text = "draft";
             await before.Workspace.ExecuteExAsync(before.Workspace.ActivePane, new VimExRequest(VimExCommand.QuitAllDiscard, null));
 
+            await before.Window.StartAsync(new StartupFiles([], []));
             Assert.True(CloseWindow(before));
             Assert.Empty(before.Unsaved.AskedAbout);
 
@@ -110,6 +113,7 @@ public sealed class HotExitTests(HeadlessAvaloniaFixture fixture)
             // A folder where the file should be: the session can be neither written nor moved over it.
             Directory.CreateDirectory(harness.Folder.PathOf(AppPaths.SessionFileName));
             (await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "a")))!.Document.Document.Insert(0, "1");
+            await harness.Window.StartAsync(new StartupFiles([], []));
             MainWindow window = Show(harness);
             bool closed = false;
             window.Closed += (_, _) => closed = true;

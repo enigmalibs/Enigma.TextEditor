@@ -1,6 +1,6 @@
 # CODE-REVIEW-D991 — [High] Close during start loses session
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-d991-close-during-start`
 **Run:** feature/2026-12-31-packages-review-release
