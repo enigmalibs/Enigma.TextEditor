@@ -1,6 +1,6 @@
 # FEATURE-D6A2 — Update the other NuGet packages
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Branch:** `feature/feature-d6a2-other-packages`
 **Run:** feature/2026-12-31-packages-review-release

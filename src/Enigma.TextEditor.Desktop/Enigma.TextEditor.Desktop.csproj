@@ -20,7 +20,7 @@
        come from Directory.Build.props. No Version attribute on a PackageReference either — versions
        live in Directory.Packages.props (CPM). The <Version> property above is the product version. -->
   <ItemGroup>
-    <!-- Version-coupled Avalonia set (12.1.4): bump them together, never one alone. -->
+    <!-- Version-coupled Avalonia set (12.2.2): bump them together, never one alone. -->
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Themes.Fluent" />
