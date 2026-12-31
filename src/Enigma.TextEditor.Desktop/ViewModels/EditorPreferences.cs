@@ -3,6 +3,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.Configuration;
 using Enigma.TextEditor.Core.Settings;
+using Enigma.TextEditor.Desktop.Services;
 
 namespace Enigma.TextEditor.Desktop.ViewModels;
 
@@ -14,16 +15,6 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 /// </remarks>
 public sealed class EditorPreferences : ObservableObject
 {
-    /// <summary>
-    /// The built-in monospace stack: the first of these the machine has, on any of the three platforms.
-    /// </summary>
-    public const string MonospaceStack = "Cascadia Mono, Consolas, JetBrains Mono, DejaVu Sans Mono, Menlo, Courier New, monospace";
-
-    /// <summary>
-    /// The editor's font when no family is chosen.
-    /// </summary>
-    public static readonly FontFamily MonospaceFamily = new(MonospaceStack);
-
     /// <summary>
     /// Initializes a new instance of the <see cref="EditorPreferences"/> class from the settings.
     /// </summary>
@@ -68,11 +59,11 @@ public sealed class EditorPreferences : ObservableObject
     /// <summary>
     /// The font for a chosen family.
     /// </summary>
-    /// <param name="family">The family's name, or an empty one for the built-in stack.</param>
+    /// <param name="family">The family's name, or an empty one for the built-in family.</param>
     /// <returns>
-    /// The family, with the built-in stack behind it: a name the machine does not have falls back to a
+    /// The family, with the built-in one behind it: a name the machine does not have falls back to a
     /// monospace face rather than to the interface's own.
     /// </returns>
     public static FontFamily FamilyFor(string? family)
-        => string.IsNullOrWhiteSpace(family) ? MonospaceFamily : new FontFamily($"{family.Trim()}, {MonospaceStack}");
+        => string.IsNullOrWhiteSpace(family) ? MonospaceFonts.BuiltIn : MonospaceFonts.WithFallback(family);
 }

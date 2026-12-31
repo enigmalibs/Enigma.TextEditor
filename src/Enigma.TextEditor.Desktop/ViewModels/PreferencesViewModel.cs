@@ -30,7 +30,7 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 public sealed class PreferencesViewModel : ObservableObject
 {
     /// <summary>
-    /// What the font list calls "no choice": the built-in monospace stack.
+    /// What the font list calls "no choice": the built-in monospace family.
     /// </summary>
     public const string DefaultFontLabel = "Default";
 

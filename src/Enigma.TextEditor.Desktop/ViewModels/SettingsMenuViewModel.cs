@@ -323,7 +323,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
     /// <summary>
     /// Sets the family the editors' text is drawn in and writes it.
     /// </summary>
-    /// <param name="family">The family's name, or an empty one for the built-in monospace stack.</param>
+    /// <param name="family">The family's name, or an empty one for the built-in monospace family.</param>
     /// <returns>A task that completes once the settings are written.</returns>
     public async Task SetFontFamilyAsync(string family)
     {

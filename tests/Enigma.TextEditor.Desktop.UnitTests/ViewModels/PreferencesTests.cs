@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Settings;
+using Enigma.TextEditor.Desktop.Services;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Xunit;
@@ -28,6 +29,7 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             FakeSettingsWriter writer = new();
             SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences);
             PreferencesViewModel page = new(harness.Settings, menu);
+            string font = MonospaceFonts.InstalledNames()[^1];
 
             page.Theme = AppTheme.Dark;
             page.ShowMinimap = false;
@@ -37,7 +39,7 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             page.IndentWithTabs = true;
             page.IndentSize = 3;
             page.DefaultLineEnding = LineEndingStyle.CrLf;
-            page.EditorFont = "Some Mono";
+            page.EditorFont = font;
             page.EditorFontSize = 20;
 
             Assert.Equal(10, writer.Saves);
@@ -47,10 +49,10 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             Assert.False(harness.Vim.IsEnabled);
             Assert.Equal(7, harness.Preferences.PaneResizeStep);
             Assert.Equal(20, harness.Preferences.FontSize);
-            Assert.Equal("Some Mono", harness.Preferences.FontFamily.FamilyNames.PrimaryFamilyName);
+            Assert.Equal(font, harness.Preferences.FontFamily.FamilyNames.PrimaryFamilyName);
 
             AppSettings settings = harness.Settings.Value;
-            Assert.Equal("Some Mono", settings.EditorFontFamily);
+            Assert.Equal(font, settings.EditorFontFamily);
             Assert.True(settings.IndentWithTabs);
             Assert.Equal(3, settings.IndentSize);
             Assert.Equal(LineEndingStyle.CrLf, settings.DefaultLineEnding);
@@ -198,7 +200,7 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             Assert.True(harness.Preferences.ShowMinimap);
             Assert.Equal(AppSettings.DefaultPaneResizeStep, harness.Preferences.PaneResizeStep);
             Assert.Equal(AppSettings.DefaultFontSize, harness.Preferences.FontSize);
-            Assert.Same(EditorPreferences.MonospaceFamily, harness.Preferences.FontFamily);
+            Assert.Same(MonospaceFonts.BuiltIn, harness.Preferences.FontFamily);
             Assert.True(harness.SettingsMenu.ThemeChoices.Choice("System").IsCurrent);
             Assert.True(harness.SettingsMenu.DefaultIndentationChoices.Choice("Spaces: 4").IsCurrent);
             Assert.Contains(nameof(PreferencesViewModel.Theme), announced);

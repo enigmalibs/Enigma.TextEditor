@@ -1,6 +1,6 @@
 # CODE-REVIEW-2C4E — [High] Default font not monospace
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-2c4e-monospace-default`
 **Run:** feature/2026-12-31-packages-review-release

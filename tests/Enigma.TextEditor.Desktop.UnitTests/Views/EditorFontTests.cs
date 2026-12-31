@@ -21,21 +21,21 @@ namespace Enigma.TextEditor.Desktop.UnitTests.Views;
 [Collection(HeadlessCollection.Name)]
 public sealed class EditorFontTests(HeadlessAvaloniaFixture fixture)
 {
-    // A family no machine has: the editor falls back through the built-in stack behind it.
+    // A family no machine has: the editor falls back to the built-in family.
     private const string MissingFamily = "No Such Mono 7F3A";
 
     [Fact]
-    public void AFreshInstall_DrawsInTheBuiltInMonospaceStack()
+    public void AFreshInstall_DrawsInTheBuiltInMonospaceFamily()
         => fixture.Run(() =>
         {
             using EditorHarness harness = new();
 
-            Assert.Same(EditorPreferences.MonospaceFamily, harness.Preferences.FontFamily);
+            Assert.Same(MonospaceFonts.BuiltIn, harness.Preferences.FontFamily);
             Assert.Equal(PreferencesViewModel.DefaultFontLabel, harness.PreferencesPage.EditorFont);
         });
 
     [Fact]
-    public void AChosenFamily_RedrawsEveryPane_KeepsTheStackBehindIt_AndIsWritten()
+    public void AChosenFamily_RedrawsEveryPane_AndIsWritten()
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
@@ -45,16 +45,45 @@ public sealed class EditorFontTests(HeadlessAvaloniaFixture fixture)
             EditorPaneView[] panes = [.. window.GetVisualDescendants().OfType<EditorPaneView>()];
             Assert.Equal(2, panes.Length);
 
-            await harness.SettingsMenu.SetFontFamilyAsync(MissingFamily);
+            string chosen = MonospaceFonts.InstalledNames()[^1];
+
+            await harness.SettingsMenu.SetFontFamilyAsync(chosen);
             Dispatcher.UIThread.RunJobs();
 
             FontFamily family = harness.Preferences.FontFamily;
             Assert.All(panes, pane => Assert.Same(family, pane.EditorControl.FontFamily));
-            Assert.Equal(MissingFamily, family.FamilyNames.PrimaryFamilyName);
-            Assert.True(family.FamilyNames.HasFallbacks);
+            Assert.Equal(chosen, family.FamilyNames.PrimaryFamilyName);
             Assert.Contains("monospace", family.FamilyNames);
-            Assert.Equal(MissingFamily, SettingsLoader.Load(harness.Settings.FilePath).Config.Value.EditorFontFamily);
+            Assert.Equal(chosen, SettingsLoader.Load(harness.Settings.FilePath).Config.Value.EditorFontFamily);
             window.Close();
+        });
+
+    [Fact]
+    public void TheBuiltInFamily_IsMonospace_OnThisMachine()
+        => fixture.Run(() => Assert.True(MonospaceFonts.IsMonospace(MonospaceFonts.BuiltIn), $"{MonospaceFonts.BuiltIn} is not monospace."));
+
+    [Fact]
+    public void AChosenFamilyThisMachineLacks_IsDrawnInTheBuiltInOne_AndStaysInTheSettings()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+
+            // Asked for before: the system lists the name from then on, as if it had the face.
+            Assert.Same(MonospaceFonts.BuiltIn, MonospaceFonts.WithFallback(MissingFamily));
+
+            await harness.SettingsMenu.SetFontFamilyAsync(MissingFamily);
+
+            Assert.Same(MonospaceFonts.BuiltIn, harness.Preferences.FontFamily);
+            Assert.Equal(MissingFamily, SettingsLoader.Load(harness.Settings.FilePath).Config.Value.EditorFontFamily);
+        });
+
+    [Fact]
+    public void AChosenFamilyThatIsNotMonospace_IsStillUsed()
+        => fixture.Run(() =>
+        {
+            string proportional = FontManager.Current.SystemFonts.First(family => !MonospaceFonts.IsMonospace(family)).Name;
+
+            Assert.Equal(proportional, MonospaceFonts.WithFallback(proportional).FamilyNames.PrimaryFamilyName);
         });
 
     [Fact]
@@ -77,7 +106,7 @@ public sealed class EditorFontTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
-    public void Default_ClearsTheSetting_AndBringsTheBuiltInStackBack()
+    public void Default_ClearsTheSetting_AndBringsTheBuiltInFamilyBack()
         => fixture.Run(() =>
         {
             using EditorHarness harness = new(settings => settings.EditorFontFamily = MissingFamily);
@@ -87,7 +116,7 @@ public sealed class EditorFontTests(HeadlessAvaloniaFixture fixture)
             page.EditorFont = PreferencesViewModel.DefaultFontLabel;
 
             Assert.Equal(string.Empty, harness.Settings.Value.EditorFontFamily);
-            Assert.Same(EditorPreferences.MonospaceFamily, harness.Preferences.FontFamily);
+            Assert.Same(MonospaceFonts.BuiltIn, harness.Preferences.FontFamily);
             Assert.Equal(PreferencesViewModel.DefaultFontLabel, page.EditorFont);
         });
 

@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="using:Enigma.TextEditor.Desktop.Services"
         xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
         xmlns:views="using:Enigma.TextEditor.Desktop.Views"
         xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
@@ -97,7 +98,7 @@
     <!-- The ex/search line: monospaced and in the ordinary foreground, because it is being typed
          rather than reported. -->
     <Style Selector="TextBlock.commandLine">
-      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, DejaVu Sans Mono, Menlo, monospace" />
+      <Setter Property="FontFamily" Value="{x:Static services:MonospaceFonts.BuiltIn}" />
       <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
     </Style>
     <!-- A status item that is also a way in to the tool that changes it: flat, the bar's own size.
