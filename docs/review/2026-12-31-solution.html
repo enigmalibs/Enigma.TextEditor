@@ -1287,7 +1287,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <div><dt>Scope</dt><dd>solution</dd></div>
     <div><dt>Revision</dt><dd><code>main @ 55bea7a</code></dd></div>
     <div><dt>Date</dt><dd><time datetime="2026-12-31">31 December 2026</time></dd></div>
-    <div><dt>Findings</dt><dd>27</dd></div>
+    <div><dt>Findings</dt><dd>28</dd></div>
   </dl>
 </header>
 
@@ -1299,7 +1299,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <li><strong>Dimensions:</strong> all ten — <code>SOLID</code>, <code>XAML</code>, <code>LOG</code>, <code>EXC</code>, <code>ASYNC</code>, <code>MVVM</code>, <code>TEST</code>, <code>SEC</code>, <code>STYLE</code>, <code>PERF</code> — and <code>COR</code> (correctness), added here for wrong behaviour that none of the ten covers.</li>
     <li><strong>Severities:</strong> the house scale, with one reading: a wrong result that needs rare input, or that costs a position on screen and no data, is Medium or Low rather than High.</li>
     <li><strong>Rulebook:</strong> dotnet-di-design 1.0.1, dotnet-async 1.0.1, csharp-extension-methods 1.0.1, dotnet-solution-config 6.0.1, dotnet-solution-setup 6.0.1, communitytoolkit-mvvm 1.0.2, avalonia 2.0.1, enigma-avalonia-desktop 3.0.3, enigma-icons-avalonia 3.0.1, xunit-v3 6.0.2 + <code>review-standards</code> 2.0.0 references solid, xaml, logging, exceptions, security, style, performance, tests.</li>
-    <li><strong>Mode:</strong> inline. Every C# file of both projects was read in full; the XAML, the packaging scripts and the tests were covered by targeted reading and pattern sweeps. EXC-01, ASYNC-01, ASYNC-05, COR-01 to COR-05, XAML-01 and PERF-01 were reproduced on a copy of the code; the others come from reading. ASYNC-05 was added during the build, when the application was started on its new packages.</li>
+    <li><strong>Mode:</strong> inline. Every C# file of both projects was read in full; the XAML, the packaging scripts and the tests were covered by targeted reading and pattern sweeps. EXC-01, ASYNC-01, ASYNC-05, COR-01 to COR-05, XAML-01 and PERF-01 were reproduced on a copy of the code; the others come from reading. ASYNC-05 was added during the build, when the application was started on its new packages, and COR-10 when the font list was measured for PERF-03.</li>
   </ul>
   <h2>Baseline</h2>
   <div class="table-wrap"><table>
@@ -1313,7 +1313,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
   <dl class="kpis">
     <div class="kpi"><dt class="kpi__label">Critical</dt><dd class="kpi__value">1</dd></div>
     <div class="kpi"><dt class="kpi__label">High</dt><dd class="kpi__value">5</dd></div>
-    <div class="kpi"><dt class="kpi__label">Medium</dt><dd class="kpi__value">6</dd></div>
+    <div class="kpi"><dt class="kpi__label">Medium</dt><dd class="kpi__value">7</dd></div>
     <div class="kpi"><dt class="kpi__label">Low</dt><dd class="kpi__value">15</dd></div>
   </dl>
   <div class="table-wrap"><table>
@@ -1321,9 +1321,9 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <thead><tr><th scope="col">Severity</th><th scope="col" class="num">Findings</th><th scope="col" class="num">Locations</th></tr></thead><tbody>
     <tr><th scope="row"><span class="badge badge--error badge--dot">Critical</span></th><td class="num">1</td><td class="num">4</td></tr>
     <tr><th scope="row"><span class="badge badge--warning badge--dot">High</span></th><td class="num">5</td><td class="num">16</td></tr>
-    <tr><th scope="row"><span class="badge badge--info badge--dot">Medium</span></th><td class="num">6</td><td class="num">10</td></tr>
+    <tr><th scope="row"><span class="badge badge--info badge--dot">Medium</span></th><td class="num">7</td><td class="num">11</td></tr>
     <tr><th scope="row"><span class="badge badge--dot">Low</span></th><td class="num">15</td><td class="num">37</td></tr>
-  </tbody><tfoot><tr><th scope="row">Total</th><td class="num">27</td><td class="num">67</td></tr></tfoot></table></div>
+  </tbody><tfoot><tr><th scope="row">Total</th><td class="num">28</td><td class="num">68</td></tr></tfoot></table></div>
   <p>Fix EXC-01 first: a session file that cannot be read for a moment costs the user every unsaved text.</p>
   <p>The dominant pattern is state checked before an <code>await</code>, or before a restart, and trusted after it: EXC-01, ASYNC-01, ASYNC-02, COR-03 and COR-06.</p>
   <p>The code is in good order: no warning, strict conventions, deliberate error handling. Eight of the Low findings are the ones the review of 2026-11-19 left open.</p>
@@ -1496,6 +1496,18 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
         <p><strong>Why it matters</strong> — unsaved changes are asked about before the read, and the read is awaited: on a slow disk or a network share, what is typed meanwhile is replaced without a question, and the undo history is cleared with it.</p>
         <p><strong>Recommended fix</strong> — compare the buffer's version after the read with the one before it, and leave the buffer alone when it moved.</p>
         <p><strong>Rule</strong> — dotnet-async <em>UI-thread marshaling</em> (state checked before an await is stale after it).</p>
+      </div>
+    </details>
+    <details class="expander" id="COR-10">
+      <summary><code>COR-10</code> <span>The font list offers faces that have no Latin letters</span> <span class="badge badge--info">Medium</span></summary>
+      <div class="expander__body">
+        <p><strong>Locations</strong></p>
+        <ul>
+          <li><code>src/Enigma.TextEditor.Desktop/Services/MonospaceFonts.cs:35</code></li>
+        </ul>
+        <p><strong>Why it matters</strong> — a face is taken for monospace when its <code>i</code> and its <code>W</code> measure the same, and a letter the face does not have is measured in the face that stands in for it, which is often a monospace one. On this machine 475 of the 531 faces in the list have neither letter: the ones worth choosing are lost among them, and choosing one of them changes nothing but the few characters it does have.</p>
+        <p><strong>Recommended fix</strong> — ask the face itself for both letters and their widths, and leave out a face that lacks either.</p>
+        <p><strong>Rule</strong> — review-standards <code>reference/style.md</code> does not cover it; the documented contract of <code>MonospaceFonts.InstalledNames</code> (&quot;the monospace families installed on this machine&quot;).</p>
       </div>
     </details>
   </div>
@@ -1730,6 +1742,7 @@ html:not(.js) .back-to-top { display: none; }   /* shown by the script once the 
     <tr><th scope="row"><code>COR-04</code></th><td><code>CODE-REVIEW-4791</code></td><td>[Medium] Long file names cannot be saved</td></tr>
     <tr><th scope="row"><code>COR-05</code></th><td><code>CODE-REVIEW-367B</code></td><td>[Medium] Tab scroll position is lost</td></tr>
     <tr><th scope="row"><code>COR-06</code></th><td><code>CODE-REVIEW-88AA</code></td><td>[Medium] Reopen with encoding drops text</td></tr>
+    <tr><th scope="row"><code>COR-10</code></th><td><code>CODE-REVIEW-B615</code></td><td>[Medium] Font list offers unusable faces</td></tr>
     <tr><th scope="row"><code>SOLID-01</code></th><td><code>CODE-REVIEW-8601</code></td><td>[Low] Static file I/O not documented</td></tr>
     <tr><th scope="row"><code>EXC-02</code></th><td><code>CODE-REVIEW-5594</code></td><td>[Low] Raw exception messages shown</td></tr>
     <tr><th scope="row"><code>EXC-03</code></th><td><code>CODE-REVIEW-5B83</code></td><td>[Low] Undisposed semaphore and token</td></tr>
