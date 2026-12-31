@@ -12,7 +12,7 @@ namespace Enigma.TextEditor.Desktop.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The lock is taken on first use — the start's <see cref="Load"/> — and held for the life of the application:
+/// The lock is taken by the start's <see cref="TryClaim"/> and held for the life of the application:
 /// disposing the store, as the container does when the application ends, lets the next instance take it.
 /// </para>
 /// <para>
@@ -35,7 +35,9 @@ public sealed class SessionStore : ISessionStore, IDisposable
     private readonly string _lockFile;
     private readonly ILogger<SessionStore> _logger;
     private readonly Lock _gate = new();
-    private SessionLock? _lock;
+
+    // Written under the gate; read without it, so that asking who owns the session never waits for a write.
+    private volatile SessionLock? _lock;
     private bool _claimed;
     private bool _failing;
 
@@ -59,15 +61,7 @@ public sealed class SessionStore : ISessionStore, IDisposable
     }
 
     /// <inheritdoc />
-    public bool IsOwner
-    {
-        get
-        {
-            Claim();
-
-            return _lock is not null;
-        }
-    }
+    public bool IsOwner => _lock is not null;
 
     /// <inheritdoc />
     public string? LoadProblem { get; private set; }
@@ -76,6 +70,26 @@ public sealed class SessionStore : ISessionStore, IDisposable
     /// Gets how long to wait before reading again a session that could not be read.
     /// </summary>
     internal TimeSpan RetryDelay { get; init; } = TimeSpan.FromMilliseconds(250);
+
+    /// <inheritdoc />
+    public bool TryClaim()
+    {
+        lock (_gate)
+        {
+            if (!_claimed)
+            {
+                _claimed = true;
+                _lock = SessionLock.TryAcquire(_lockFile);
+
+                if (_lock is null)
+                {
+                    _logger.LogInformation("Another instance owns the session at {SessionFile}; this one neither restores nor saves it.", _sessionFile);
+                }
+            }
+
+            return _lock is not null;
+        }
+    }
 
     /// <inheritdoc />
     public SessionState? Load()
@@ -204,24 +218,5 @@ public sealed class SessionStore : ISessionStore, IDisposable
         return result.UnreadTexts.Count > 0
             ? $"Some unsaved text of the previous session could not be read. It was set aside in {AppPaths.QuarantinedUnsavedFolderName}."
             : null;
-    }
-
-    private void Claim()
-    {
-        lock (_gate)
-        {
-            if (_claimed)
-            {
-                return;
-            }
-
-            _claimed = true;
-            _lock = SessionLock.TryAcquire(_lockFile);
-
-            if (_lock is null)
-            {
-                _logger.LogInformation("Another instance owns the session at {SessionFile}; this one neither restores nor saves it.", _sessionFile);
-            }
-        }
     }
 }

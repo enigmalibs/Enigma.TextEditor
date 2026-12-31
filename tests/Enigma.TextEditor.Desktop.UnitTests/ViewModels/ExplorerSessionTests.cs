@@ -94,6 +94,7 @@ public sealed class ExplorerSessionTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness before = new();
             await before.Workspace.OpenAsync(before.Folder.Write("a.txt", "a"));
+            Assert.True(before.Session.TryClaim());
             Assert.True(before.Session.Save(before.Window.CaptureSession() with { ExplorerFolder = "project", ExplorerVisible = true }));
             before.Session.Dispose();
 

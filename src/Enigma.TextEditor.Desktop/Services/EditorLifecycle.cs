@@ -119,7 +119,7 @@ public sealed class EditorLifecycle
             }
 
             // Read and checked away from the UI thread: it can hold many unsaved texts, and the window is on screen.
-            SessionState? session = await Task.Run(_session.Load);
+            SessionState? session = await Task.Run(() => _session.TryClaim() ? _session.Load() : null);
             bool isLeftBehind = false;
 
             if (session is not null)

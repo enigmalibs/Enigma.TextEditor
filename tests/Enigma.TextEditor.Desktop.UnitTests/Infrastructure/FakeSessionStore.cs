@@ -35,6 +35,8 @@ internal sealed class FakeSessionStore : ISessionStore
 
     public string? LoadProblem => null;
 
+    public bool TryClaim() => IsOwner;
+
     public SessionState? Load() => null;
 
     public bool Save(SessionCapture capture)

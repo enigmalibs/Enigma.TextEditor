@@ -1,6 +1,6 @@
 # CODE-REVIEW-1350 — [Low] IsOwner takes the session lock
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-1350-session-claim`
 **Run:** feature/2026-12-31-packages-review-release

@@ -19,11 +19,49 @@ namespace Enigma.TextEditor.Desktop.UnitTests.Services;
 public sealed class SessionStoreTests
 {
     [Fact]
+    public void AskingWhoOwnsTheSession_ClaimsNothing()
+    {
+        using TempFolder folder = new();
+        string lockFile = Path.Combine(folder.PathOf("not there yet"), AppPaths.SessionLockFileName);
+        using SessionStore store = new(folder.PathOf(AppPaths.SessionFileName), lockFile, new RecordingLogger<SessionStore>());
+
+        Assert.False(store.IsOwner);
+        Assert.Null(store.Load());
+        Assert.False(store.Save(Empty()));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(folder.Root));
+
+        Assert.True(store.TryClaim());
+        Assert.True(store.IsOwner);
+        Assert.True(store.Save(Empty()));
+    }
+
+    [Fact]
+    public void OneInstanceOwnsTheSession_AndTheOtherIsToldOnce()
+    {
+        using TempFolder folder = new();
+        RecordingLogger<SessionStore> logger = new();
+        SessionStore first = NewStore(folder, new RecordingLogger<SessionStore>(), TimeSpan.Zero);
+        using SessionStore second = NewStore(folder, logger, TimeSpan.Zero);
+
+        Assert.True(first.TryClaim());
+        Assert.True(first.TryClaim());
+        Assert.False(second.TryClaim());
+
+        // Let go meanwhile, and still not taken: the second one restored nothing it could write over.
+        first.Dispose();
+        Assert.False(first.IsOwner);
+        Assert.False(second.TryClaim());
+        Assert.False(second.IsOwner);
+        Assert.Single(logger.Entries);
+    }
+
+    [Fact]
     public void ARunOfFailedWrites_IsLoggedOnceAsAnError_AndTheNextWriteSaysItIsWrittenAgain()
     {
         using TempFolder folder = new();
         RecordingLogger<SessionStore> logger = new();
         using SessionStore store = new(folder.PathOf(AppPaths.SessionFileName), folder.PathOf(AppPaths.SessionLockFileName), logger);
+        Assert.True(store.TryClaim());
 
         // A folder where the file should be: the session can be neither written nor moved over it.
         Directory.CreateDirectory(folder.PathOf(AppPaths.SessionFileName));
@@ -50,6 +88,7 @@ public sealed class SessionStoreTests
         FileStream held = new(folder.PathOf(AppPaths.SessionFileName), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         using Timer release = new(_ => held.Dispose(), null, TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan);
 
+        Assert.True(store.TryClaim());
         Assert.NotNull(store.Load());
 
         Assert.Null(store.LoadProblem);
@@ -63,6 +102,7 @@ public sealed class SessionStoreTests
         using TempFolder folder = new();
         WriteWithText(folder, "precious");
         using SessionStore store = NewStore(folder, new RecordingLogger<SessionStore>(), TimeSpan.Zero);
+        Assert.True(store.TryClaim());
 
         // Held against reading, but not against being moved: Windows has a flag for that, and elsewhere a move never asks.
         FileShare share = OperatingSystem.IsWindows() ? FileShare.Delete : FileShare.None;
@@ -87,6 +127,7 @@ public sealed class SessionStoreTests
         Directory.CreateDirectory(Path.Combine(folder.PathOf(AppPaths.QuarantinedSessionFileName), "in the way"));
         using SessionStore store = NewStore(folder, logger, TimeSpan.Zero);
 
+        Assert.True(store.TryClaim());
         Assert.Null(store.Load());
 
         Assert.False(store.Save(Empty()));
