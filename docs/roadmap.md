@@ -217,7 +217,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-4791 | [Medium] Long file names cannot be saved | DONE      | docs/plan/CODE-REVIEW-4791.md |
 | CODE-REVIEW-367B | [Medium] Tab scroll position is lost     | DONE      | docs/plan/CODE-REVIEW-367B.md |
 | CODE-REVIEW-88AA | [Medium] Reopen with encoding drops text | DONE      | docs/plan/CODE-REVIEW-88AA.md |
-| CODE-REVIEW-575D | [Medium] Terminate signal is ignored     | TODO      | docs/plan/CODE-REVIEW-575D.md |
+| CODE-REVIEW-575D | [Medium] Terminate signal is ignored     | DONE      | docs/plan/CODE-REVIEW-575D.md |
 | CODE-REVIEW-8601 | [Low] Static file I/O not documented     | TODO      | docs/plan/CODE-REVIEW-8601.md |
 | CODE-REVIEW-5594 | [Low] Raw exception messages shown       | TODO      | docs/plan/CODE-REVIEW-5594.md |
 | CODE-REVIEW-5B83 | [Low] Undisposed semaphore and token     | TODO      | docs/plan/CODE-REVIEW-5B83.md |

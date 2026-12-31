@@ -1,9 +1,12 @@
 using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.TextEditor.Core.Configuration;
 using Enigma.TextEditor.Core.Settings;
@@ -181,6 +184,33 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
             viewModel.ExitCommand.Execute(null);
 
             Assert.Equal(1, shutdown.ExitRequests);
+        });
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void AHostAskedToStop_ClosesTheWindow_UnlessTheExitIsWhatStopsIt(bool exiting, int requests)
+    {
+        using TempFolder folder = new();
+
+        fixture.RunAsync(async () =>
+        {
+            FakeAppShutdown shutdown = new();
+            using IHost host = BuildHost(folder);
+            IHostApplicationLifetime lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+            using CancellationTokenRegistration stopping = App.CloseWhenAskedToStop(lifetime, shutdown);
+
+            if (exiting)
+            {
+                stopping.Dispose();
+            }
+
+            // As a signal does it: from another thread.
+            await Task.Run(lifetime.StopApplication, TestContext.Current.CancellationToken);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(requests, shutdown.ExitRequests);
         });
     }
 

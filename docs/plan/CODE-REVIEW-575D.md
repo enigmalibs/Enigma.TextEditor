@@ -1,6 +1,6 @@
 # CODE-REVIEW-575D — [Medium] Terminate signal is ignored
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-575d-terminate-signal`
 **Run:** feature/2026-12-31-packages-review-release

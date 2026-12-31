@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -102,7 +103,16 @@ public partial class App : Application
                 services.GetRequiredService<ILogger<RunningInstance>>());
             window.Activated += (_, _) => instance.MarkActiveAsync().Forget();
 
-            desktop.Exit += (_, _) => OnExit(host, logger, instance);
+            CancellationTokenRegistration stopping = CloseWhenAskedToStop(
+                services.GetRequiredService<IHostApplicationLifetime>(),
+                services.GetRequiredService<IAppShutdown>());
+
+            desktop.Exit += (_, _) =>
+            {
+                // The exit stops the host itself, and there is no window left to close then.
+                stopping.Dispose();
+                OnExit(host, logger, instance);
+            };
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -170,6 +180,25 @@ public partial class App : Application
         services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<UnhandledErrorReporter>().RegisterHost(window.HostDialog);
         services.GetRequiredService<ClipboardService>().SetClipboard(window.Clipboard);
+    }
+
+    /// <summary>
+    /// Closes the window when the host is asked to stop: by a logout, a system shutdown, <c>kill</c> or Ctrl+C.
+    /// </summary>
+    /// <param name="lifetime">The host's lifetime.</param>
+    /// <param name="shutdown">What closes the window.</param>
+    /// <returns>The registration; disposed, the host stops without closing anything.</returns>
+    /// <remarks>
+    /// The host takes the signal, and by that keeps it from ending the process. Nothing else would then end it: the
+    /// message loop is the desktop lifetime's, not the host's. Closed like by any other close, so the session is kept.
+    /// </remarks>
+    internal static CancellationTokenRegistration CloseWhenAskedToStop(IHostApplicationLifetime lifetime, IAppShutdown shutdown)
+    {
+        ArgumentNullException.ThrowIfNull(lifetime);
+        ArgumentNullException.ThrowIfNull(shutdown);
+
+        // Signals arrive on a thread of their own; the window is the UI thread's.
+        return lifetime.ApplicationStopping.Register(() => Dispatcher.UIThread.Post(shutdown.RequestExit));
     }
 
     // The arguments are looked at on the disk — file, folder or nothing — away from the UI thread, before the start runs.
