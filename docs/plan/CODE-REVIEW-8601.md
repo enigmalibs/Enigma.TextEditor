@@ -1,6 +1,6 @@
 # CODE-REVIEW-8601 — [Low] Static file I/O not documented
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-8601-static-io-exception`
 **Run:** feature/2026-12-31-packages-review-release
