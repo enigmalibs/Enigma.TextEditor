@@ -214,7 +214,7 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-65AC | [High] Restored text overwrites a file   | DONE      | docs/plan/CODE-REVIEW-65AC.md |
 | CODE-REVIEW-6E2C | [Medium] Counted search rescans the text | DONE      | docs/plan/CODE-REVIEW-6E2C.md |
 | CODE-REVIEW-D2D1 | [Medium] Timed-out pattern stays drawn   | DONE      | docs/plan/CODE-REVIEW-D2D1.md |
-| CODE-REVIEW-4791 | [Medium] Long file names cannot be saved | TODO      | docs/plan/CODE-REVIEW-4791.md |
+| CODE-REVIEW-4791 | [Medium] Long file names cannot be saved | DONE      | docs/plan/CODE-REVIEW-4791.md |
 | CODE-REVIEW-367B | [Medium] Tab scroll position is lost     | TODO      | docs/plan/CODE-REVIEW-367B.md |
 | CODE-REVIEW-88AA | [Medium] Reopen with encoding drops text | TODO      | docs/plan/CODE-REVIEW-88AA.md |
 | CODE-REVIEW-575D | [Medium] Terminate signal is ignored     | TODO      | docs/plan/CODE-REVIEW-575D.md |

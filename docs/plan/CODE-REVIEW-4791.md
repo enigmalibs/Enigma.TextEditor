@@ -1,6 +1,6 @@
 # CODE-REVIEW-4791 — [Medium] Long file names cannot be saved
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-4791-long-file-names`
 **Run:** feature/2026-12-31-packages-review-release
