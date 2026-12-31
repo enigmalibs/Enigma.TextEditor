@@ -38,8 +38,34 @@ public static class ActiveInstanceFile
         }
 
         string temporary = $"{path}.{Environment.ProcessId}.tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(endpoint, Json));
-        File.Move(temporary, path, overwrite: true);
+        bool moved = false;
+
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(endpoint, Json));
+            File.Move(temporary, path, overwrite: true);
+            moved = true;
+        }
+        finally
+        {
+            if (!moved)
+            {
+                TryDelete(temporary);
+            }
+        }
+    }
+
+    // After a write that already failed: what stopped it is what the caller has to hear of.
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Left behind, then: the next write of this process replaces it.
+        }
     }
 
     /// <summary>

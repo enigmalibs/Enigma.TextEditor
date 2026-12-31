@@ -1,6 +1,6 @@
 # CODE-REVIEW-EC35 — [Low] Failed moves leave stray files
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-ec35-failed-move-leftovers`
 **Run:** feature/2026-12-31-packages-review-release

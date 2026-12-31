@@ -26,6 +26,17 @@ public sealed class ActiveInstanceFileTests : IDisposable
     }
 
     [Fact]
+    public void AWriteThatFails_LeavesNoTemporaryFile()
+    {
+        // A folder where the pointer goes: nothing can be moved over it.
+        Directory.CreateDirectory(PointerFile);
+
+        Assert.ThrowsAny<Exception>(() => ActiveInstanceFile.Write(PointerFile, new InstanceEndpoint("Enigma.TextEditor.1", 1)));
+
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(PointerFile)!));
+    }
+
+    [Fact]
     public void TheLastWriterWins()
     {
         ActiveInstanceFile.Write(PointerFile, new InstanceEndpoint("Enigma.TextEditor.1", 1));
