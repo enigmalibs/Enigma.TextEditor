@@ -1,6 +1,6 @@
 # CODE-REVIEW-367B — [Medium] Tab scroll position is lost
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-367b-tab-scroll-position`
 **Run:** feature/2026-12-31-packages-review-release

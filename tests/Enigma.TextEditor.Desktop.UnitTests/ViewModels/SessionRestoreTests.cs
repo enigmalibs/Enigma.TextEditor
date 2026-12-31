@@ -31,6 +31,8 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             first.CaretOffset = 6;
             first.VerticalScrollOffset = 12.5;
             first.HorizontalScrollOffset = 3;
+            first.TopLine = 2;
+            first.TopLineOffset = 1.5;
 
             // A new untitled buffer in the new pane on the right, then the same file as on the left.
             before.Workspace.Split(SplitAxis.Columns);
@@ -59,6 +61,7 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
             Assert.Same(left.Tabs[0].Document, right.Tabs[1].Document);
             Assert.Equal(2, after.Registry.ViewCount(left.Tabs[0].Document));
             Assert.Equal((6, 12.5, 3.0), (left.Tabs[0].CaretOffset, left.Tabs[0].VerticalScrollOffset, left.Tabs[0].HorizontalScrollOffset));
+            Assert.Equal((2, 1.5), (left.Tabs[0].TopLine, left.Tabs[0].TopLineOffset));
             Assert.Equal(2, right.Tabs[1].CaretOffset);
             Assert.Equal("alpha\nbeta\n", left.Tabs[0].Document.Document.Text);
             Assert.False(left.Tabs[0].Document.IsDirty);

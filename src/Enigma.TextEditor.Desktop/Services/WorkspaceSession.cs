@@ -113,7 +113,9 @@ public sealed class WorkspaceSession
                     Math.Max(tab.CaretOffset, 0),
                     Offset(tab.VerticalScrollOffset),
                     Offset(tab.HorizontalScrollOffset),
-                    Math.Max(tab.HexRow, -1)));
+                    Math.Max(tab.HexRow, -1),
+                    Math.Max(tab.TopLine, 0),
+                    Offset(tab.TopLineOffset)));
             }
 
             panes.Add(new SessionPane(id.Value, tabs, (showing < 0) && (tabs.Count > 0) ? 0 : showing));
@@ -219,6 +221,8 @@ public sealed class WorkspaceSession
                 VerticalScrollOffset = tab.VerticalScrollOffset,
                 HorizontalScrollOffset = tab.HorizontalScrollOffset,
                 HexRow = tab.HexRow,
+                TopLine = tab.TopLine,
+                TopLineOffset = tab.TopLineOffset,
             };
 
             tabs.Add(restored);

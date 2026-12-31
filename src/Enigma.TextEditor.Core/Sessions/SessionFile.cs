@@ -427,8 +427,8 @@ public static class SessionFile
             throw new InvalidDataException($"A tab shows the document {tab.Document}, which the session does not have.");
         }
 
-        if ((tab.CaretOffset < 0) || (tab.HexRow < -1)
-            || !IsOffset(tab.VerticalScrollOffset) || !IsOffset(tab.HorizontalScrollOffset))
+        if ((tab.CaretOffset < 0) || (tab.HexRow < -1) || (tab.TopLine < 0)
+            || !IsOffset(tab.VerticalScrollOffset) || !IsOffset(tab.HorizontalScrollOffset) || !IsOffset(tab.TopLineOffset))
         {
             throw new InvalidDataException("A tab of the session has a caret or a scroll position out of range.");
         }

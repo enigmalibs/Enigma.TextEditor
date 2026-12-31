@@ -104,6 +104,7 @@ public sealed class SessionFileTests : IDisposable
         { "an empty pane showing a tab", Valid() with { Panes = [Valid().Panes[0], new SessionPane(2, [], 0)] } },
         { "a negative caret", Valid() with { Panes = [Valid().Panes[0], new SessionPane(2, [new SessionTab(0, CaretOffset: -1)], 0)] } },
         { "a negative scroll", Valid() with { Panes = [Valid().Panes[0], new SessionPane(2, [new SessionTab(0, VerticalScrollOffset: -5)], 0)] } },
+        { "a negative top line", Valid() with { Panes = [Valid().Panes[0], new SessionPane(2, [new SessionTab(0, TopLine: -1)], 0)] } },
         { "a blank untitled name", Valid() with { Documents = [Valid().Documents[0], new SessionDocument(null, " ")] } },
         { "a relative path", Valid() with { Documents = [Valid().Documents[0], new SessionDocument("notes.txt", "Untitled-2")] } },
         { "a hex view with no file", Valid() with { Documents = [Valid().Documents[0], new SessionDocument(null, "Untitled-2", IsHex: true)] } },
