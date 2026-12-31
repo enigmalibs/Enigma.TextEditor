@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AvaloniaEdit.Document;
 using Enigma.TextEditor.Core.Documents;
+using Enigma.TextEditor.Core.Files;
 using Enigma.TextEditor.Desktop.Extensions;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Microsoft.Extensions.Logging;
@@ -248,7 +249,7 @@ public sealed class DiskChangeWatcher : IDisposable
             && !document.IsBeingWritten
             && (document.DiskStamp == known)
             && _registry.Documents.Contains(document)
-            && string.Equals(document.FilePath, path, DocumentRegistry.PathComparison);
+            && string.Equals(document.FilePath, path, FilePaths.Comparison);
 
     private void Apply(DocumentViewModel document, string path, ITextSource? text, Finding finding)
     {

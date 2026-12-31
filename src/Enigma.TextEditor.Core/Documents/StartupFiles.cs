@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security;
+using Enigma.TextEditor.Core.Files;
 
 namespace Enigma.TextEditor.Core.Documents;
 
@@ -44,7 +45,7 @@ public sealed record StartupFiles(IReadOnlyList<StartupFile> Files, IReadOnlyLis
 
         List<StartupFile> files = [];
         List<string> skipped = [];
-        HashSet<string> seen = new(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seen = new(FilePaths.Comparer);
 
         foreach (string argument in args)
         {

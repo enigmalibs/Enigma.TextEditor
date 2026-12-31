@@ -99,8 +99,8 @@ public static class FileNameValidation
     /// <remarks>
     /// <paramref name="currentName"/> is compared with
     /// <see cref="FilePaths.Comparer"/> rather than ordinally, so that
-    /// changing only the case of a name is understood as the entry keeping itself: on Windows the
-    /// file system would otherwise report the entry as a collision with its own new name.
+    /// changing only the case of a name is understood as the entry keeping itself: on Windows and macOS
+    /// the file system would otherwise report the entry as a collision with its own new name.
     /// </remarks>
     public static string? ValidateIn(
         string? name,

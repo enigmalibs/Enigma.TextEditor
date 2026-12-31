@@ -1,6 +1,6 @@
 # CODE-REVIEW-3B96 — [Low] macOS path case handled two ways
 
-**Status:** TODO
+**Status:** DONE
 **Type:** CODE-REVIEW
 **Branch:** `review/code-review-3b96-macos-path-case`
 **Run:** feature/2026-12-31-packages-review-release

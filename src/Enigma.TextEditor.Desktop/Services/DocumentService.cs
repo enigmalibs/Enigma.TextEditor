@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AvaloniaEdit.Document;
 using Enigma.Configuration;
 using Enigma.TextEditor.Core.Documents;
+using Enigma.TextEditor.Core.Files;
 using Enigma.TextEditor.Core.Hex;
 using Enigma.TextEditor.Core.Sessions;
 using Enigma.TextEditor.Core.Settings;
@@ -468,7 +469,7 @@ public sealed class DocumentService : IDocumentService
     // already agreed to that. A file that is gone is simply written anew.
     private async Task<bool> MayOverwriteAsync(DocumentViewModel document, string fullPath, bool mayReplaceAnother)
     {
-        if (!string.Equals(document.FilePath, fullPath, DocumentRegistry.PathComparison))
+        if (!string.Equals(document.FilePath, fullPath, FilePaths.Comparison))
         {
             return mayReplaceAnother
                 || !await Task.Run(() => File.Exists(fullPath))
