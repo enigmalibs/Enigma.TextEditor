@@ -246,5 +246,9 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE02        | Bytes of the active document             | DONE      | (in FEATURE-9C73.md)          |
 | - PHASE03        | Hex in the panel & its openers           | DONE      | (in FEATURE-9C73.md)          |
 | FEATURE-89F5     | Release 1.27.0                           | DONE      | docs/plan/FEATURE-89F5.md     |
+| FEATURE-8E40     | Minimap for the preview & hex view       | TODO      | docs/plan/FEATURE-8E40.md     |
+| - PHASE01        | Shared minimap scrolling                 | TODO      | (in FEATURE-8E40.md)          |
+| - PHASE02        | Minimap beside the hex rows              | TODO      | (in FEATURE-8E40.md)          |
+| - PHASE03        | Minimap beside the preview               | TODO      | (in FEATURE-8E40.md)          |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
