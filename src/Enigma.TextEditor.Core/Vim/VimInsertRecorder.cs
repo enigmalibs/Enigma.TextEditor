@@ -83,6 +83,15 @@ internal sealed class VimInsertRecorder
             return;
         }
 
+        // As many characters put in as taken out, clear of what was typed: a box ticked in the Markdown preview. What is
+        // typed goes on where it was.
+        bool isBefore = (change.Offset + change.RemovedLength) <= (_end - _text.Length);
+
+        if ((change.RemovedLength == change.InsertedText.Length) && (isBefore || (change.Offset >= _end)))
+        {
+            return;
+        }
+
         IsOpen = false;
     }
 }

@@ -146,6 +146,8 @@ public sealed class EditorPaneViewModelTests
 
         public VimSharedState VimShared { get; } = new();
 
+        public SidePanelViewModel SidePanel => throw new System.NotSupportedException();
+
         public Task ExecuteWindowAsync(EditorPaneViewModel pane, VimWindowCommand command) => Task.CompletedTask;
 
         public Task<bool> CloseTabAsync(EditorPaneViewModel pane, EditorTabViewModel tab, bool discard = false)

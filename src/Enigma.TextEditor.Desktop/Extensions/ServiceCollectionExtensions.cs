@@ -193,6 +193,13 @@ public static class ServiceCollectionExtensions
             // Files picked, dropped or named on a command line, opened into whichever editor area is passed in.
             services.AddSingleton<FileIntake>();
             services.AddSingleton<WorkspaceViewModel>();
+
+            // The panel on the right of the panes and what it can hold: one for the window, as the panel is.
+            services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<ILinkLauncher, LinkLauncher>();
+            services.AddSingleton<MarkdownPreviewViewModel>();
+            services.AddSingleton<HexPanelViewModel>();
+            services.AddSingleton<SidePanelViewModel>();
             services.AddSingleton<IFileExplorerPrompts, FileExplorerPrompts>();
 
             // The recycle bin on Windows, the freedesktop trash on Linux, none elsewhere: decided once, here.

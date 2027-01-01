@@ -24,10 +24,10 @@ public sealed class HexCopyTests(HeadlessAvaloniaFixture fixture)
         {
             EditorTabViewModel tab = Tab(new MemoryBytes(Content));
 
-            tab.HexSelection = new HexSelection(5, 13, HexColumn.Hex);
-            Assert.Equal(HexCopyResult.Copied("2C 20 68 65 78 21 00 0A FF"), await tab.CopyHexSelectionAsync(HexColumn.Hex));
-            Assert.Equal(HexCopyResult.Copied(", hex!..."), await tab.CopyHexSelectionAsync(HexColumn.Text));
-            Assert.Equal(HexCopyResult.Copied("0x00000005 - 0x0000000D"), tab.CopyHexRange());
+            tab.Hex.Selection = new HexSelection(5, 13, HexColumn.Hex);
+            Assert.Equal(HexCopyResult.Copied("2C 20 68 65 78 21 00 0A FF"), await tab.Hex.CopySelectionAsync(HexColumn.Hex));
+            Assert.Equal(HexCopyResult.Copied(", hex!..."), await tab.Hex.CopySelectionAsync(HexColumn.Text));
+            Assert.Equal(HexCopyResult.Copied("0x00000005 - 0x0000000D"), tab.Hex.CopyRange());
         });
 
     [Fact]
@@ -36,9 +36,9 @@ public sealed class HexCopyTests(HeadlessAvaloniaFixture fixture)
         {
             MemoryBytes bytes = new(Content);
             EditorTabViewModel tab = Tab(bytes);
-            tab.HexSelection = new HexSelection(0, 4, HexColumn.Text);
+            tab.Hex.Selection = new HexSelection(0, 4, HexColumn.Text);
 
-            Assert.Equal(HexCopyResult.Copied("Hello"), await tab.CopyHexSelectionAsync(HexColumn.Text));
+            Assert.Equal(HexCopyResult.Copied("Hello"), await tab.Hex.CopySelectionAsync(HexColumn.Text));
 
             Assert.NotNull(bytes.ReadOnThread);
             Assert.NotEqual(Environment.CurrentManagedThreadId, bytes.ReadOnThread);
@@ -50,9 +50,9 @@ public sealed class HexCopyTests(HeadlessAvaloniaFixture fixture)
         {
             MemoryBytes bytes = new(new byte[HexDocument.MaxCopyBytes + 16]);
             EditorTabViewModel tab = Tab(bytes);
-            tab.HexSelection = new HexSelection(0, HexDocument.MaxCopyBytes, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0, HexDocument.MaxCopyBytes, HexColumn.Hex);
 
-            HexCopyResult result = await tab.CopyHexSelectionAsync(HexColumn.Text);
+            HexCopyResult result = await tab.Hex.CopySelectionAsync(HexColumn.Text);
 
             Assert.Null(result.Text);
             Assert.Equal("The selection is too large to copy as text: the limit is 1 MB", result.Message);
@@ -64,9 +64,9 @@ public sealed class HexCopyTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             EditorTabViewModel tab = Tab(new MemoryBytes(Content) { Fails = true });
-            tab.HexSelection = new HexSelection(0, 4, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0, 4, HexColumn.Hex);
 
-            HexCopyResult result = await tab.CopyHexSelectionAsync(HexColumn.Hex);
+            HexCopyResult result = await tab.Hex.CopySelectionAsync(HexColumn.Hex);
 
             Assert.Null(result.Text);
             Assert.Equal("Could not read the selection: The device is not ready.", result.Message);
@@ -77,10 +77,10 @@ public sealed class HexCopyTests(HeadlessAvaloniaFixture fixture)
         => fixture.RunAsync(async () =>
         {
             EditorTabViewModel tab = Tab(new MemoryBytes(Content));
-            tab.HexSelection = new HexSelection(0, 4, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0, 4, HexColumn.Hex);
             tab.Document.Hex!.Dispose();
 
-            HexCopyResult result = await tab.CopyHexSelectionAsync(HexColumn.Hex);
+            HexCopyResult result = await tab.Hex.CopySelectionAsync(HexColumn.Hex);
 
             Assert.Null(result.Text);
             Assert.StartsWith("Could not read the selection: ", result.Message, StringComparison.Ordinal);
@@ -93,12 +93,12 @@ public sealed class HexCopyTests(HeadlessAvaloniaFixture fixture)
             EditorTabViewModel hex = Tab(new MemoryBytes(Content));
             EditorTabViewModel text = new(new DocumentViewModel(null, "Untitled-1", new DocumentContent("abc", TextFileFormat.Default), Indentation.Default))
             {
-                HexSelection = new HexSelection(0, 1, HexColumn.Hex),
+                Hex = { Selection = new HexSelection(0, 1, HexColumn.Hex) },
             };
 
-            Assert.Same(HexCopyResult.Nothing, await hex.CopyHexSelectionAsync(HexColumn.Hex));
-            Assert.Same(HexCopyResult.Nothing, hex.CopyHexRange());
-            Assert.Same(HexCopyResult.Nothing, await text.CopyHexSelectionAsync(HexColumn.Hex));
+            Assert.Same(HexCopyResult.Nothing, await hex.Hex.CopySelectionAsync(HexColumn.Hex));
+            Assert.Same(HexCopyResult.Nothing, hex.Hex.CopyRange());
+            Assert.Same(HexCopyResult.Nothing, await text.Hex.CopySelectionAsync(HexColumn.Hex));
         });
 
     private static EditorTabViewModel Tab(IByteSource bytes)

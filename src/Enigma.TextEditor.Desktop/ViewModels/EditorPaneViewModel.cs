@@ -58,6 +58,11 @@ public sealed class EditorPaneViewModel : ObservableObject
     public VimSharedState VimShared => _host.VimShared;
 
     /// <summary>
+    /// Gets the panel on the right of the panes, which the text's menu opens.
+    /// </summary>
+    public SidePanelViewModel SidePanel => _host.SidePanel;
+
+    /// <summary>
     /// Gets the tabs, in strip order.
     /// </summary>
     public ObservableCollection<EditorTabViewModel> Tabs { get; } = [];

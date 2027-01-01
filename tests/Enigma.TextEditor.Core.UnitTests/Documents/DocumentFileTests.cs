@@ -174,6 +174,21 @@ public sealed class DocumentFileTests
         => Assert.StartsWith($"'a.log' is {size}. ", new FileTooLargeException("a.log", length, DocumentFile.MaximumBytes).Message, StringComparison.Ordinal);
 
     [Fact]
+    public async Task ReadBytes_GivesTheFileAsItIs_AndLetsGoOfIt()
+    {
+        using TempDocumentFolder folder = new();
+        byte[] bytes = [0xEF, 0xBB, 0xBF, (byte)'a', (byte)'\r', (byte)'\n', 0, 0xFF];
+        string path = folder.WriteBytes("a.txt", bytes);
+
+        Assert.Equal(bytes, await DocumentFile.ReadBytesAsync(path, TestContext.Current.CancellationToken));
+
+        using FileStream alone = new(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        alone.SetLength(DocumentFile.MaximumBytes + 1);
+        alone.Dispose();
+        await Assert.ThrowsAsync<FileTooLargeException>(() => DocumentFile.ReadBytesAsync(path, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task AFileRead_CarriesItsStamp()
     {
         using TempDocumentFolder folder = new();

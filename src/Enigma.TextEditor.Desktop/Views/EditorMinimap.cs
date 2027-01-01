@@ -7,8 +7,8 @@ using Avalonia.Media;
 namespace Enigma.TextEditor.Desktop.Views;
 
 /// <summary>
-/// The strip beside the text that says which part of the document is on screen and where the caret
-/// is, and scrolls the document to wherever it is pressed.
+/// The strip beside the text, the rows of the hex view or the Markdown preview that says which part of the
+/// document is on screen and where the caret is, and scrolls the document to wherever it is pressed.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -120,7 +120,7 @@ public sealed class EditorMinimap : Control
     }
 
     /// <summary>
-    /// Gets or sets where the caret's line begins, from 0 to 1, or <see cref="double.NaN"/> for no mark.
+    /// Gets or sets where the caret's line, or the current row, begins, from 0 to 1, or <see cref="double.NaN"/> for no mark.
     /// </summary>
     public double CaretPosition
     {

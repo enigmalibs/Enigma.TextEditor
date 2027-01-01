@@ -235,5 +235,20 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-304B | [Low] Size in too-large message is off   | DONE      | docs/plan/CODE-REVIEW-304B.md |
 | CODE-REVIEW-3B96 | [Low] macOS path case handled two ways   | DONE      | docs/plan/CODE-REVIEW-3B96.md |
 | FEATURE-7470     | Release 1.26.0                           | DONE      | docs/plan/FEATURE-7470.md     |
+| FEATURE-99BC     | Markdown preview in a right panel        | DONE      | docs/plan/FEATURE-99BC.md     |
+| - PHASE01        | Markdown blocks with positions           | DONE      | (in FEATURE-99BC.md)          |
+| - PHASE02        | Markdown preview view                    | DONE      | (in FEATURE-99BC.md)          |
+| - PHASE03        | Right panel & its openers                | DONE      | (in FEATURE-99BC.md)          |
+| - PHASE04        | Checkboxes write the source              | DONE      | (in FEATURE-99BC.md)          |
+| - PHASE05        | Links & local images                     | DONE      | (in FEATURE-99BC.md)          |
+| FEATURE-9C73     | Hex view in the right panel              | DONE      | docs/plan/FEATURE-9C73.md     |
+| - PHASE01        | Hex view on its own view-model           | DONE      | (in FEATURE-9C73.md)          |
+| - PHASE02        | Bytes of the active document             | DONE      | (in FEATURE-9C73.md)          |
+| - PHASE03        | Hex in the panel & its openers           | DONE      | (in FEATURE-9C73.md)          |
+| FEATURE-89F5     | Release 1.27.0                           | DONE      | docs/plan/FEATURE-89F5.md     |
+| FEATURE-8E40     | Minimap for the preview & hex view       | DONE      | docs/plan/FEATURE-8E40.md     |
+| - PHASE01        | Shared minimap scrolling                 | DONE      | (in FEATURE-8E40.md)          |
+| - PHASE02        | Minimap beside the hex rows              | DONE      | (in FEATURE-8E40.md)          |
+| - PHASE03        | Minimap beside the preview               | DONE      | (in FEATURE-8E40.md)          |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.

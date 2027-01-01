@@ -36,7 +36,8 @@ internal sealed class EditorHarness : IDisposable
         ExCommands = new ExCommandHandler(Shutdown, StatusLine, Help, Languages, LanguagePicker);
         WindowCommands = new WindowCommandHandler(ExCommands, StatusLine);
         Intake = new FileIntake(Documents, Registry, Prompts, StatusLine);
-        Workspace = new WorkspaceViewModel(Documents, Registry, Intake, Unsaved, StatusLine, Vim, VimShared, Preferences, ExCommands, WindowCommands, Clipboard);
+        SidePanel = new SidePanelViewModel(new MarkdownPreviewViewModel(Preferences, Links, StatusLine, Clock), new HexPanelViewModel(Preferences, Clock));
+        Workspace = new WorkspaceViewModel(Documents, Registry, Intake, Unsaved, StatusLine, Vim, VimShared, Preferences, ExCommands, WindowCommands, Clipboard, SidePanel);
         Explorer = new FileExplorerViewModel(Workspace, Prompts, ExplorerPrompts, Messages, Trash, ExplorerLog);
         StatusBar = new StatusBarViewModel(Workspace, StatusLine);
         Tools = new ToolsViewModel(Workspace, LanguagePicker, EncodingPicker, Confirm, Documents);
@@ -107,6 +108,11 @@ internal sealed class EditorHarness : IDisposable
     public FakeClipboardService Clipboard { get; } = new();
 
     /// <summary>
+    /// Gets what the links of the preview open: a recording, never the developer's own browser.
+    /// </summary>
+    public FakeLinkLauncher Links { get; } = new();
+
+    /// <summary>
     /// Gets what the explorer logged.
     /// </summary>
     public RecordingLogger<FileExplorerViewModel> ExplorerLog { get; } = new();
@@ -163,6 +169,12 @@ internal sealed class EditorHarness : IDisposable
     public EditorPreferences Preferences { get; }
 
     public WorkspaceViewModel Workspace { get; }
+
+    /// <summary>
+    /// Gets the panel on the right of the panes, closed until a test opens it. It follows a change once
+    /// <see cref="Clock"/> has moved.
+    /// </summary>
+    public SidePanelViewModel SidePanel { get; }
 
     public ExCommandHandler ExCommands { get; }
 

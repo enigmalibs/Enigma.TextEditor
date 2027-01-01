@@ -1,5 +1,84 @@
 # Release notes
 
+## 1.27.0 — 2027-01-01
+
+A minor release that adds a panel on the right of the panes. It shows the document you are in, in one of two ways:
+
+- as the Markdown it will read as, with checkboxes you can tick;
+- as its bytes, for a saved file and for a new, unsaved document.
+
+### Markdown preview
+
+- **Open it** with the new first button of the status bar, with **View → Markdown Preview**, from the right-click menu of
+  the text, or with Ctrl+Shift+V. They are one switch: the button and both menus show whether the preview is there. It
+  is offered for Markdown and plain-text documents, saved or not.
+- **It follows what you type and the tab you are in,** and opens where the caret is.
+- **It reads Markdown as GitHub does:** headings, lists, task lists, tables, quotes, code, strikethrough, bare links and
+  front matter. HTML is shown as it is written.
+- **Its checkboxes work.** Ticking `- [ ] an item` writes the `x` in the text, and unticking takes it out. Each tick is
+  one change to undo, with Ctrl+Z from the panel too. The rest of the preview is read-only.
+- **Its links work.** A web page or an e-mail address opens with the system, a heading comes to the top, and a file
+  opens in a tab. Any other link is refused, and the status line says so.
+- **Images beside the document are shown.** The preview makes no network request: an image on the web shows its
+  description, as a link.
+- **Very long content is cut, and says so:** a text over 1,048,576 characters has no preview, and a table shows its first
+  300 rows.
+
+### Hex view of a document
+
+- **Open it** with the button next to the preview's, with **View → Hex View**, from the right-click menu of the text, or
+  with Ctrl+Shift+H.
+- **It works without a file.** The panel's header says which bytes you see: *On disk*, those of the file, while nothing
+  is unsaved; *Not saved yet*, those that saving would write, in the document's encoding and with its line endings.
+- **It follows** what you type, a change of encoding or line endings, and a file that another program changes.
+- **It is read-only.** Bytes are selected and copied as in a hex tab.
+- **File → Open as Hex…** and **Tools → Reopen as Hex** still open a hex tab, for files that are not text or are over
+  32 MB.
+
+### The panel
+
+- **It holds one view at a time.** Opening the hex view replaces the preview, and the other way round.
+- **Drag its edge to resize it.** **»** hides it and keeps your place, until its button brings it back. **×**, at the top
+  right, closes it.
+- **F6** moves the keyboard to the panel and back; **Esc** goes back to the text.
+- **It is closed when the editor starts.**
+
+### Minimap
+
+- **The Markdown preview and the hex view have the minimap of the text,** hex tabs included. Press or drag on it to
+  scroll. In the hex view, the mark is the current row.
+- **In the preview, it goes by the text:** halfway down the strip is halfway through what is written.
+- **Settings → Minimap** turns them all off together, and brings the scrollbars back.
+
+### Hex tabs
+
+- **`G` and `gg` keep the keyboard in the rows** after an arrow key. In a long file, the keys did nothing afterwards
+  until you clicked a row.
+- **Rows wider than the pane can be scrolled sideways.**
+
+### Upgrading from 1.26
+
+- **Your settings and your session carry over** unchanged, and you can go back to 1.26. 1.27 adds nothing to either.
+- **The explorer's button is now third** on the status bar, after the two new ones.
+- **On Windows, an MSI built from 1.27 upgrades the installed version** in place, 1.26.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.27.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- **Markdig 1.5.1** is new. It reads the Markdown, and is under the BSD 2-Clause licence, which asks for its copyright
+  notice to go with a build you hand to others.
+- Every other package stays at the version 1.26 has.
+
+### Compatibility
+
+- Windows 10/11, Linux (X11) and macOS, and .NET 10, as before.
+
+### Version
+
+- **1.27.0** is a minor release under Semantic Versioning. It adds to the editor, and changes no setting, no default and
+  no key that had a use.
+
 ## 1.26.0 — 2026-12-31
 
 A minor release that fixes what a review of the whole editor found, and moves every package to its latest version. It

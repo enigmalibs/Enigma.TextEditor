@@ -78,7 +78,7 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             EditorTabViewModel tab = (await harness.Workspace.OpenHexAsync(harness.Folder.Write("data.bin", Content)))!;
             MainWindow window = Show(harness);
             HexView view = Pane(window).HexView;
-            Assert.Null(tab.HexSelection);
+            Assert.Null(tab.Hex.Selection);
 
             view.RowList.RaiseEvent(new ContextRequestedEventArgs());
             Dispatcher.UIThread.RunJobs();
@@ -100,7 +100,7 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             HexView view = Pane(window).HexView;
 
             // ", hex!" and the three bytes after it, selected in the hex column.
-            tab.HexSelection = new HexSelection(5, 13, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(5, 13, HexColumn.Hex);
             Dispatcher.UIThread.RunJobs();
 
             RightClick(window, view, 0, HexColumn.Hex, 6);
@@ -116,7 +116,7 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             await AssertClipboardAsync(window, "0x00000005 - 0x0000000D");
 
             // Right-clicked inside it every time, the selection is as it was, and the rows have the keyboard back.
-            Assert.Equal(new HexSelection(5, 13, HexColumn.Hex), tab.HexSelection);
+            Assert.Equal(new HexSelection(5, 13, HexColumn.Hex), tab.Hex.Selection);
             Assert.True(view.RowList.IsKeyboardFocusWithin);
             window.Close();
         });
@@ -129,14 +129,14 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             EditorTabViewModel tab = (await harness.Workspace.OpenHexAsync(harness.Folder.Write("data.bin", Content)))!;
             MainWindow window = Show(harness);
             HexView view = Pane(window).HexView;
-            tab.HexSelection = new HexSelection(0, 3, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0, 3, HexColumn.Hex);
             Dispatcher.UIThread.RunJobs();
 
             ContextMenu menu = RightClick(window, view, 1, HexColumn.Text, 2);
 
             Assert.True(menu.IsOpen);
-            Assert.Equal(HexSelection.At(0x12, HexColumn.Text), tab.HexSelection);
-            Assert.Equal(1, tab.HexRow);
+            Assert.Equal(HexSelection.At(0x12, HexColumn.Text), tab.Hex.Selection);
+            Assert.Equal(1, tab.Hex.Row);
             await ClickAsync(Item(view, "MenuCopyText"));
             await AssertClipboardAsync(window, "E");
             window.Close();
@@ -152,11 +152,11 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             EditorTabViewModel tab = (await harness.Workspace.OpenHexAsync(harness.Folder.Write("data.bin", Content)))!;
             MainWindow window = Show(harness);
 
-            tab.HexSelection = new HexSelection(4, 0, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(4, 0, HexColumn.Hex);
             await CtrlCAsync(window);
             await AssertClipboardAsync(window, "48 65 6C 6C 6F");
 
-            tab.HexSelection = new HexSelection(0, 4, HexColumn.Text);
+            tab.Hex.Selection = new HexSelection(0, 4, HexColumn.Text);
             await CtrlCAsync(window);
             await AssertClipboardAsync(window, "Hello");
             window.Close();
@@ -172,7 +172,7 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             HexView view = Pane(window).HexView;
             await window.Clipboard!.SetTextAsync("before");
 
-            tab.HexSelection = new HexSelection(0, HexDocument.MaxCopyBytes, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0, HexDocument.MaxCopyBytes, HexColumn.Hex);
             RightClick(window, view, 0, HexColumn.Hex, 3);
             await ClickAsync(Item(view, "MenuCopyHex"));
             await UiWait.UntilAsync(() => harness.StatusLine.Current is not null, "the refusal reached the status line");
@@ -185,7 +185,7 @@ public sealed class HexCopyMenuTests(HeadlessAvaloniaFixture fixture)
             await AssertClipboardAsync(window, "0x00000000 - 0x00100000");
 
             // Exactly at the limit, it is copied.
-            tab.HexSelection = new HexSelection(0, HexDocument.MaxCopyBytes - 1, HexColumn.Text);
+            tab.Hex.Selection = new HexSelection(0, HexDocument.MaxCopyBytes - 1, HexColumn.Text);
             await CtrlCAsync(window);
             Assert.Equal(
                 HexDocument.MaxCopyBytes,

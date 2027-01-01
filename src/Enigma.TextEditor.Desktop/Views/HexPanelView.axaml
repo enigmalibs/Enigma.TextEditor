@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
+             xmlns:views="using:Enigma.TextEditor.Desktop.Views"
+             x:Class="Enigma.TextEditor.Desktop.Views.HexPanelView"
+             x:DataType="vm:HexPanelViewModel">
+
+  <Panel Background="{DynamicResource EnigmaBackgroundBrush}">
+    <!-- The rows inherit the font, as they do from a pane. -->
+    <Panel IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNull}}">
+      <views:HexView x:Name="Hex"
+                     DataContext="{Binding Hex}"
+                     ShowMinimap="{Binding $parent[views:HexPanelView].((vm:HexPanelViewModel)DataContext).Preferences.ShowMinimap, FallbackValue=False}"
+                     FontFamily="{Binding $parent[views:HexPanelView].((vm:HexPanelViewModel)DataContext).Preferences.FontFamily, FallbackValue={x:Static FontFamily.Default}}"
+                     FontSize="{Binding $parent[views:HexPanelView].((vm:HexPanelViewModel)DataContext).Preferences.FontSize, FallbackValue=14}" />
+    </Panel>
+    <TextBlock x:Name="MessageText"
+               Text="{Binding Message}"
+               IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Margin="24"
+               MaxWidth="320"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               TextAlignment="Center"
+               TextWrapping="Wrap"
+               FontSize="13"
+               Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </Panel>
+</UserControl>

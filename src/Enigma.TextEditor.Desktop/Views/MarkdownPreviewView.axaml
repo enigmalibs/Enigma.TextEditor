@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
+             xmlns:views="using:Enigma.TextEditor.Desktop.Views"
+             x:Class="Enigma.TextEditor.Desktop.Views.MarkdownPreviewView"
+             x:DataType="vm:MarkdownPreviewViewModel"
+             FontSize="{Binding Preferences.FontSize}"
+             views:MarkdownBlockView.CodeFont="{Binding Preferences.FontFamily}"
+             views:MarkdownBlockView.ImageFolder="{Binding Folder}">
+
+  <!-- The colours of what MarkdownRenderer builds, by what it says each control is. -->
+  <UserControl.Styles>
+    <Style Selector="SelectableTextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource EnigmaSelectionBrush}" />
+    </Style>
+    <Style Selector="SelectableTextBlock.mdHeading">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.mdHeadingLine">
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="SelectableTextBlock.mdHtml">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.mdMarker, TextBlock.mdNote">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="Run.mdCode">
+      <Setter Property="Background" Value="{DynamicResource EnigmaHoverBrush}" />
+    </Style>
+    <Style Selector="Run.mdHtml">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="Run.mdLink">
+      <Setter Property="Foreground" Value="{DynamicResource EditorLinkBrush}" />
+    </Style>
+    <Style Selector="Border.mdCodeBlock">
+      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <!-- The front matter is about the document rather than in it. -->
+    <Style Selector="Border.mdFrontMatter">
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="Border.mdFrontMatter SelectableTextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="Border.mdQuote">
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderBrush}" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+    </Style>
+    <Style Selector="Border.mdRule">
+      <Setter Property="Background" Value="{DynamicResource EnigmaBorderBrush}" />
+    </Style>
+    <!-- Each cell draws the lines on its right and below it, the table those on its left and above. -->
+    <Style Selector="Border.mdTable">
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1,1,0,0" />
+    </Style>
+    <Style Selector="Border.mdCell">
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,1,1" />
+    </Style>
+    <Style Selector="Border.mdHeader">
+      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
+    </Style>
+    <Style Selector="Border.mdHeader SelectableTextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- A box the size of the text, which Fluent's, made for a form, is not. -->
+    <Style Selector="CheckBox.mdTask">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate TargetType="CheckBox">
+          <Border x:Name="Box"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="3">
+            <Viewbox x:Name="Tick" IsVisible="False" Margin="1">
+              <ei:Icon Kind="Check" Weight="Bold" Foreground="White" />
+            </Viewbox>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="CheckBox.mdTask:pointerover /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource EnigmaHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaAccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox.mdTask:checked /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaAccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox.mdTask:checked /template/ Viewbox#Tick">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <!-- The blocks, and the minimap that stands in for their vertical scrollbar, as beside a text. Not beside a message,
+         which has nothing to scroll. -->
+    <Grid ColumnDefinitions="*,Auto">
+      <!-- Virtualized: a long document has thousands of blocks, and only those on screen are built. -->
+      <ScrollViewer x:Name="Scroll"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="{Binding Preferences.ShowMinimap, Converter={x:Static views:MinimapScroller.ScrollBarFor}}"
+                    Focusable="True">
+        <ItemsControl x:Name="BlockList" ItemsSource="{Binding Blocks}" Margin="20,16" AutomationProperties.Name="Markdown preview">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <!-- Some blocks beyond the screen are built too, for Tab to find the next checkbox there. -->
+              <VirtualizingStackPanel CacheLength="0.5" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MarkdownBlockViewModel">
+              <views:MarkdownBlockView Block="{Binding Block}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <views:EditorMinimap x:Name="Minimap"
+                           Grid.Column="1"
+                           AutomationProperties.Name="Where the view is in this preview">
+        <views:EditorMinimap.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="Message" Converter="{x:Static ObjectConverters.IsNull}" />
+            <Binding Path="Preferences.ShowMinimap" />
+          </MultiBinding>
+        </views:EditorMinimap.IsVisible>
+      </views:EditorMinimap>
+    </Grid>
+    <TextBlock x:Name="MessageText"
+               Text="{Binding Message}"
+               IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Margin="24"
+               MaxWidth="320"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               TextAlignment="Center"
+               TextWrapping="Wrap"
+               FontSize="13"
+               Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+  </Panel>
+</UserControl>

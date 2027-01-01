@@ -5,7 +5,11 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop) and
 [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.26** — your text is safer: a session that cannot be read is set aside instead of overwritten,
+> **What's new in 1.27** — a panel on the right of the panes shows the document you are in, saved or not, as Markdown or
+> as its bytes: open either from the status bar, the View menu or a right-click on the text. Ticking a checkbox in the
+> Markdown preview writes its `x` in the text. Resize the panel, hide it for a moment, or close it with its ×. The
+> minimap of the text now stands beside both, and beside the rows of a hex tab. 1.26 made your text
+> safer: a session that cannot be read is set aside instead of overwritten,
 > closing the window while the editor starts loses nothing, and `:w other.txt` and unsaved text brought back after a
 > restart ask before they replace a file. Vim's commands treat an emoji as one character, a tab comes back where you
 > had scrolled it, and Linux gets a monospace font by default. 1.25 brought an open file that another program changes
@@ -41,7 +45,7 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 > its dark tile, and a Windows installer: `packaging\windows\buildmsi.ps1`
 > builds an MSI that installs the editor for all users, with a desktop and a program-menu shortcut, and replaces a
 > version installed from an earlier MSI. 1.13 brought a file explorer on the left
-> of the panes, shown with the status bar's first button, **View → Explorer** or Ctrl+Shift+E: open a folder, open its
+> of the panes, shown with a button on the status bar, **View → Explorer** or Ctrl+Shift+E: open a folder, open its
 > files with a double-click, and create, rename and delete files and folders, to the Recycle Bin or the trash after
 > asking; a new tab on a double-click of the empty part of a tab strip; and the mouse wheel scrolling a strip too
 > narrow for its tabs. 1.12 brought splitting a
@@ -103,8 +107,8 @@ Vim can be switched off in **Settings → Vim Mode**: the keys then type, as in 
 and the editor's right-click menu show the Vim keys of the commands that have them.
 
 **Files.** Open them with **File → Open…** (several at once), by dropping them on a pane, by naming them on the
-command line, or from the explorer. The explorer is a panel on the left of the panes, hidden until you show it with the
-first button of the status bar, **View → Explorer** or Ctrl+Shift+E; drag its edge to widen it. **Open Folder…**, in
+command line, or from the explorer. The explorer is a panel on the left of the panes, hidden until you show it with its
+button on the status bar, **View → Explorer** or Ctrl+Shift+E; drag its edge to widen it. **Open Folder…**, in
 the panel or the **File** menu, shows a folder's files and folders as a tree, folders first; a double-click or Enter
 opens a file in the pane you are in, Esc goes back to the text, **Refresh** reads the folder again after changes made
 outside the editor, and **Close Folder** empties the panel. Its right-click menu creates a file (which opens) or a
@@ -132,7 +136,7 @@ and the caret is on the last line, on screen (`G`, or Ctrl+End): the view then f
 clears the tab's undo history. Unsaved changes are never replaced: the status line says that the file changed, and
 saving asks before it overwrites it, also when the file changed while the editor was closed. Saving under the name of
 another file that is already there (`:w other.txt`) asks too. A deleted file keeps its tab, which follows the file
-again if it comes back. The hex viewer does not follow changes.
+again if it comes back. A hex tab does not follow changes; the hex view beside a text does.
 
 Closing a document with unsaved changes asks whether to save them. Quitting does not: the tabs, the splits and every
 unsaved change, untitled documents included, are kept, and the next start brings them back as they were, files named
@@ -145,6 +149,23 @@ window started while one is open starts empty, and asks about unsaved changes wh
 ships, chosen by the file's extension. **Tools → Set Language…**, or the language on the status bar, picks another
 one. Colours follow the theme.
 
+**Markdown preview.** A Markdown or plain-text document, saved or not, is shown as it will read in a panel on the right
+of the panes. Open it with the first button of the status bar, **View → Markdown Preview**, a right-click on the text or
+Ctrl+Shift+V; the same four hide it again. It follows the tab you are in and what you type: headings, lists and task
+lists, tables, quotes, code and front matter, as GitHub reads them. HTML is shown as it is written. The preview is
+read-only but for its checkboxes: a click on one, or Space once Tab has reached it, writes or removes the `x` in the text,
+as one change to undo. A click on a link opens a web page or an e-mail address with the system, goes to a heading of the
+document, or opens a file in a tab; any other link is refused. Images are shown when they are files found from the
+document's folder; the preview never fetches one from the network, and shows its description as a link instead. Drag the
+panel's edge to resize it. **»** hides it until you show it again, at the same place; **×** closes it, and it then opens where the caret
+is. F6 moves the keyboard to the panel and back, and Esc goes back to the text. The panel is closed when the editor starts.
+
+**Hex view of a document.** The same panel shows the bytes of the document you are in, saved or not, in the place of the
+preview: never both. Open it with the second button of the status bar, **View → Hex View**, a right-click on the text or
+Ctrl+Shift+H. Its header says which bytes they are: *On disk*, those of the file, while nothing is unsaved; *Not saved
+yet*, those that saving would write, in the document's encoding and with its line endings. It follows what you type,
+and a change of encoding or line endings. It is read-only. Bytes are selected and copied as in the hex viewer below.
+
 **Hex viewer.** A file that looks binary opens with a question: the read-only hex viewer (the default), as text
 anyway, or not at all. A file over 32 MB, the largest the editor opens as text, is offered the viewer alone.
 **File → Open as Hex…** opens any file there directly, whatever its size, and **Tools → Reopen as Hex** or
@@ -156,7 +177,7 @@ copies them as the column they were selected in shows them. Hex and text copies 
 
 **The status bar** shows, left to right:
 
-- the explorer's button, on the files page;
+- the buttons of the Markdown preview, the hex view and the explorer, on the files page;
 - the Vim mode;
 - the line and column;
 - the indentation;
@@ -169,15 +190,15 @@ The last five are buttons that change them: the font size lists the sizes to pic
 applies to every editor, as the zoom does.
 
 **Settings** apply at once and are remembered: the theme (light, dark or following the system), Vim mode, word wrap,
-the minimap beside the text (press or drag on it to scroll; off, a plain scrollbar is back), how far the resize keys
-move a splitter (2, 5 or 10% of the split from the menu, any step from 1 to 50 on the settings page), and the
-indentation and line endings a new document starts with. The rail on the left of the window has two icons: the files
+the minimap beside the text, the hex view and the Markdown preview (press or drag on it to scroll; off, a plain
+scrollbar is back), how far the resize keys move a splitter (2, 5 or 10% of the split from the menu, any step from 1
+to 50 on the settings page), and the indentation and line endings a new document starts with. The rail on the left of the window has two icons: the files
 at the top, the split editor itself, and the settings at the bottom, a page that shows all of them grouped into Text,
 Appearance, Editing and New files, each with its full range; *Text* also sets the font the editors and the hex view
 draw a file in, from the monospace faces the machine has. **Settings → All Settings** (Ctrl+,) opens that page too,
 and Esc goes back to the files. **View → Zoom In / Zoom Out / Reset Zoom** (Ctrl+=, Ctrl+-, Ctrl+0) sets the editor's
-font size, between 6 and 72, as the settings page's font size does. Ctrl+wheel over the text or the hex view zooms
-too, one size per notch: up zooms in, down zooms out. So does the touchpad's zoom gesture: spread two fingers to zoom
+font size, between 6 and 72, as the settings page's font size does. Ctrl+wheel over the text, the hex view or the Markdown
+preview zooms too, one size per notch: up zooms in, down zooms out. So does the touchpad's zoom gesture: spread two fingers to zoom
 in, pinch them to zoom out. **Help → About Enigma Text Editor** shows the version
 and the commit it was built from.
 

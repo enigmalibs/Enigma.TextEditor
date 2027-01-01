@@ -69,7 +69,7 @@
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
-      <!-- The minimap that takes the editor's vertical scrollbar's place. Thirty-six pixels, as in
+      <!-- The minimap that takes a vertical scrollbar's place. Thirty-six pixels, as in
            Enigma.GitClient: a trackpad aims with a thumb rather than a cursor, and a scrollbar-thin
            strip is a hairline to it. The caret is marked in the accent colour. -->
       <ControlTheme x:Key="{x:Type views:EditorMinimap}" TargetType="views:EditorMinimap">

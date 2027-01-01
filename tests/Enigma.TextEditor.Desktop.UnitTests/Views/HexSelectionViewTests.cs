@@ -32,17 +32,17 @@ public sealed class HexSelectionViewTests(HeadlessAvaloniaFixture fixture)
             MainWindow window = Show(harness);
             HexView view = Pane(window).HexView;
 
-            tab.HexSelection = new HexSelection(0x23, 0x0E, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0x23, 0x0E, HexColumn.Hex);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal((14, 15), Row(view, 0).SelectedBytes);
             Assert.Equal((0, 15), Row(view, 1).SelectedBytes);
             Assert.Equal((0, 3), Row(view, 2).SelectedBytes);
             Assert.Null(Row(view, 3).SelectedBytes);
-            Assert.Equal(tab.HexSelection, Row(view, 1).Selection);
+            Assert.Equal(tab.Hex.Selection, Row(view, 1).Selection);
 
             // The last row holds four bytes (0x60 to 0x63): a selection reaching it stops at its last.
-            tab.HexSelection = new HexSelection(0x5E, 0x63, HexColumn.Text);
+            tab.Hex.Selection = new HexSelection(0x5E, 0x63, HexColumn.Text);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal((14, 15), Row(view, 5).SelectedBytes);
@@ -61,7 +61,7 @@ public sealed class HexSelectionViewTests(HeadlessAvaloniaFixture fixture)
             MainWindow window = Show(harness);
             HexRowBlock row = Row(Pane(window).HexView, 1);
 
-            tab.HexSelection = new HexSelection(0x16, 0x19, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0x16, 0x19, HexColumn.Hex);
             Dispatcher.UIThread.RunJobs();
 
             (Rect hex, Rect text) = row.SelectionBands!.Value;
@@ -88,7 +88,7 @@ public sealed class HexSelectionViewTests(HeadlessAvaloniaFixture fixture)
             Assert.True(window.TryFindResource("EnigmaSelectionBrush", out object? selection));
             Assert.Same(selection, Row(view, 2).SelectionBrush);
 
-            tab.HexSelection = new HexSelection(0x20, 0x2F, HexColumn.Hex);
+            tab.Hex.Selection = new HexSelection(0x20, 0x2F, HexColumn.Hex);
             Dispatcher.UIThread.RunJobs();
             (Rect hex, Rect text) = Row(view, 2).SelectionBands!.Value;
 
@@ -105,7 +105,7 @@ public sealed class HexSelectionViewTests(HeadlessAvaloniaFixture fixture)
             }
 
             // Made in the text column, the full colour moves there.
-            tab.HexSelection = new HexSelection(0x20, 0x2F, HexColumn.Text);
+            tab.Hex.Selection = new HexSelection(0x20, 0x2F, HexColumn.Text);
             Dispatcher.UIThread.RunJobs();
 
             using (Frame frame = Frame.Capture(window))
@@ -134,7 +134,7 @@ public sealed class HexSelectionViewTests(HeadlessAvaloniaFixture fixture)
 
             pane.ActiveTab = first;
             Dispatcher.UIThread.RunJobs();
-            first.HexSelection = new HexSelection(2, 5, HexColumn.Text);
+            first.Hex.Selection = new HexSelection(2, 5, HexColumn.Text);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal((2, 5), Row(view, 0).SelectedBytes);
 
@@ -167,7 +167,7 @@ public sealed class HexSelectionViewTests(HeadlessAvaloniaFixture fixture)
             Assert.NotSame(left, right);
             Assert.Same(left.Document, right.Document);
 
-            left.HexSelection = new HexSelection(0, 3, HexColumn.Hex);
+            left.Hex.Selection = new HexSelection(0, 3, HexColumn.Hex);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal((0, 3), Row(leftView, 0).SelectedBytes);
