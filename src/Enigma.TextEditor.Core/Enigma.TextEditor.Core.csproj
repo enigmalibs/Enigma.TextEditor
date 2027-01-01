@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- Read/write JSON settings. Brings only Microsoft.Extensions.DependencyInjection.Abstractions. -->
     <PackageReference Include="Enigma.Configuration" />
+    <!-- The Markdown parser behind the preview: it keeps where each element is in the text. No dependency. -->
+    <PackageReference Include="Markdig" />
   </ItemGroup>
   <ItemGroup>
     <!-- For the few seams a test needs and the public API should not offer: a file write made to fail half-way. -->

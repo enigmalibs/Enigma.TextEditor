@@ -10,9 +10,11 @@
 
   <!-- Core (Enigma.TextEditor.Core) — no Avalonia dependency ever. Enigma.Configuration reads and
        writes the JSON settings; it brings only the DI abstractions, so Core stays free of the
-       hosting stack as well as of Avalonia. -->
+       hosting stack as well as of Avalonia. Markdig parses the Markdown the preview shows; it has no
+       dependency of its own. -->
   <ItemGroup>
     <PackageVersion Include="Enigma.Configuration" Version="1.0.0" />
+    <PackageVersion Include="Markdig" Version="1.5.1" />
   </ItemGroup>
 
   <!-- Desktop (Avalonia) — a version-coupled ecosystem: Avalonia, its Desktop/Fluent/Inter/Headless/
