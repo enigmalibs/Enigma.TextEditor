@@ -235,5 +235,16 @@ completion records live in `docs/done/<ID>.md`.
 | CODE-REVIEW-304B | [Low] Size in too-large message is off   | DONE      | docs/plan/CODE-REVIEW-304B.md |
 | CODE-REVIEW-3B96 | [Low] macOS path case handled two ways   | DONE      | docs/plan/CODE-REVIEW-3B96.md |
 | FEATURE-7470     | Release 1.26.0                           | DONE      | docs/plan/FEATURE-7470.md     |
+| FEATURE-99BC     | Markdown preview in a right panel        | TODO      | docs/plan/FEATURE-99BC.md     |
+| - PHASE01        | Markdown blocks with positions           | TODO      | (in FEATURE-99BC.md)          |
+| - PHASE02        | Markdown preview view                    | TODO      | (in FEATURE-99BC.md)          |
+| - PHASE03        | Right panel & its openers                | TODO      | (in FEATURE-99BC.md)          |
+| - PHASE04        | Checkboxes write the source              | TODO      | (in FEATURE-99BC.md)          |
+| - PHASE05        | Links & local images                     | TODO      | (in FEATURE-99BC.md)          |
+| FEATURE-9C73     | Hex view in the right panel              | TODO      | docs/plan/FEATURE-9C73.md     |
+| - PHASE01        | Hex view on its own view-model           | TODO      | (in FEATURE-9C73.md)          |
+| - PHASE02        | Bytes of the active document             | TODO      | (in FEATURE-9C73.md)          |
+| - PHASE03        | Hex in the panel & its openers           | TODO      | (in FEATURE-9C73.md)          |
+| FEATURE-89F5     | Release 1.27.0                           | TODO      | docs/plan/FEATURE-89F5.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
