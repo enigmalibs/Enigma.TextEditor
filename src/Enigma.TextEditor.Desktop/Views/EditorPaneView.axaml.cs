@@ -98,6 +98,9 @@ public partial class EditorPaneView : UserControl
     // of the text is on screen, and the one whose offset actually moves the view in AvaloniaEdit 12.
     private ScrollViewer? _scroll;
 
+    // What makes the minimap scroll the text, and show which part of it is on screen.
+    private readonly MinimapScroller _minimap;
+
     // From a buffer's arrival in the editor until the view is back where its tab left it. The offset the view goes
     // through meanwhile — the outgoing text's, cut to the new one's length — is not a place to remember for the tab.
     private bool _isRestoringScroll;
@@ -131,8 +134,8 @@ public partial class EditorPaneView : UserControl
 
         Editor.TemplateApplied += OnEditorTemplateApplied;
         SearchPanelTabOrder.Attach(Editor);
-        Minimap.ScrollRequested += OnMinimapScrollRequested;
-        Minimap.PointerWheelChanged += OnMinimapPointerWheelChanged;
+        _minimap = new MinimapScroller(Minimap);
+        _minimap.Reported += (_, _) => ReportCaretToMinimap();
 
         // Files dropped on the pane open in it; a tab dragged off the strip moves to the pane it is dropped on; the
         // editor's own menu acts on the text it was opened on. Each its own helper, listening for the pane's life.
@@ -555,48 +558,8 @@ public partial class EditorPaneView : UserControl
 
     private void OnEditorTemplateApplied(object? sender, TemplateAppliedEventArgs e)
     {
-        if (_scroll is not null)
-        {
-            _scroll.ScrollChanged -= OnEditorScrollChanged;
-        }
-
         _scroll = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
-
-        if (_scroll is not null)
-        {
-            _scroll.ScrollChanged += OnEditorScrollChanged;
-        }
-
-        ReportViewportToMinimap();
-    }
-
-    // Offset, extent and viewport all arrive here: a scroll, a longer document, a taller pane, a wrap.
-    private void OnEditorScrollChanged(object? sender, ScrollChangedEventArgs e) => ReportViewportToMinimap();
-
-    /// <summary>
-    /// Tells the minimap which part of the text is on screen, and where the caret is.
-    /// </summary>
-    /// <remarks>
-    /// The text area is a logical scrollable that counts in pixels, so the scroll viewer's offset,
-    /// extent and viewport are the document's own.
-    /// </remarks>
-    private void ReportViewportToMinimap()
-    {
-        double extent = _scroll?.Extent.Height ?? 0;
-
-        if ((_scroll is null) || (extent <= 0))
-        {
-            // Nothing to scroll: all of it is on screen, which is what a full window says.
-            Minimap.ViewportStart = 0;
-            Minimap.ViewportEnd = 1;
-        }
-        else
-        {
-            Minimap.ViewportStart = Math.Clamp(_scroll.Offset.Y / extent, 0, 1);
-            Minimap.ViewportEnd = Math.Clamp((_scroll.Offset.Y + _scroll.Viewport.Height) / extent, 0, 1);
-        }
-
-        ReportCaretToMinimap();
+        _minimap.Attach(_scroll);
     }
 
     // Measured where the caret's line is drawn, not by its number: with word wrap a long line takes
@@ -617,33 +580,6 @@ public partial class EditorPaneView : UserControl
         double top = Editor.TextArea.TextView.GetVisualTopByDocumentLine(line);
         Minimap.CaretPosition = Math.Clamp(top / extent, 0, 1);
     }
-
-    private void OnMinimapScrollRequested(object? sender, double start)
-    {
-        if (_scroll is null)
-        {
-            return;
-        }
-
-        _scroll.Offset = new Vector(_scroll.Offset.X, Math.Clamp(start * _scroll.Extent.Height, 0, FurthestOffset(_scroll)));
-    }
-
-    // The wheel over the map scrolls the text by what the wheel over the text does: the map stands where
-    // the scrollbar did, and the scrollbar passed the wheel on.
-    private void OnMinimapPointerWheelChanged(object? sender, PointerWheelEventArgs e)
-    {
-        if (_scroll is null)
-        {
-            return;
-        }
-
-        double step = ((ILogicalScrollable)Editor.TextArea.TextView).ScrollSize.Height;
-
-        _scroll.Offset = new Vector(_scroll.Offset.X, Math.Clamp(_scroll.Offset.Y - (e.Delta.Y * step), 0, FurthestOffset(_scroll)));
-        e.Handled = true;
-    }
-
-    private static double FurthestOffset(ScrollViewer scroll) => Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
 
     private void RestoreViewState()
     {

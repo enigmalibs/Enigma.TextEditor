@@ -1,6 +1,6 @@
 # FEATURE-8E40 — Minimap for the preview & hex view
 
-**Status:** TODO
+**Status:** IN PROGRESS
 **Type:** FEATURE
 **Run:** feature/2027-01-01-minimap-preview-hex
 
@@ -28,7 +28,7 @@ The Markdown preview and the hex view scroll with the same minimap as the text: 
 
 ## PHASE01 — Shared minimap scrolling
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 
