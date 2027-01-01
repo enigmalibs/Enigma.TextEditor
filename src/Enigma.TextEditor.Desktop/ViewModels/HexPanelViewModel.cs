@@ -18,9 +18,15 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 /// a save on Windows. No text document is larger than <see cref="DocumentFile.MaximumBytes"/>.
 /// </para>
 /// </remarks>
+/// <param name="preferences">The editor's font and size, which the rows are set in.</param>
 /// <param name="time">The clock a change is waited for on.</param>
-public sealed class HexPanelViewModel(TimeProvider time) : DocumentPanelViewModel<DocumentBytes>(time)
+public sealed class HexPanelViewModel(EditorPreferences preferences, TimeProvider time) : DocumentPanelViewModel<DocumentBytes>(time)
 {
+    /// <summary>
+    /// Gets the editor's font and its size.
+    /// </summary>
+    public EditorPreferences Preferences { get; } = preferences ?? throw new ArgumentNullException(nameof(preferences));
+
     /// <summary>
     /// Gets the bytes and the place in them.
     /// </summary>

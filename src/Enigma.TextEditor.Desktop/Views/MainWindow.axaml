@@ -168,6 +168,7 @@
     <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding Workspace.PreviousTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Explorer.ToggleCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+V" Command="{Binding Workspace.SidePanel.ToggleMarkdownCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+H" Command="{Binding Workspace.SidePanel.ToggleHexCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding Settings.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+Add" Command="{Binding Settings.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding Settings.ZoomOutCommand}" />
@@ -214,6 +215,9 @@
             <MenuItem x:Name="MarkdownPreviewItem" Header="_Markdown Preview" ToggleType="CheckBox" InputGesture="Ctrl+Shift+V"
                       IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown, Mode=OneWay}"
                       Command="{Binding Workspace.SidePanel.ToggleMarkdownCommand}" />
+            <MenuItem x:Name="HexViewItem" Header="_Hex View" ToggleType="CheckBox" InputGesture="Ctrl+Shift+H"
+                      IsChecked="{Binding Workspace.SidePanel.IsHexShown, Mode=OneWay}"
+                      Command="{Binding Workspace.SidePanel.ToggleHexCommand}" />
             <Separator />
             <MenuItem Header="Split _Right" Command="{Binding Workspace.SplitRightCommand}" views:VimHint.Keys="Ctrl+W v" />
             <MenuItem Header="Split _Down" Command="{Binding Workspace.SplitDownCommand}" views:VimHint.Keys="Ctrl+W s" />
@@ -291,6 +295,17 @@
                           ToolTip.ShowOnDisabled="True"
                           AutomationProperties.Name="Show or hide the Markdown preview">
               <ei:Icon Kind="MarkdownLogo" Size="15" />
+            </ToggleButton>
+            <ToggleButton x:Name="HexToggle"
+                          Classes="panelToggle"
+                          Focusable="False"
+                          IsVisible="{Binding Shell.IsFilesPage}"
+                          IsEnabled="{Binding Workspace.SidePanel.CanToggleHex}"
+                          IsChecked="{Binding Workspace.SidePanel.IsHexShown}"
+                          ToolTip.Tip="Hex View (Ctrl+Shift+H)"
+                          ToolTip.ShowOnDisabled="True"
+                          AutomationProperties.Name="Show or hide the hex view">
+              <ei:Icon Kind="Binary" Size="15" />
             </ToggleButton>
             <ToggleButton x:Name="ExplorerToggle"
                           Classes="panelToggle"

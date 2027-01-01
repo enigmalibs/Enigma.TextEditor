@@ -159,6 +159,7 @@ public partial class MainWindow : Window
             ShowPage(_viewModel);
             SizeExplorer(_viewModel.Explorer.IsVisible);
             SizeSidePanel(_viewModel.Workspace.SidePanel.IsShown);
+            SidePanel.Attach(_viewModel.Workspace.Vim);
         }
 
         base.OnDataContextChanged(e);

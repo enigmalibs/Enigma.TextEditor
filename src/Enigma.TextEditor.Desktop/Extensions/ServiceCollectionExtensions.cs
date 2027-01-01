@@ -198,6 +198,7 @@ public static class ServiceCollectionExtensions
             services.TryAddSingleton(TimeProvider.System);
             services.AddSingleton<ILinkLauncher, LinkLauncher>();
             services.AddSingleton<MarkdownPreviewViewModel>();
+            services.AddSingleton<HexPanelViewModel>();
             services.AddSingleton<SidePanelViewModel>();
             services.AddSingleton<IFileExplorerPrompts, FileExplorerPrompts>();
 

@@ -171,7 +171,7 @@ public sealed class HexPanelViewModelTests(HeadlessAvaloniaFixture fixture)
 
     private static HexPanelViewModel Show(EditorHarness harness, DocumentViewModel document)
     {
-        HexPanelViewModel panel = new(harness.Clock);
+        HexPanelViewModel panel = new(harness.Preferences, harness.Clock);
         panel.Follow(document);
         panel.Show();
 

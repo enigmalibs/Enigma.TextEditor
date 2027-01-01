@@ -67,7 +67,8 @@ This keeps the report private between you and the maintainers while it is triage
 The following are in scope:
 
 - the way Enigma.TextEditor reads a file: the binary and size checks, the encoding detection and decoding, and the
-  hex viewer, including the bytes it copies to the clipboard from a selection and the 1 MB limit on those copies;
+  hex viewer, in a tab or beside the text, including the bytes it copies to the clipboard from a selection and the
+  1 MB limit on those copies;
 - the way it follows the open files on the disk: it looks at each of them twice a second and, when another program has
   changed one, reads it again and puts its new text in the tab, without asking;
 - the way it writes a file back, in its encoding and with its line endings: the temporary file it writes beside it

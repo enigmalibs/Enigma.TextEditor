@@ -1,6 +1,6 @@
 # FEATURE-9C73 — Hex view in the right panel
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-01-right-panel-markdown-hex
 
@@ -65,7 +65,7 @@ The bytes of the document being edited can be seen beside its text, whether it w
 
 ## PHASE03 — Hex in the panel & its openers
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

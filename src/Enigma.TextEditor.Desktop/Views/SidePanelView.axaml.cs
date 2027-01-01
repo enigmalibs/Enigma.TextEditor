@@ -1,6 +1,8 @@
 using System;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Enigma.TextEditor.Desktop.Services;
+using Enigma.TextEditor.Desktop.ViewModels;
 
 namespace Enigma.TextEditor.Desktop.Views;
 
@@ -35,9 +37,30 @@ public partial class SidePanelView : UserControl
     internal MarkdownPreviewView MarkdownView => MarkdownPreview;
 
     /// <summary>
+    /// Gets the hex view.
+    /// </summary>
+    internal HexView HexView => HexPanel.HexView;
+
+    /// <summary>
     /// Gives the keyboard to what the panel holds.
     /// </summary>
-    internal void FocusContent() => MarkdownPreview.FocusContent();
+    internal void FocusContent()
+    {
+        if (DataContext is SidePanelViewModel { IsHex: true })
+        {
+            HexPanel.FocusContent();
+        }
+        else
+        {
+            MarkdownPreview.FocusContent();
+        }
+    }
+
+    /// <summary>
+    /// Hands the panel the Vim session, for the keys that move through the hex view.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    internal void Attach(IVimSession session) => HexPanel.HexView.Attach(session);
 
     // Bubbled up from the view: what has its own use for a key takes it first.
     private void OnKeyDown(object? sender, KeyEventArgs e)

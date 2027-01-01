@@ -103,6 +103,14 @@ public partial class HexView : UserControl
         }
 
         int target = Math.Clamp(row, 0, Rows.ItemCount - 1);
+
+        // The arrow keys leave the keyboard on a row, and a row scrolled far away is taken apart: the keyboard would go
+        // with it. The list itself stays.
+        if (Rows.IsKeyboardFocusWithin)
+        {
+            Rows.Focus();
+        }
+
         Rows.SelectedIndex = target;
         Rows.ScrollIntoView(target);
     }

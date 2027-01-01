@@ -132,7 +132,7 @@ and the caret is on the last line, on screen (`G`, or Ctrl+End): the view then f
 clears the tab's undo history. Unsaved changes are never replaced: the status line says that the file changed, and
 saving asks before it overwrites it, also when the file changed while the editor was closed. Saving under the name of
 another file that is already there (`:w other.txt`) asks too. A deleted file keeps its tab, which follows the file
-again if it comes back. The hex viewer does not follow changes.
+again if it comes back. A hex tab does not follow changes; the hex view beside a text does.
 
 Closing a document with unsaved changes asks whether to save them. Quitting does not: the tabs, the splits and every
 unsaved change, untitled documents included, are kept, and the next start brings them back as they were, files named
@@ -156,6 +156,12 @@ document's folder; the preview never fetches one from the network, and shows its
 panel's edge to resize it. **»** hides it until you show it again, at the same place; **×** closes it, and it then opens where the caret
 is. F6 moves the keyboard to the panel and back, and Esc goes back to the text. The panel is closed when the editor starts.
 
+**Hex view of a document.** The same panel shows the bytes of the document you are in, saved or not, in the place of the
+preview: never both. Open it with the second button of the status bar, **View → Hex View**, a right-click on the text or
+Ctrl+Shift+H. Its header says which bytes they are: *On disk*, those of the file, while nothing is unsaved; *Not saved
+yet*, those that saving would write, in the document's encoding and with its line endings. It follows what you type,
+and a change of encoding or line endings. It is read-only. Bytes are selected and copied as in the hex viewer below.
+
 **Hex viewer.** A file that looks binary opens with a question: the read-only hex viewer (the default), as text
 anyway, or not at all. A file over 32 MB, the largest the editor opens as text, is offered the viewer alone.
 **File → Open as Hex…** opens any file there directly, whatever its size, and **Tools → Reopen as Hex** or
@@ -167,7 +173,7 @@ copies them as the column they were selected in shows them. Hex and text copies 
 
 **The status bar** shows, left to right:
 
-- the Markdown preview's button and the explorer's, on the files page;
+- the buttons of the Markdown preview, the hex view and the explorer, on the files page;
 - the Vim mode;
 - the line and column;
 - the indentation;

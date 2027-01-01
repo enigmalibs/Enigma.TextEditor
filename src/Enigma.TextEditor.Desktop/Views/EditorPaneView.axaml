@@ -255,6 +255,9 @@
           <MenuItem x:Name="MenuMarkdownPreview" Header="_Markdown Preview" ToggleType="CheckBox" InputGesture="Ctrl+Shift+V"
                     IsChecked="{Binding SidePanel.IsMarkdownShown, Mode=OneWay}" Command="{Binding SidePanel.ToggleMarkdownCommand}"
                     Click="OnPanelItemClick" />
+          <MenuItem x:Name="MenuHexView" Header="_Hex View" ToggleType="CheckBox" InputGesture="Ctrl+Shift+H"
+                    IsChecked="{Binding SidePanel.IsHexShown, Mode=OneWay}" Command="{Binding SidePanel.ToggleHexCommand}"
+                    Click="OnPanelItemClick" />
         </ContextMenu>
       </edit:TextEditor.ContextMenu>
     </edit:TextEditor>

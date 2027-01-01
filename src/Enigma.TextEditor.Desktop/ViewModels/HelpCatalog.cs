@@ -205,6 +205,7 @@ public static class HelpCatalog
             Keys("Ctrl+Shift+E", "Show or hide the explorer"),
             Keys("Esc", "Back to the text, from the explorer"),
             Keys("Ctrl+Shift+V", "Show or hide the Markdown preview"),
+            Keys("Ctrl+Shift+H", "Show or hide the hex view of this document"),
             Keys("F6", "To the panel on the right, and back to the text"),
             Keys("Esc", "Back to the text, from the panel on the right"),
             Keys("Ctrl+,", "Settings"),

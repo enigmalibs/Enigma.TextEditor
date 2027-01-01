@@ -14,4 +14,9 @@ public enum SidePanelContent
     /// The active document as Markdown.
     /// </summary>
     Markdown,
+
+    /// <summary>
+    /// The active document as its bytes.
+    /// </summary>
+    Hex,
 }

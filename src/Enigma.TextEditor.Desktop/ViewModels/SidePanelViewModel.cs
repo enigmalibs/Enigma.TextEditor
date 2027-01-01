@@ -25,10 +25,13 @@ public sealed class SidePanelViewModel : ObservableObject
     /// Initializes a new instance of the <see cref="SidePanelViewModel"/> class, closed.
     /// </summary>
     /// <param name="markdown">The Markdown preview.</param>
-    public SidePanelViewModel(MarkdownPreviewViewModel markdown)
+    /// <param name="hex">The hex view.</param>
+    public SidePanelViewModel(MarkdownPreviewViewModel markdown, HexPanelViewModel hex)
     {
         Markdown = markdown ?? throw new ArgumentNullException(nameof(markdown));
+        Hex = hex ?? throw new ArgumentNullException(nameof(hex));
         ToggleMarkdownCommand = new RelayCommand(() => IsMarkdownShown = !IsMarkdownShown, () => CanToggleMarkdown);
+        ToggleHexCommand = new RelayCommand(() => IsHexShown = !IsHexShown, () => CanToggleHex);
         HideCommand = new RelayCommand(Hide, () => IsShown);
         CloseCommand = new RelayCommand(Close, () => Content != SidePanelContent.None);
     }
@@ -37,6 +40,11 @@ public sealed class SidePanelViewModel : ObservableObject
     /// Gets the Markdown preview.
     /// </summary>
     public MarkdownPreviewViewModel Markdown { get; }
+
+    /// <summary>
+    /// Gets the hex view.
+    /// </summary>
+    public HexPanelViewModel Hex { get; }
 
     /// <summary>
     /// Gets what the panel holds, on screen or hidden.
@@ -54,6 +62,7 @@ public sealed class SidePanelViewModel : ObservableObject
     public string Title => Content switch
     {
         SidePanelContent.Markdown => "Markdown Preview",
+        SidePanelContent.Hex => "Hex View",
         _ => string.Empty,
     };
 
@@ -76,6 +85,31 @@ public sealed class SidePanelViewModel : ObservableObject
     /// Gets a value indicating whether the Markdown preview can be shown for the active document, or hidden.
     /// </summary>
     public bool CanToggleMarkdown => IsMarkdownShown || MarkdownPreviewViewModel.CanShow(_tab?.Document);
+
+    /// <summary>
+    /// Gets a value indicating whether the panel holds the hex view, on screen or hidden.
+    /// </summary>
+    public bool IsHex => Content == SidePanelContent.Hex;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the hex view is on screen. Setting it opens the view, in the place of any
+    /// other one, or hides the panel.
+    /// </summary>
+    public bool IsHexShown
+    {
+        get => IsShown && IsHex;
+        set => Turn(SidePanelContent.Hex, value);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether the hex view can be shown for the active document, or hidden.
+    /// </summary>
+    public bool CanToggleHex => IsHexShown || HexPanelViewModel.CanShow(_tab?.Document);
+
+    /// <summary>
+    /// Gets <em>View → Hex View</em>.
+    /// </summary>
+    public RelayCommand ToggleHexCommand { get; }
 
     /// <summary>
     /// Gets <em>View → Markdown Preview</em>.
@@ -119,6 +153,7 @@ public sealed class SidePanelViewModel : ObservableObject
 
         Markdown.Follow(tab?.Document);
         Markdown.StartAt(tab?.CaretOffset ?? 0);
+        Hex.Follow(tab?.Document);
         RefreshOpeners();
     }
 
@@ -158,6 +193,10 @@ public sealed class SidePanelViewModel : ObservableObject
 
                 Markdown.Show();
                 break;
+
+            case SidePanelContent.Hex:
+                Hex.Show();
+                break;
         }
 
         IsShown = true;
@@ -170,6 +209,7 @@ public sealed class SidePanelViewModel : ObservableObject
         // see that it was there.
         IsShown = false;
         Markdown.Hide();
+        Hex.Hide();
         RefreshOpeners();
     }
 
@@ -181,7 +221,11 @@ public sealed class SidePanelViewModel : ObservableObject
         RefreshOpeners();
     }
 
-    private void CloseContent() => Markdown.Close();
+    private void CloseContent()
+    {
+        Markdown.Close();
+        Hex.Close();
+    }
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -197,7 +241,11 @@ public sealed class SidePanelViewModel : ObservableObject
         OnPropertyChanged(nameof(IsMarkdown));
         OnPropertyChanged(nameof(IsMarkdownShown));
         OnPropertyChanged(nameof(CanToggleMarkdown));
+        OnPropertyChanged(nameof(IsHex));
+        OnPropertyChanged(nameof(IsHexShown));
+        OnPropertyChanged(nameof(CanToggleHex));
         ToggleMarkdownCommand.NotifyCanExecuteChanged();
+        ToggleHexCommand.NotifyCanExecuteChanged();
         HideCommand.NotifyCanExecuteChanged();
         CloseCommand.NotifyCanExecuteChanged();
     }

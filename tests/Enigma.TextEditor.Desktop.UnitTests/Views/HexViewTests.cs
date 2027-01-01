@@ -99,6 +99,26 @@ public sealed class HexViewTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void AfterAnArrowKey_GoingFarAway_KeepsTheKeyboardInTheRows()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            EditorTabViewModel tab = (await harness.Workspace.OpenHexAsync(harness.Folder.Write("big.bin", new byte[64 * 1024])))!;
+            MainWindow window = Show(harness);
+            EditorPaneView pane = window.GetVisualDescendants().OfType<EditorPaneView>().Single();
+
+            window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+            window.KeyTextInput("G");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(4095, tab.Hex.Row);
+            Assert.True(pane.HexView.RowList.IsKeyboardFocusWithin);
+
+            window.KeyTextInput("k");
+            Assert.Equal(4094, tab.Hex.Row);
+            window.Close();
+        });
+
+    [Fact]
     public void AMegabyteFile_RealizesOnlyAScreenful_AndGReachesTheLastRow()
         => fixture.RunAsync(async () =>
         {

@@ -36,7 +36,7 @@ internal sealed class EditorHarness : IDisposable
         ExCommands = new ExCommandHandler(Shutdown, StatusLine, Help, Languages, LanguagePicker);
         WindowCommands = new WindowCommandHandler(ExCommands, StatusLine);
         Intake = new FileIntake(Documents, Registry, Prompts, StatusLine);
-        SidePanel = new SidePanelViewModel(new MarkdownPreviewViewModel(Preferences, Links, StatusLine, Clock));
+        SidePanel = new SidePanelViewModel(new MarkdownPreviewViewModel(Preferences, Links, StatusLine, Clock), new HexPanelViewModel(Preferences, Clock));
         Workspace = new WorkspaceViewModel(Documents, Registry, Intake, Unsaved, StatusLine, Vim, VimShared, Preferences, ExCommands, WindowCommands, Clipboard, SidePanel);
         Explorer = new FileExplorerViewModel(Workspace, Prompts, ExplorerPrompts, Messages, Trash, ExplorerLog);
         StatusBar = new StatusBarViewModel(Workspace, StatusLine);
