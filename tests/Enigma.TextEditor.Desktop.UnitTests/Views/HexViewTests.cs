@@ -117,17 +117,17 @@ public sealed class HexViewTests(HeadlessAvaloniaFixture fixture)
 
             window.KeyTextInput("G");
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(65535, tab.HexRow);
+            Assert.Equal(65535, tab.Hex.Row);
             Assert.Equal("Offset 0x000FFFF0", window.FindControl<TextBlock>("CaretStatus")?.Text);
 
             window.KeyTextInput("gg");
             window.KeyTextInput("jj");
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(2, tab.HexRow);
+            Assert.Equal(2, tab.Hex.Row);
 
             window.KeyTextInput("k");
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(1, tab.HexRow);
+            Assert.Equal(1, tab.Hex.Row);
             window.Close();
         });
 

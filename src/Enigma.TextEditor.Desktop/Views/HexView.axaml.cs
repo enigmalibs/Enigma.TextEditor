@@ -23,13 +23,14 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// <para>
 /// The mouse selects bytes, in the hex column or in the text column: a press selects the byte under the pointer,
 /// a drag extends the selection without leaving the column it started in, and Shift with a press extends it from
-/// where it started. The tab holds the selection; each row paints its own part of it (<see cref="HexRowBlock"/>).
+/// where it started. The view-model holds the selection; each row paints its own part of it (<see cref="HexRowBlock"/>).
 /// </para>
 /// <para>
 /// The list's own keys move through the rows — arrows, Page Up and Down, Home and End — and with Vim
 /// on, so do <c>j</c>, <c>k</c>, <c>gg</c> and <c>G</c>. Every other key goes to a Vim engine over an
 /// empty buffer (<see cref="HexVimBuffer"/>), so that <c>:q</c>, <c>:bn</c>, <c>:sp</c> and
-/// <c>Ctrl+W</c> work here as they do in a text tab.
+/// <c>Ctrl+W</c> work here as they do in a text tab. Outside a pane there is nothing for these to act on, and no engine:
+/// only the keys that move through the rows do anything.
 /// </para>
 /// </remarks>
 public partial class HexView : UserControl
@@ -37,6 +38,8 @@ public partial class HexView : UserControl
     private EditorPaneViewModel? _pane;
     private IVimSession? _session;
     private VimEngine? _engine;
+    private HexViewModel? _hex;
+    private Vector _offset;
     private bool _pendingG;
     private bool _dragging;
 
@@ -104,6 +107,55 @@ public partial class HexView : UserControl
         Rows.ScrollIntoView(target);
     }
 
+    /// <summary>
+    /// Hands the view a session without a pane: for the keys that move with Vim on, and what it has to say.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    internal void Attach(IVimSession session) => _session = session ?? throw new ArgumentNullException(nameof(session));
+
+    /// <inheritdoc />
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        if (_hex is not null)
+        {
+            _hex.Replacing -= OnReplacing;
+            _hex.Replaced -= OnReplaced;
+            _hex.PropertyChanged -= OnHexPropertyChanged;
+        }
+
+        _hex = DataContext as HexViewModel;
+
+        if (_hex is not null)
+        {
+            _hex.Replacing += OnReplacing;
+            _hex.Replaced += OnReplaced;
+            _hex.PropertyChanged += OnHexPropertyChanged;
+        }
+
+        base.OnDataContextChanged(e);
+    }
+
+    // Cleared: an empty list keeps its offset, and the next bytes would start there.
+    private void OnHexPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if ((e.PropertyName == nameof(HexViewModel.Document)) && (_hex?.Document is null) && (Rows.Scroll is { } scroll))
+        {
+            scroll.Offset = default;
+        }
+    }
+
+    private void OnReplacing(object? sender, EventArgs e) => _offset = Rows.Scroll?.Offset ?? default;
+
+    // The list starts over with its new rows. They are as tall as the old ones, so the same offset is the same place.
+    private void OnReplaced(object? sender, EventArgs e)
+    {
+        if ((Rows.Scroll is { } scroll) && (scroll.Offset != _offset))
+        {
+            Rows.UpdateLayout();
+            scroll.Offset = _offset;
+        }
+    }
+
     private VimEngine CreateEngine(EditorPaneViewModel pane)
     {
         VimEngine engine = new(
@@ -120,35 +172,30 @@ public partial class HexView : UserControl
         return engine;
     }
 
-    private bool VimIsOn => (_engine is not null) && (_session?.IsEnabled == true);
+    private bool VimIsOn => _session?.IsEnabled == true;
 
     private void OnRowsKeyDown(object? sender, KeyEventArgs e)
     {
         // While a ':' line or a Ctrl+W is pending, every key belongs to the engine — Enter, Esc and
         // Backspace included, which the list would otherwise take.
-        if (VimIsOn && _engine!.HasPendingSequence && (VimEditorBehavior.Translate(e) is { } pending))
+        if (VimIsOn && (_engine?.HasPendingSequence == true) && (VimEditorBehavior.Translate(e) is { } pending))
         {
             e.Handled = _engine.HandleKey(pending);
             return;
         }
 
         // Ctrl+C: the selected bytes, as the column they were selected in shows them.
-        if ((e.Key == Key.C) && (e.KeyModifiers == KeyModifiers.Control) && (DataContext is EditorTabViewModel { HexSelection: { } selection }))
+        if ((e.Key == Key.C) && (e.KeyModifiers == KeyModifiers.Control) && (DataContext is HexViewModel { Selection: { } selection }))
         {
             CopyBytes(selection.Column);
             e.Handled = true;
             return;
         }
 
-        if (!VimIsOn)
-        {
-            return;
-        }
-
         // Ctrl+W: the window prefix.
-        if ((e.Key == Key.W) && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        if (VimIsOn && (_engine is not null) && (e.Key == Key.W) && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
-            e.Handled = _engine!.HandleKey(VimKey.Typed('w', VimModifiers.Control));
+            e.Handled = _engine.HandleKey(VimKey.Typed('w', VimModifiers.Control));
         }
     }
 
@@ -163,9 +210,9 @@ public partial class HexView : UserControl
 
         foreach (char character in e.Text)
         {
-            if (_engine!.HasPendingSequence || !Navigate(character))
+            if ((_engine?.HasPendingSequence == true) || !Navigate(character))
             {
-                _engine.HandleKey(VimKey.Typed(character));
+                _engine?.HandleKey(VimKey.Typed(character));
             }
         }
     }
@@ -176,7 +223,7 @@ public partial class HexView : UserControl
     {
         PointerPointProperties button = e.GetCurrentPoint(Rows).Properties;
 
-        if ((DataContext is not EditorTabViewModel { Document.Hex: { } } tab)
+        if ((DataContext is not HexViewModel { Document: { } } hex)
             || !(button.IsLeftButtonPressed || button.IsRightButtonPressed)
             || ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is null))
         {
@@ -186,11 +233,11 @@ public partial class HexView : UserControl
 
         if (button.IsRightButtonPressed)
         {
-            SelectForMenu(tab, e);
+            SelectForMenu(hex, e);
             return;
         }
 
-        HexSelection? current = tab.HexSelection;
+        HexSelection? current = hex.Selection;
         bool extend = e.KeyModifiers.HasFlag(KeyModifiers.Shift) && current.HasValue;
 
         if (ByteUnder(e, extend ? current!.Value.Column : null, scroll: false) is not { } hit)
@@ -198,7 +245,7 @@ public partial class HexView : UserControl
             return;
         }
 
-        Select(tab, extend ? current!.Value.ExtendedTo(hit.Offset) : HexSelection.At(hit.Offset, hit.Column));
+        Select(hex, extend ? current!.Value.ExtendedTo(hit.Offset) : HexSelection.At(hit.Offset, hit.Column));
 
         Rows.Focus(NavigationMethod.Pointer);
         e.Pointer.Capture(Rows);
@@ -210,14 +257,14 @@ public partial class HexView : UserControl
     // bottom, the rows scroll by one at each move.
     private void OnRowsPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (!_dragging || (DataContext is not EditorTabViewModel { HexSelection: { } selection } tab))
+        if (!_dragging || (DataContext is not HexViewModel { Selection: { } selection } hex))
         {
             return;
         }
 
         if (ByteUnder(e, selection.Column, scroll: true) is { } hit)
         {
-            Select(tab, selection.ExtendedTo(hit.Offset));
+            Select(hex, selection.ExtendedTo(hit.Offset));
         }
 
         e.Handled = true;
@@ -238,11 +285,11 @@ public partial class HexView : UserControl
     // A right press inside the selection keeps it for the menu that opens; anywhere else, the byte under the pointer
     // is what the menu acts on. Handled either way, so the list does not move its own row selection too; the
     // release that follows still opens the menu.
-    private void SelectForMenu(EditorTabViewModel tab, PointerPressedEventArgs e)
+    private void SelectForMenu(HexViewModel hex, PointerPressedEventArgs e)
     {
-        if (ByteUnder(e, null, scroll: false) is { } hit && (tab.HexSelection?.Contains(hit.Offset) != true))
+        if (ByteUnder(e, null, scroll: false) is { } hit && (hex.Selection?.Contains(hit.Offset) != true))
         {
-            Select(tab, HexSelection.At(hit.Offset, hit.Column));
+            Select(hex, HexSelection.At(hit.Offset, hit.Column));
         }
 
         Rows.Focus(NavigationMethod.Pointer);
@@ -252,7 +299,7 @@ public partial class HexView : UserControl
     // What can run is read as the menu opens, and Ctrl+C is shown on the item it does.
     private void OnRowsMenuOpening(object? sender, CancelEventArgs e)
     {
-        HexSelection? selection = (DataContext as EditorTabViewModel)?.HexSelection;
+        HexSelection? selection = (DataContext as HexViewModel)?.Selection;
         KeyGesture copy = new(Key.C, KeyModifiers.Control);
 
         MenuCopyHex.IsEnabled = selection.HasValue;
@@ -275,21 +322,21 @@ public partial class HexView : UserControl
         Rows.Focus();
     }
 
-    // The selected bytes as one of the two columns shows them: the tab reads and formats them.
+    // The selected bytes as one of the two columns shows them: the view-model reads and formats them.
     // Not awaited: a click or a keystroke has nowhere to return a task to, and a failure reaches the safety net.
     private void CopyBytes(HexColumn format)
     {
-        if (DataContext is EditorTabViewModel tab)
+        if (DataContext is HexViewModel hex)
         {
-            ToClipboardAsync(tab.CopyHexSelectionAsync(format)).Forget();
+            ToClipboardAsync(hex.CopySelectionAsync(format)).Forget();
         }
     }
 
     private void CopyRange()
     {
-        if (DataContext is EditorTabViewModel tab)
+        if (DataContext is HexViewModel hex)
         {
-            ToClipboardAsync(Task.FromResult(tab.CopyHexRange())).Forget();
+            ToClipboardAsync(Task.FromResult(hex.CopyRange())).Forget();
         }
     }
 
@@ -308,9 +355,9 @@ public partial class HexView : UserControl
         }
     }
 
-    private void Select(EditorTabViewModel tab, HexSelection selection)
+    private void Select(HexViewModel hex, HexSelection selection)
     {
-        tab.HexSelection = selection;
+        hex.Selection = selection;
         Rows.SelectedIndex = (int)(selection.Active / HexFormatter.BytesPerRow);
     }
 
@@ -319,7 +366,7 @@ public partial class HexView : UserControl
     // past that, brought into view.
     private (long Offset, HexColumn Column)? ByteUnder(PointerEventArgs e, HexColumn? within, bool scroll)
     {
-        if ((DataContext is not EditorTabViewModel { Document.Hex: { Length: > 0 } hex }) || (Rows.ItemCount == 0))
+        if ((DataContext is not HexViewModel { Document: { Length: > 0 } document }) || (Rows.ItemCount == 0))
         {
             return null;
         }
@@ -338,7 +385,7 @@ public partial class HexView : UserControl
         }
 
         (HexColumn column, int byteInRow) = block.ByteAt(e.GetPosition(block).X, within);
-        long offset = Math.Min(HexRows.OffsetOf(row) + byteInRow, hex.Length - 1);
+        long offset = Math.Min(HexRows.OffsetOf(row) + byteInRow, document.Length - 1);
 
         return (offset, column);
     }

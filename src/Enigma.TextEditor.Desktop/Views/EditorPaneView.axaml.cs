@@ -689,9 +689,9 @@ public partial class EditorPaneView : UserControl
                     RestoreScroll(tab);
                 }
 
-                if (tab.Document.IsHex && (tab.HexRow >= 0))
+                if (tab.Document.IsHex && (tab.Hex.Row >= 0))
                 {
-                    Hex.GoTo(tab.HexRow);
+                    Hex.GoTo(tab.Hex.Row);
                 }
 
                 FocusEditor();

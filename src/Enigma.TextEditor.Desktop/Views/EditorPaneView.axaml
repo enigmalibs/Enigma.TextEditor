@@ -216,7 +216,7 @@
            IsVisible="{Binding IsHexActive}"
            TextElement.FontFamily="{Binding Preferences.FontFamily}"
            TextElement.FontSize="{Binding Preferences.FontSize}">
-      <views:HexView x:Name="Hex" DataContext="{Binding ActiveTab}" />
+      <views:HexView x:Name="Hex" DataContext="{Binding ActiveTab.Hex}" />
     </Panel>
 
     <!-- The text and its minimap, which stands in for the vertical scrollbar: the editor's own is

@@ -113,7 +113,7 @@ public sealed class WorkspaceSession
                     Math.Max(tab.CaretOffset, 0),
                     Offset(tab.VerticalScrollOffset),
                     Offset(tab.HorizontalScrollOffset),
-                    Math.Max(tab.HexRow, -1),
+                    Math.Max(tab.Hex.Row, -1),
                     Math.Max(tab.TopLine, 0),
                     Offset(tab.TopLineOffset)));
             }
@@ -220,7 +220,7 @@ public sealed class WorkspaceSession
                 CaretOffset = Math.Min(tab.CaretOffset, document.Document.TextLength),
                 VerticalScrollOffset = tab.VerticalScrollOffset,
                 HorizontalScrollOffset = tab.HorizontalScrollOffset,
-                HexRow = tab.HexRow,
+                Hex = { Row = tab.HexRow },
                 TopLine = tab.TopLine,
                 TopLineOffset = tab.TopLineOffset,
             };
