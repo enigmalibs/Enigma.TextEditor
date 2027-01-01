@@ -5,7 +5,10 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop) and
 [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.26** — your text is safer: a session that cannot be read is set aside instead of overwritten,
+> **What's new in 1.27** — a panel on the right of the panes shows the document you are in, saved or not, as Markdown or
+> as its bytes: open either from the status bar, the View menu or a right-click on the text. Ticking a checkbox in the
+> Markdown preview writes its `x` in the text. Resize the panel, hide it for a moment, or close it with its ×. 1.26 made
+> your text safer: a session that cannot be read is set aside instead of overwritten,
 > closing the window while the editor starts loses nothing, and `:w other.txt` and unsaved text brought back after a
 > restart ask before they replace a file. Vim's commands treat an emoji as one character, a tab comes back where you
 > had scrolled it, and Linux gets a monospace font by default. 1.25 brought an open file that another program changes
@@ -41,7 +44,7 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 > its dark tile, and a Windows installer: `packaging\windows\buildmsi.ps1`
 > builds an MSI that installs the editor for all users, with a desktop and a program-menu shortcut, and replaces a
 > version installed from an earlier MSI. 1.13 brought a file explorer on the left
-> of the panes, shown with the status bar's first button, **View → Explorer** or Ctrl+Shift+E: open a folder, open its
+> of the panes, shown with a button on the status bar, **View → Explorer** or Ctrl+Shift+E: open a folder, open its
 > files with a double-click, and create, rename and delete files and folders, to the Recycle Bin or the trash after
 > asking; a new tab on a double-click of the empty part of a tab strip; and the mouse wheel scrolling a strip too
 > narrow for its tabs. 1.12 brought splitting a

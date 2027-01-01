@@ -1,6 +1,6 @@
 # FEATURE-89F5 — Release 1.27.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-01-right-panel-markdown-hex
 

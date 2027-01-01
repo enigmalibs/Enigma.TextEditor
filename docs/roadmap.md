@@ -245,6 +245,6 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | Hex view on its own view-model           | DONE      | (in FEATURE-9C73.md)          |
 | - PHASE02        | Bytes of the active document             | DONE      | (in FEATURE-9C73.md)          |
 | - PHASE03        | Hex in the panel & its openers           | DONE      | (in FEATURE-9C73.md)          |
-| FEATURE-89F5     | Release 1.27.0                           | TODO      | docs/plan/FEATURE-89F5.md     |
+| FEATURE-89F5     | Release 1.27.0                           | DONE      | docs/plan/FEATURE-89F5.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
