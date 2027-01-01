@@ -43,6 +43,12 @@ A minor release that adds a panel on the right of the panes. It shows the docume
 - **F6** moves the keyboard to the panel and back; **Esc** goes back to the text.
 - **It is closed when the editor starts.**
 
+### Minimap
+
+- **The hex view has the minimap of the text,** in a hex tab and in the panel. Press or drag on it to scroll; the mark is
+  the current row.
+- **Settings → Minimap** turns them all off together, and brings the scrollbars back.
+
 ### Hex tabs
 
 - **`G` and `gg` keep the keyboard in the rows** after an arrow key. In a long file, the keys did nothing afterwards

@@ -10,6 +10,7 @@
     <Panel IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNull}}">
       <views:HexView x:Name="Hex"
                      DataContext="{Binding Hex}"
+                     ShowMinimap="{Binding $parent[views:HexPanelView].((vm:HexPanelViewModel)DataContext).Preferences.ShowMinimap, FallbackValue=False}"
                      FontFamily="{Binding $parent[views:HexPanelView].((vm:HexPanelViewModel)DataContext).Preferences.FontFamily, FallbackValue={x:Static FontFamily.Default}}"
                      FontSize="{Binding $parent[views:HexPanelView].((vm:HexPanelViewModel)DataContext).Preferences.FontSize, FallbackValue=14}" />
     </Panel>

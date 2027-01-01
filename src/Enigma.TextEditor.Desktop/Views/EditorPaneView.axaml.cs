@@ -4,7 +4,6 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -71,13 +70,6 @@ public partial class EditorPaneView : UserControl
     /// that both gestures move it alike.
     /// </summary>
     internal const double TabStripWheelStep = 50;
-
-    /// <summary>
-    /// The editor's vertical scrollbar for the minimap setting: hidden while the minimap stands in for
-    /// it, shown when needed otherwise.
-    /// </summary>
-    public static readonly IValueConverter VerticalScrollBarFor =
-        new FuncValueConverter<bool, ScrollBarVisibility>(minimap => minimap ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto);
 
     /// <summary>
     /// The pointer worn while a tab is carried, made once: a cursor is a platform handle, not a value, and a drag asks

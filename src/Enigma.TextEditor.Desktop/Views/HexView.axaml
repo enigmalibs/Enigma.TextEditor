@@ -29,35 +29,44 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- A ListBox for its virtualization: only the rows on screen are realized, and each is read and
-       formatted only when it is. Focusable explicitly: a ListBox is not by default in
-       Avalonia 12, and the rows are where the hex view's keys arrive. -->
-  <ListBox x:Name="Rows"
-           Focusable="True"
-           ItemsSource="{Binding Document.Rows, FallbackValue={x:Null}}"
-           SelectedIndex="{Binding Row}"
-           Background="Transparent"
-           BorderThickness="0"
-           ScrollViewer.HorizontalScrollBarVisibility="Auto"
-           AutomationProperties.Name="Hex rows">
-    <!-- What can be done with the selected bytes. Ctrl+C, shown on the item it does, copies them in the column
-         they were selected in. -->
-    <ListBox.ContextMenu>
-      <ContextMenu x:Name="RowsMenu" Opening="OnRowsMenuOpening">
-        <MenuItem x:Name="MenuCopyHex" Header="Copy _Hex String" Click="OnMenuCopyHexClick" />
-        <MenuItem x:Name="MenuCopyText" Header="Copy _Text" Click="OnMenuCopyTextClick" />
-        <MenuItem x:Name="MenuCopyRange" Header="Copy _Address Range" Click="OnMenuCopyRangeClick" />
-      </ContextMenu>
-    </ListBox.ContextMenu>
-    <ListBox.ItemTemplate>
-      <!-- Each row is told the view's selection and paints its own part of it; a recycled row reads which
-           bytes it shows from its new text. -->
-      <DataTemplate x:DataType="x:String">
-        <views:HexRowBlock Classes="row"
-                           Text="{Binding}"
-                           OffsetDigits="{Binding $parent[ListBox].((vm:HexViewModel)DataContext).Document.OffsetDigits, FallbackValue=8}"
-                           Selection="{Binding $parent[ListBox].((vm:HexViewModel)DataContext).Selection, FallbackValue={x:Null}}" />
-      </DataTemplate>
-    </ListBox.ItemTemplate>
-  </ListBox>
+  <!-- The rows, and the minimap that stands in for their vertical scrollbar, as beside a text: it shows where the view
+       and the current row are in the bytes. -->
+  <Grid ColumnDefinitions="*,Auto">
+    <!-- A ListBox for its virtualization: only the rows on screen are realized, and each is read and
+         formatted only when it is. Focusable explicitly: a ListBox is not by default in
+         Avalonia 12, and the rows are where the hex view's keys arrive. -->
+    <ListBox x:Name="Rows"
+             Focusable="True"
+             ItemsSource="{Binding Document.Rows, FallbackValue={x:Null}}"
+             SelectedIndex="{Binding Row}"
+             Background="Transparent"
+             BorderThickness="0"
+             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+             ScrollViewer.VerticalScrollBarVisibility="{Binding $parent[views:HexView].ShowMinimap, Converter={x:Static views:MinimapScroller.ScrollBarFor}}"
+             AutomationProperties.Name="Hex rows">
+      <!-- What can be done with the selected bytes. Ctrl+C, shown on the item it does, copies them in the column
+           they were selected in. -->
+      <ListBox.ContextMenu>
+        <ContextMenu x:Name="RowsMenu" Opening="OnRowsMenuOpening">
+          <MenuItem x:Name="MenuCopyHex" Header="Copy _Hex String" Click="OnMenuCopyHexClick" />
+          <MenuItem x:Name="MenuCopyText" Header="Copy _Text" Click="OnMenuCopyTextClick" />
+          <MenuItem x:Name="MenuCopyRange" Header="Copy _Address Range" Click="OnMenuCopyRangeClick" />
+        </ContextMenu>
+      </ListBox.ContextMenu>
+      <ListBox.ItemTemplate>
+        <!-- Each row is told the view's selection and paints its own part of it; a recycled row reads which
+             bytes it shows from its new text. -->
+        <DataTemplate x:DataType="x:String">
+          <views:HexRowBlock Classes="row"
+                             Text="{Binding}"
+                             OffsetDigits="{Binding $parent[ListBox].((vm:HexViewModel)DataContext).Document.OffsetDigits, FallbackValue=8}"
+                             Selection="{Binding $parent[ListBox].((vm:HexViewModel)DataContext).Selection, FallbackValue={x:Null}}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <views:EditorMinimap x:Name="Minimap"
+                         Grid.Column="1"
+                         IsVisible="{Binding $parent[views:HexView].ShowMinimap}"
+                         AutomationProperties.Name="Where the view and the current row are in these bytes" />
+  </Grid>
 </UserControl>

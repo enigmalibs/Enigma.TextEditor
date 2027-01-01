@@ -32,9 +32,20 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// <c>Ctrl+W</c> work here as they do in a text tab. Outside a pane there is nothing for these to act on, and no engine:
 /// only the keys that move through the rows do anything.
 /// </para>
+/// <para>
+/// With <see cref="ShowMinimap"/>, a minimap stands in for the vertical scrollbar, with a mark at the current row. Like
+/// the scrollbar, pressing it gives the rows the keyboard.
+/// </para>
 /// </remarks>
 public partial class HexView : UserControl
 {
+    /// <summary>
+    /// Defines the <see cref="ShowMinimap"/> property.
+    /// </summary>
+    public static readonly StyledProperty<bool> ShowMinimapProperty =
+        AvaloniaProperty.Register<HexView, bool>(nameof(ShowMinimap));
+
+    private readonly MinimapScroller _minimap;
     private EditorPaneViewModel? _pane;
     private IVimSession? _session;
     private VimEngine? _engine;
@@ -58,12 +69,30 @@ public partial class HexView : UserControl
         Rows.AddHandler(PointerMovedEvent, OnRowsPointerMoved, RoutingStrategies.Tunnel);
         Rows.AddHandler(PointerReleasedEvent, OnRowsPointerReleased, RoutingStrategies.Tunnel);
         Rows.PointerCaptureLost += (_, _) => _dragging = false;
+
+        _minimap = new MinimapScroller(Minimap, Rows);
+        Rows.TemplateApplied += (_, e) => _minimap.Attach(e.NameScope.Find<ScrollViewer>("PART_ScrollViewer"));
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the rows have a minimap beside them, rather than a vertical scrollbar.
+    /// The view has no settings of its own: whoever shows it says so.
+    /// </summary>
+    public bool ShowMinimap
+    {
+        get => GetValue(ShowMinimapProperty);
+        set => SetValue(ShowMinimapProperty, value);
     }
 
     /// <summary>
     /// Gets the list of rows.
     /// </summary>
     internal ListBox RowList => Rows;
+
+    /// <summary>
+    /// Gets the minimap beside the rows.
+    /// </summary>
+    internal EditorMinimap MinimapControl => Minimap;
 
     /// <summary>
     /// Hands the view the pane it lives in, for the Vim session and the commands its keys raise.
@@ -140,12 +169,24 @@ public partial class HexView : UserControl
             _hex.PropertyChanged += OnHexPropertyChanged;
         }
 
+        ReportRowToMinimap();
         base.OnDataContextChanged(e);
     }
 
-    // Cleared: an empty list keeps its offset, and the next bytes would start there.
+    // All rows are as tall, so the row's share of them is where it is drawn.
+    private void ReportRowToMinimap()
+        => Minimap.CaretPosition = _hex is { Row: >= 0 and int row, Document.Rows.Count: > 0 and int count }
+            ? Math.Clamp((double)row / count, 0, 1)
+            : double.NaN;
+
     private void OnHexPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(HexViewModel.Document) or nameof(HexViewModel.Row))
+        {
+            ReportRowToMinimap();
+        }
+
+        // Cleared: an empty list keeps its offset, and the next bytes would start there.
         if ((e.PropertyName == nameof(HexViewModel.Document)) && (_hex?.Document is null) && (Rows.Scroll is { } scroll))
         {
             scroll.Offset = default;

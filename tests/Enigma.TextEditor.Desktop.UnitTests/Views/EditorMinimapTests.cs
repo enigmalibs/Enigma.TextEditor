@@ -60,7 +60,7 @@ public sealed class EditorMinimapTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
-    public void AHexTab_HasNoMinimap()
+    public void AHexTab_HasTheMinimapOfItsRows_NotTheTexts()
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
@@ -68,6 +68,7 @@ public sealed class EditorMinimapTests(HeadlessAvaloniaFixture fixture)
             (MainWindow window, EditorPaneView pane) = Show(harness);
 
             Assert.False(pane.MinimapControl.IsEffectivelyVisible);
+            Assert.True(pane.HexView.MinimapControl.IsEffectivelyVisible);
             window.Close();
         });
 

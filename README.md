@@ -189,7 +189,7 @@ The last five are buttons that change them: the font size lists the sizes to pic
 applies to every editor, as the zoom does.
 
 **Settings** apply at once and are remembered: the theme (light, dark or following the system), Vim mode, word wrap,
-the minimap beside the text (press or drag on it to scroll; off, a plain scrollbar is back), how far the resize keys
+the minimap beside the text and the hex view (press or drag on it to scroll; off, a plain scrollbar is back), how far the resize keys
 move a splitter (2, 5 or 10% of the split from the menu, any step from 1 to 50 on the settings page), and the
 indentation and line endings a new document starts with. The rail on the left of the window has two icons: the files
 at the top, the split editor itself, and the settings at the bottom, a page that shows all of them grouped into Text,

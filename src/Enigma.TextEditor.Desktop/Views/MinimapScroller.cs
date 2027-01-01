@@ -2,7 +2,9 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace Enigma.TextEditor.Desktop.Views;
 
@@ -16,20 +18,36 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// </remarks>
 internal sealed class MinimapScroller
 {
+    /// <summary>
+    /// The vertical scrollbar for the minimap setting: hidden while the minimap stands in for it, shown when needed
+    /// otherwise. Hidden, it still scrolls with the wheel and the keyboard.
+    /// </summary>
+    public static readonly IValueConverter ScrollBarFor =
+        new FuncValueConverter<bool, ScrollBarVisibility>(minimap => minimap ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto);
+
     // What a scroll viewer scrolls by for a notch of the wheel, over content that does not say.
     private const double DefaultWheelStep = 50;
 
     private readonly EditorMinimap _map;
+    private readonly InputElement? _keyboard;
     private ScrollViewer? _scroll;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MinimapScroller"/> class, listening to the map from now on.
     /// </summary>
     /// <param name="map">The map.</param>
-    public MinimapScroller(EditorMinimap map)
+    /// <param name="keyboard">
+    /// What a press on the map gives the keyboard to, as a press on a scrollbar inside it would; <see langword="null"/>
+    /// to leave the keyboard where it is.
+    /// </param>
+    public MinimapScroller(EditorMinimap map, InputElement? keyboard = null)
     {
         _map = map ?? throw new ArgumentNullException(nameof(map));
+        _keyboard = keyboard;
         _map.ScrollRequested += OnScrollRequested;
+
+        // Handled events too: the map takes the press it scrolls for.
+        _map.AddHandler(InputElement.PointerPressedEvent, OnPointerPressed, RoutingStrategies.Bubble, handledEventsToo: true);
         _map.PointerWheelChanged += OnPointerWheelChanged;
     }
 
@@ -88,6 +106,14 @@ internal sealed class MinimapScroller
         if (_scroll is not null)
         {
             ScrollTo(_scroll, start * _scroll.Extent.Height);
+        }
+    }
+
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(_map).Properties.IsLeftButtonPressed)
+        {
+            _keyboard?.Focus(NavigationMethod.Pointer);
         }
     }
 

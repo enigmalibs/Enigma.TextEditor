@@ -41,7 +41,7 @@ The Markdown preview and the hex view scroll with the same minimap as the text: 
 
 ## PHASE02 — Minimap beside the hex rows
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

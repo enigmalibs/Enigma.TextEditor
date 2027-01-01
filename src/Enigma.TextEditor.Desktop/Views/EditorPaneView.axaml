@@ -216,12 +216,14 @@
            IsVisible="{Binding IsHexActive}"
            TextElement.FontFamily="{Binding Preferences.FontFamily}"
            TextElement.FontSize="{Binding Preferences.FontSize}">
-      <views:HexView x:Name="Hex" DataContext="{Binding ActiveTab.Hex}" />
+      <views:HexView x:Name="Hex"
+                     DataContext="{Binding ActiveTab.Hex}"
+                     ShowMinimap="{Binding $parent[views:EditorPaneView].((vm:EditorPaneViewModel)DataContext).Preferences.ShowMinimap, FallbackValue=False}" />
     </Panel>
 
     <!-- The text and its minimap, which stands in for the vertical scrollbar: the editor's own is
          hidden (it still scrolls with the wheel), and the map beside it shows where the view and the
-         caret are and scrolls to where it is pressed. Not over a hex tab, which scrolls its own rows.
+         caret are and scrolls to where it is pressed. Not over a hex tab, whose rows have their own.
          Settings → Minimap off brings the scrollbar back instead. The editor's right padding is a gap
          between the text, which the text area clips to itself, and whichever of the two stands beside
          it: a line scrolled to its end then stops short of the strip rather than against it. -->
@@ -237,7 +239,7 @@
                      Background="Transparent"
                      Padding="0,0,6,0"
                      HorizontalScrollBarVisibility="Auto"
-                     VerticalScrollBarVisibility="{Binding Preferences.ShowMinimap, Converter={x:Static views:EditorPaneView.VerticalScrollBarFor}}">
+                     VerticalScrollBarVisibility="{Binding Preferences.ShowMinimap, Converter={x:Static views:MinimapScroller.ScrollBarFor}}">
       <!-- The Edit menu's commands, on this pane's text whichever pane has the keyboard. The gestures
            are shown, not bound: they are the editor's own keys. -->
       <edit:TextEditor.ContextMenu>
