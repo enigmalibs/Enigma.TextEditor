@@ -54,7 +54,7 @@
 
     <controls:SettingsCard x:Name="MinimapRow"
                            Header="Minimap"
-                           Description="A strip beside the text and the hex view that shows where you are, and scrolls to where it is pressed. Off, a plain scrollbar."
+                           Description="A strip beside the text, the hex view and the Markdown preview that shows where you are, and scrolls to where it is pressed. Off, a plain scrollbar."
                            IconData="{ei:IconGeometry MapTrifold}">
       <ToggleSwitch x:Name="MinimapSwitch"
                     IsChecked="{Binding ShowMinimap, Mode=TwoWay}"

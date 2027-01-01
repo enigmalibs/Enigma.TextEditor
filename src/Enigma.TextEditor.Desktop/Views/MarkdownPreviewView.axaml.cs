@@ -14,6 +14,7 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// </summary>
 public partial class MarkdownPreviewView : UserControl
 {
+    private readonly MarkdownMinimapScroller _minimap;
     private MarkdownPreviewViewModel? _preview;
 
     /// <summary>
@@ -26,7 +27,15 @@ public partial class MarkdownPreviewView : UserControl
         BlockList.AddHandler(Button.ClickEvent, OnClick);
         BlockList.AddHandler(MarkdownTextBlock.LinkClickedEvent, OnLinkClicked);
         SetValue(MarkdownBlockView.ImagesProperty, new MarkdownImages());
+
+        _minimap = new MarkdownMinimapScroller(Minimap, Scroll, BlockList);
+        _minimap.Attach(Scroll);
     }
+
+    /// <summary>
+    /// Gets the minimap beside the blocks.
+    /// </summary>
+    internal EditorMinimap MinimapControl => Minimap;
 
     /// <summary>
     /// Gives the preview the keyboard, which then scrolls it.
@@ -39,6 +48,7 @@ public partial class MarkdownPreviewView : UserControl
         if (_preview is not null)
         {
             _preview.BlockRequested -= OnBlockRequested;
+            _preview.Refreshed -= OnRefreshed;
         }
 
         _preview = DataContext as MarkdownPreviewViewModel;
@@ -46,6 +56,7 @@ public partial class MarkdownPreviewView : UserControl
         if (_preview is not null)
         {
             _preview.BlockRequested += OnBlockRequested;
+            _preview.Refreshed += OnRefreshed;
         }
 
         base.OnDataContextChanged(e);
@@ -54,6 +65,9 @@ public partial class MarkdownPreviewView : UserControl
     // Posted: the blocks have only just been put in the list, which has not laid them out yet.
     private void OnBlockRequested(object? sender, MarkdownBlockRequest request)
         => Dispatcher.UIThread.Post(() => BringToTop(request), DispatcherPriority.Loaded);
+
+    // A change of the text that changes no height is not a scroll, and the map counts in characters. Posted, as above.
+    private void OnRefreshed(object? sender, EventArgs e) => Dispatcher.UIThread.Post(_minimap.Report, DispatcherPriority.Loaded);
 
     private void OnLinkClicked(object? sender, MarkdownLinkEventArgs e) => _preview?.FollowLinkCommand.Execute(e.Target);
 

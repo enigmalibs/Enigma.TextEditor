@@ -154,7 +154,7 @@
               <StackPanel Grid.Column="0">
                 <TextBlock Classes="preferenceName" Text="Minimap" />
                 <TextBlock Classes="preferenceHint"
-                           Text="A strip beside the text and the hex view that shows where the view and the caret are, and scrolls to where it is pressed. Off, the vertical scrollbar is back." />
+                           Text="A strip beside the text, the hex view and the Markdown preview that shows where the view and the caret are, and scrolls to where it is pressed. Off, the vertical scrollbar is back." />
               </StackPanel>
               <ToggleSwitch x:Name="MinimapSwitch"
                             Grid.Column="1"

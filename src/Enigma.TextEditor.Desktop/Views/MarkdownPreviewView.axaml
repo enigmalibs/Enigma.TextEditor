@@ -111,22 +111,39 @@
   </UserControl.Styles>
 
   <Panel>
-    <!-- Virtualized: a long document has thousands of blocks, and only those on screen are built. -->
-    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" Focusable="True">
-      <ItemsControl x:Name="BlockList" ItemsSource="{Binding Blocks}" Margin="20,16" AutomationProperties.Name="Markdown preview">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <!-- Some blocks beyond the screen are built too, for Tab to find the next checkbox there. -->
-            <VirtualizingStackPanel CacheLength="0.5" />
-          </ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:MarkdownBlockViewModel">
-            <views:MarkdownBlockView Block="{Binding Block}" />
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+    <!-- The blocks, and the minimap that stands in for their vertical scrollbar, as beside a text. Not beside a message,
+         which has nothing to scroll. -->
+    <Grid ColumnDefinitions="*,Auto">
+      <!-- Virtualized: a long document has thousands of blocks, and only those on screen are built. -->
+      <ScrollViewer x:Name="Scroll"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="{Binding Preferences.ShowMinimap, Converter={x:Static views:MinimapScroller.ScrollBarFor}}"
+                    Focusable="True">
+        <ItemsControl x:Name="BlockList" ItemsSource="{Binding Blocks}" Margin="20,16" AutomationProperties.Name="Markdown preview">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <!-- Some blocks beyond the screen are built too, for Tab to find the next checkbox there. -->
+              <VirtualizingStackPanel CacheLength="0.5" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:MarkdownBlockViewModel">
+              <views:MarkdownBlockView Block="{Binding Block}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <views:EditorMinimap x:Name="Minimap"
+                           Grid.Column="1"
+                           AutomationProperties.Name="Where the view is in this preview">
+        <views:EditorMinimap.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="Message" Converter="{x:Static ObjectConverters.IsNull}" />
+            <Binding Path="Preferences.ShowMinimap" />
+          </MultiBinding>
+        </views:EditorMinimap.IsVisible>
+      </views:EditorMinimap>
+    </Grid>
     <TextBlock x:Name="MessageText"
                Text="{Binding Message}"
                IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}"

@@ -14,9 +14,10 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// </summary>
 /// <remarks>
 /// One per map, for the map's life. It counts in pixels, as every scroll viewer here does: the editor's text area scrolls
-/// itself, but by pixels too. The mark on the map is not its business: only the view knows what it is of.
+/// itself, but by pixels too. A content whose height is not known counts otherwise (<see cref="PartOnScreen"/> and
+/// <see cref="ScrollTo"/>). The mark on the map is not its business: only the view knows what it is of.
 /// </remarks>
-internal sealed class MinimapScroller
+internal class MinimapScroller
 {
     /// <summary>
     /// The vertical scrollbar for the minimap setting: hidden while the minimap stands in for it, shown when needed
@@ -77,35 +78,56 @@ internal sealed class MinimapScroller
         Report();
     }
 
+    /// <summary>
+    /// Tells the map which part is on screen. A scroll, a longer content and a taller view do it by themselves.
+    /// </summary>
+    public void Report()
+    {
+        (_map.ViewportStart, _map.ViewportEnd) = _scroll is null ? (0, 1) : PartOnScreen(_scroll);
+
+        Reported?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Works out which part of the content is on screen.
+    /// </summary>
+    /// <param name="scroll">The scroll viewer.</param>
+    /// <returns>Where the part starts and ends, from 0 to 1; all of it when there is nothing to scroll.</returns>
+    protected virtual (double Start, double End) PartOnScreen(ScrollViewer scroll)
+    {
+        double extent = scroll.Extent.Height;
+
+        return extent <= 0
+            ? (0, 1)
+            : (Math.Clamp(scroll.Offset.Y / extent, 0, 1), Math.Clamp((scroll.Offset.Y + scroll.Viewport.Height) / extent, 0, 1));
+    }
+
+    /// <summary>
+    /// Scrolls to where the map was pressed.
+    /// </summary>
+    /// <param name="scroll">The scroll viewer.</param>
+    /// <param name="start">Where the part on screen should start, from 0 to 1.</param>
+    /// <param name="length">How long the part on screen is, from 0 to 1, as the map was last told.</param>
+    protected virtual void ScrollTo(ScrollViewer scroll, double start, double length) => SetTop(scroll, start * scroll.Extent.Height);
+
+    /// <summary>
+    /// Scrolls to a height, or as near to it as the content goes.
+    /// </summary>
+    /// <param name="scroll">The scroll viewer.</param>
+    /// <param name="top">The height of the content that should be at the top of the view.</param>
+    protected static void SetTop(ScrollViewer scroll, double top)
+        => scroll.Offset = new Vector(scroll.Offset.X, Math.Clamp(top, 0, FurthestOffset(scroll)));
+
     private static double FurthestOffset(ScrollViewer scroll) => Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
 
     // Offset, extent and viewport all arrive here.
     private void OnScrollChanged(object? sender, ScrollChangedEventArgs e) => Report();
 
-    private void Report()
-    {
-        double extent = _scroll?.Extent.Height ?? 0;
-
-        if ((_scroll is null) || (extent <= 0))
-        {
-            // Nothing to scroll: all of it is on screen, which is what a full window says.
-            _map.ViewportStart = 0;
-            _map.ViewportEnd = 1;
-        }
-        else
-        {
-            _map.ViewportStart = Math.Clamp(_scroll.Offset.Y / extent, 0, 1);
-            _map.ViewportEnd = Math.Clamp((_scroll.Offset.Y + _scroll.Viewport.Height) / extent, 0, 1);
-        }
-
-        Reported?.Invoke(this, EventArgs.Empty);
-    }
-
     private void OnScrollRequested(object? sender, double start)
     {
         if (_scroll is not null)
         {
-            ScrollTo(_scroll, start * _scroll.Extent.Height);
+            ScrollTo(_scroll, start, _map.ViewportEnd - _map.ViewportStart);
         }
     }
 
@@ -130,10 +152,7 @@ internal sealed class MinimapScroller
             ? content.ScrollSize.Height
             : DefaultWheelStep;
 
-        ScrollTo(_scroll, _scroll.Offset.Y - (e.Delta.Y * step));
+        SetTop(_scroll, _scroll.Offset.Y - (e.Delta.Y * step));
         e.Handled = true;
     }
-
-    private static void ScrollTo(ScrollViewer scroll, double top)
-        => scroll.Offset = new Vector(scroll.Offset.X, Math.Clamp(top, 0, FurthestOffset(scroll)));
 }

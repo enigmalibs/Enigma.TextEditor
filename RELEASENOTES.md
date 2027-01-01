@@ -45,8 +45,9 @@ A minor release that adds a panel on the right of the panes. It shows the docume
 
 ### Minimap
 
-- **The hex view has the minimap of the text,** in a hex tab and in the panel. Press or drag on it to scroll; the mark is
-  the current row.
+- **The Markdown preview and the hex view have the minimap of the text,** hex tabs included. Press or drag on it to
+  scroll. In the hex view, the mark is the current row.
+- **In the preview, it goes by the text:** halfway down the strip is halfway through what is written.
 - **Settings → Minimap** turns them all off together, and brings the scrollbars back.
 
 ### Hex tabs

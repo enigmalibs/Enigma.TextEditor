@@ -58,6 +58,11 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
     public event EventHandler<MarkdownBlockRequest>? BlockRequested;
 
     /// <summary>
+    /// Raised once the blocks are those of the text as it now is.
+    /// </summary>
+    public event EventHandler? Refreshed;
+
+    /// <summary>
     /// Raised when a link to a file was followed: the file's full path. The file exists.
     /// </summary>
     public event EventHandler<string>? FileRequested;
@@ -89,6 +94,43 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
     /// </summary>
     /// <param name="offset">The place, as an offset into the text.</param>
     public void StartAt(int offset) => _startAt = offset;
+
+    /// <summary>
+    /// How far into the text a place in a block is.
+    /// </summary>
+    /// <param name="index">The block.</param>
+    /// <param name="within">The place in it, from 0 at its start to 1 at the start of the next one.</param>
+    /// <returns>The share of the text before it, from 0 to 1.</returns>
+    /// <remarks>
+    /// Counted in characters: known for every block, where its height is known only once it has been on screen.
+    /// </remarks>
+    public double ShareAt(int index, double within)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Blocks.Count);
+
+        double place = StartOf(index) + (Math.Clamp(within, 0, 1) * (StartOf(index + 1) - StartOf(index)));
+
+        return Math.Clamp((place - StartOf(0)) / Math.Max(1, StartOf(Blocks.Count) - StartOf(0)), 0, 1);
+    }
+
+    /// <summary>
+    /// The place a share of the text leads to: <see cref="ShareAt"/> the other way round.
+    /// </summary>
+    /// <param name="share">The share, from 0 to 1.</param>
+    /// <returns>The block, and the place in it, from 0 to 1; the first block when there is none.</returns>
+    public (int Index, double Within) PlaceAt(double share)
+    {
+        if (Blocks.Count == 0)
+        {
+            return (0, 0);
+        }
+
+        double place = StartOf(0) + (Math.Clamp(share, 0, 1) * (StartOf(Blocks.Count) - StartOf(0)));
+        int index = IndexAt((int)place);
+
+        return (index, Math.Clamp((place - StartOf(index)) / Math.Max(1, StartOf(index + 1) - StartOf(index)), 0, 1));
+    }
 
     /// <summary>
     /// Marks a task as done or to do, in the text: one character, and one undo step.
@@ -203,6 +245,7 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
         _text = text;
         _version = result.Version;
         Message = text.Problem ?? (blocks.Count == 0 ? "There is nothing to preview yet." : null);
+        Refreshed?.Invoke(this, EventArgs.Empty);
 
         if (_startAt is { } offset)
         {
@@ -283,6 +326,10 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
     }
 
     private static string Shown(string text) => text.Length <= MaximumShownLength ? text : $"{text[..MaximumShownLength]}…";
+
+    // Where a block starts; past the last one, where that one ends.
+    private int StartOf(int index)
+        => index < Blocks.Count ? Blocks[index].Start : Blocks[^1].Start + Blocks[^1].Block.Source.Length;
 
     // The last block to start at or before the offset: the one it is in, or the one before the gap it is in.
     private int IndexAt(int offset)
