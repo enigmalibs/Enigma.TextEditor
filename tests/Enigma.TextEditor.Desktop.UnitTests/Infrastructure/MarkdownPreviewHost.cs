@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.VisualTree;
 using Enigma.TextEditor.Core.Documents;
+using Enigma.TextEditor.Core.Markdown;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Enigma.TextEditor.Desktop.Views;
 
@@ -54,12 +55,21 @@ internal sealed class MarkdownPreviewHost : IDisposable
     /// <summary>
     /// Changes the text and lets the preview follow.
     /// </summary>
-    public async Task EditAsync(int offset, int length, string text)
+    public Task EditAsync(int offset, int length, string text)
     {
-        object before = Preview.Blocks.ToArray();
         Document.Document.Replace(offset, length, text);
+
+        return FollowAsync();
+    }
+
+    /// <summary>
+    /// Lets the preview follow a change of the text that has just been made, and is not followed yet.
+    /// </summary>
+    public async Task FollowAsync()
+    {
+        MarkdownBlock[] before = [.. Preview.Blocks.Select(block => block.Block)];
         _harness.Clock.Advance(TimeSpan.FromMilliseconds(MarkdownPreviewViewModel.RefreshMilliseconds));
-        await UiWait.UntilAsync(() => !Preview.Blocks.SequenceEqual((IEnumerable<MarkdownBlockViewModel>)before), "the preview followed the edit");
+        await UiWait.UntilAsync(() => !Preview.Blocks.Select(block => block.Block).SequenceEqual(before), "the preview followed the edit");
         await UiWait.SettleAsync();
     }
 

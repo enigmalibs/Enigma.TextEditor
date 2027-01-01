@@ -14,11 +14,14 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 /// Offered for Markdown and for plain text: an untitled document, and a file whose name says nothing, have no language
 /// until they are given one.
 /// </remarks>
-public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownText>
+public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMarkdown>
 {
     private const string MarkdownLanguageId = "markdown";
 
     private MarkdownText _text = MarkdownText.Empty;
+
+    // The version of the document the blocks are of, which a place in them is carried on from.
+    private ITextSourceVersion? _version;
 
     // Where in the text the view is to start once there is something in it.
     private int? _startAt;
@@ -55,6 +58,46 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
     public void StartAt(int offset) => _startAt = offset;
 
     /// <summary>
+    /// Marks a task as done or to do, in the text: one character, and one undo step.
+    /// </summary>
+    /// <param name="block">The block the task is in.</param>
+    /// <param name="distance">How far into the block its marker starts.</param>
+    /// <param name="isDone">Whether the task is done.</param>
+    /// <returns>
+    /// Whether the text now says so. It does not when the marker is no longer there: the text changed since it was shown,
+    /// and the preview is about to follow.
+    /// </returns>
+    public bool SetTask(MarkdownBlockViewModel block, int distance, bool isDone)
+    {
+        ArgumentNullException.ThrowIfNull(block);
+
+        if ((Document is not { Document: { } text } document) || (_version is null) || !_version.BelongsToSameDocumentAs(text.Version))
+        {
+            return false;
+        }
+
+        // What was typed right before the marker since pushes it on.
+        int offset = _version.MoveOffsetTo(text.Version, block.Start + distance, AnchorMovementType.AfterInsertion);
+
+        if ((offset + MarkdownTask.Length) > text.TextLength)
+        {
+            return false;
+        }
+
+        if (MarkdownTask.IsDone(text.GetText(offset, MarkdownTask.Length)) is not { } wasDone)
+        {
+            return false;
+        }
+
+        if (wasDone != isDone)
+        {
+            document.ReplaceAsOwnStep(offset + MarkdownTask.MarkIndex, MarkdownTask.MarkOf(isDone).ToString());
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Whether a document can be shown as Markdown.
     /// </summary>
     /// <param name="document">The document, or <see langword="null"/> for none.</param>
@@ -76,37 +119,38 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
     protected override bool DependsOn(string? propertyName) => propertyName is nameof(DocumentViewModel.Language);
 
     /// <inheritdoc />
-    protected override Func<MarkdownText> Prepare(DocumentViewModel document)
+    protected override Func<ParsedMarkdown> Prepare(DocumentViewModel document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
         ITextSource snapshot = document.Document.CreateSnapshot();
 
-        return () => snapshot.TextLength > MarkdownText.MaximumLength ? MarkdownText.TooLong : MarkdownText.Parse(snapshot.Text);
+        return () => new ParsedMarkdown(
+            snapshot.TextLength > MarkdownText.MaximumLength ? MarkdownText.TooLong : MarkdownText.Parse(snapshot.Text),
+            snapshot.Version);
     }
 
     /// <inheritdoc />
-    protected override void Apply(MarkdownText result)
+    protected override void Apply(ParsedMarkdown result)
     {
         ArgumentNullException.ThrowIfNull(result);
 
-        (int leading, int trailing) = result.UnchangedSince(_text);
-        IReadOnlyList<MarkdownBlock> blocks = result.Blocks;
+        MarkdownText text = result.Text;
+        (int leading, int trailing) = text.UnchangedSince(_text);
+        IReadOnlyList<MarkdownBlock> blocks = text.Blocks;
         int changed = blocks.Count - leading - trailing;
         int stale = Blocks.Count - leading - trailing;
 
-        // One for one first: a block replaced in place leaves the list's scroll alone, and typing in a block is just that.
+        // One for one first: a block changed in place leaves the list alone, and typing in a block is just that.
         for (int index = 0; index < changed; index++)
         {
-            MarkdownBlockViewModel block = new(blocks[leading + index]);
-
             if (index < stale)
             {
-                Blocks[leading + index] = block;
+                Blocks[leading + index].Block = blocks[leading + index];
             }
             else
             {
-                Blocks.Insert(leading + index, block);
+                Blocks.Insert(leading + index, new MarkdownBlockViewModel(blocks[leading + index]));
             }
         }
 
@@ -120,8 +164,9 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
             Blocks[index].Start = blocks[index].Start;
         }
 
-        _text = result;
-        Message = result.Problem ?? (blocks.Count == 0 ? "There is nothing to preview yet." : null);
+        _text = text;
+        _version = result.Version;
+        Message = text.Problem ?? (blocks.Count == 0 ? "There is nothing to preview yet." : null);
 
         if (_startAt is { } offset)
         {
@@ -134,6 +179,7 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
     protected override void Clear()
     {
         _text = MarkdownText.Empty;
+        _version = null;
         Blocks.Clear();
     }
 

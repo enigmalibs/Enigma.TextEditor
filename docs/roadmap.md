@@ -239,7 +239,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | Markdown blocks with positions           | DONE        | (in FEATURE-99BC.md)          |
 | - PHASE02        | Markdown preview view                    | DONE        | (in FEATURE-99BC.md)          |
 | - PHASE03        | Right panel & its openers                | DONE        | (in FEATURE-99BC.md)          |
-| - PHASE04        | Checkboxes write the source              | TODO        | (in FEATURE-99BC.md)          |
+| - PHASE04        | Checkboxes write the source              | DONE        | (in FEATURE-99BC.md)          |
 | - PHASE05        | Links & local images                     | TODO        | (in FEATURE-99BC.md)          |
 | FEATURE-9C73     | Hex view in the right panel              | TODO        | docs/plan/FEATURE-9C73.md     |
 | - PHASE01        | Hex view on its own view-model           | TODO        | (in FEATURE-9C73.md)          |

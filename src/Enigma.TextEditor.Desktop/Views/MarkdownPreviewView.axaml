@@ -81,6 +81,7 @@
       <Setter Property="Padding" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderBrush" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Template">
         <ControlTemplate TargetType="CheckBox">
           <Border x:Name="Box"
@@ -94,6 +95,10 @@
           </Border>
         </ControlTemplate>
       </Setter>
+    </Style>
+    <Style Selector="CheckBox.mdTask:pointerover /template/ Border#Box">
+      <Setter Property="Background" Value="{DynamicResource EnigmaHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaAccentBrush}" />
     </Style>
     <Style Selector="CheckBox.mdTask:checked /template/ Border#Box">
       <Setter Property="Background" Value="{DynamicResource EnigmaAccentBrush}" />
@@ -110,12 +115,13 @@
       <ItemsControl x:Name="BlockList" ItemsSource="{Binding Blocks}" Margin="20,16" AutomationProperties.Name="Markdown preview">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <VirtualizingStackPanel />
+            <!-- Some blocks beyond the screen are built too, for Tab to find the next checkbox there. -->
+            <VirtualizingStackPanel CacheLength="0.5" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:MarkdownBlockViewModel">
-            <views:MarkdownBlockView Block="{Binding}" />
+            <views:MarkdownBlockView Block="{Binding Block}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

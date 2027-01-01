@@ -2578,6 +2578,23 @@ public sealed class VimEngine : IVimEngineContext
         _insertGroupOpen = true;
     }
 
+    /// <summary>
+    /// Ends the undo step an insert session has open, and starts another: called before and after a change to the buffer
+    /// that does not come from its editor, so that the change is a step of its own.
+    /// </summary>
+    /// <remarks>
+    /// The session goes on, and what it typed is still one change for <c>.</c> to repeat. Outside an insert session no
+    /// step is open, and nothing happens.
+    /// </remarks>
+    public void BreakUndoStep()
+    {
+        if (_insertGroupOpen)
+        {
+            EndInsertGroup();
+            BeginInsertGroup();
+        }
+    }
+
     private void EndInsertGroup()
     {
         if (!_insertGroupOpen)

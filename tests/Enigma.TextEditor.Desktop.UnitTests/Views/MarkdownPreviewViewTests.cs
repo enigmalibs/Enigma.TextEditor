@@ -5,11 +5,14 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
+using Enigma.TextEditor.Desktop.ViewModels;
 using Enigma.TextEditor.Desktop.Views;
 using Xunit;
 
@@ -79,6 +82,99 @@ public sealed class MarkdownPreviewViewTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void Boxes_WriteTheirMark_AndNothingElse()
+        => fixture.RunAsync(async () =>
+        {
+            const string Text = "# Head\r\n\r\n- [ ] one\r\n- [x] two\r\n  - [ ] nested\r\n\r\n> 1. [X] quoted\r\n\r\nend";
+            using MarkdownPreviewHost host = await MarkdownPreviewHost.ShowAsync(Text);
+            string expected = Text;
+
+            foreach ((int box, string before, string after) in ((int, string, string)[])
+                [(0, "[ ] one", "[x] one"), (1, "[x] two", "[ ] two"), (2, "[ ] nested", "[x] nested"), (3, "[X] quoted", "[ ] quoted")])
+            {
+                Click(host, host.All<CheckBox>("mdTask")[box]);
+                expected = expected.Replace(before, after, StringComparison.Ordinal);
+                Assert.Equal(expected, host.Document.Document.Text);
+                Assert.True(host.Document.IsDirty);
+                await host.FollowAsync();
+                Assert.Equal([.. expected.Split('[').Skip(1).Select(rest => rest[0] != ' ')], host.All<CheckBox>("mdTask").Select(task => task.IsChecked!.Value));
+            }
+
+            // Each was one step.
+            for (int step = 0; step < 4; step++)
+            {
+                host.Document.Document.UndoStack.Undo();
+            }
+
+            Assert.Equal(Text, host.Document.Document.Text);
+            Assert.False(host.Document.IsDirty);
+            await host.FollowAsync();
+            Assert.Equal([false, true, false, true], host.All<CheckBox>("mdTask").Select(task => task.IsChecked!.Value));
+        });
+
+    [Fact]
+    public void ABox_TheTextHasMovedSince_StillWritesItsOwnLine()
+        => fixture.RunAsync(async () =>
+        {
+            using MarkdownPreviewHost host = await MarkdownPreviewHost.ShowAsync("- [ ] one\n- [ ] two");
+            CheckBox two = host.All<CheckBox>("mdTask")[1];
+
+            // Typed above it, and right before it, and not followed yet.
+            host.Document.Document.Insert(0, "- [ ] zero\n");
+            host.Document.Document.Insert(host.Document.Document.Text.IndexOf("[ ] two", StringComparison.Ordinal), " ");
+            Click(host, two);
+
+            Assert.Equal("- [ ] zero\n- [ ] one\n-  [x] two", host.Document.Document.Text);
+        });
+
+    [Fact]
+    public void ABox_WhoseMarkerIsGone_GoesBack_AndWritesNothing()
+        => fixture.RunAsync(async () =>
+        {
+            using MarkdownPreviewHost host = await MarkdownPreviewHost.ShowAsync("- [ ] one\n- [ ] two");
+            CheckBox two = host.All<CheckBox>("mdTask")[1];
+            host.Document.Document.Text = "gone";
+
+            Click(host, two);
+
+            Assert.Equal("gone", host.Document.Document.Text);
+            Assert.False(two.IsChecked);
+        });
+
+    [Fact]
+    public void Boxes_AreReachedWithTab_AndToggledWithSpace_AndKeepTheKeyboard()
+        => fixture.RunAsync(async () =>
+        {
+            using MarkdownPreviewHost host = await MarkdownPreviewHost.ShowAsync("- [ ] one\n- [ ] two\n\n" + string.Join("\n\n", Enumerable.Range(0, 40)) + "\n\n- [ ] far");
+            host.View.FocusContent();
+            Press(PhysicalKey.Tab);
+            Assert.Same(host.All<CheckBox>("mdTask")[0], Focused());
+
+            Press(PhysicalKey.Space);
+            Assert.StartsWith("- [x] one\n- [ ] two", host.Document.Document.Text, StringComparison.Ordinal);
+            await host.FollowAsync();
+            Assert.Same(host.All<CheckBox>("mdTask")[0], Focused());
+
+            // And untick it, from the same place.
+            Press(PhysicalKey.Space);
+            Assert.StartsWith("- [ ] one\n- [ ] two", host.Document.Document.Text, StringComparison.Ordinal);
+            await host.FollowAsync();
+
+            Press(PhysicalKey.Tab);
+            Assert.Same(host.All<CheckBox>("mdTask")[1], Focused());
+            Assert.Equal("one", AutomationProperties.GetName(host.All<CheckBox>("mdTask")[0]));
+
+            object? Focused() => host.Window.FocusManager!.GetFocusedElement();
+
+            void Press(PhysicalKey key)
+            {
+                host.Window.KeyPressQwerty(key, RawInputModifiers.None);
+                host.Window.KeyReleaseQwerty(key, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+        });
+
+    [Fact]
     public void Blocks_OfEveryOtherKind_AreShown()
         => fixture.RunAsync(async () =>
         {
@@ -139,7 +235,7 @@ public sealed class MarkdownPreviewViewTests(HeadlessAvaloniaFixture fixture)
             Dictionary<MarkdownBlockView, Control?> before = shown.Where(view => view != edited).ToDictionary(view => view, view => view.Child);
             double offset = scroll.Offset.Y;
 
-            await host.EditAsync(edited.Block!.Start, 0, "New ");
+            await host.EditAsync(((MarkdownBlockViewModel)edited.DataContext!).Start, 0, "New ");
 
             Assert.Equal(offset, scroll.Offset.Y);
             Assert.All(before, pair => Assert.Same(pair.Value, pair.Key.Child));
@@ -209,4 +305,12 @@ public sealed class MarkdownPreviewViewTests(HeadlessAvaloniaFixture fixture)
                 ];
             }
         });
+
+    private static void Click(MarkdownPreviewHost host, Control control)
+    {
+        Point centre = control.TranslatePoint(new Point(8, control.Bounds.Height / 2), host.Window)!.Value;
+        host.Window.MouseDown(centre, MouseButton.Left);
+        host.Window.MouseUp(centre, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
 }

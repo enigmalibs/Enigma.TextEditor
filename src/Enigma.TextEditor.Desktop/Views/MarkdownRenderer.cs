@@ -73,13 +73,13 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
 
         if ((block.Syntax is ListItemBlock item) && (block.ListPlace is { } place))
         {
-            Control row = ListItem(item, place, depth: 0);
+            Control row = ListItem(item, place, depth: 0, block);
             row.Margin = Below(place.IsLast || place.IsLoose ? BlockGap : ItemGap);
 
             return row;
         }
 
-        Control control = Build(block.Syntax, depth: 0);
+        Control control = Build(block.Syntax, depth: 0, block);
 
         // A heading keeps closer to what it is the heading of than to what it follows.
         control.Margin = new Thickness(0, block.Syntax is HeadingBlock ? Math.Round(fontSize * 0.4) : 0, 0, Below(BlockGap).Bottom);
@@ -89,25 +89,26 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
 
     private Thickness Below(double ems) => new(0, 0, 0, Math.Round(ems * fontSize));
 
-    private Control Build(Block block, int depth)
+    // The root is the block being rendered, which a task's place is counted from.
+    private Control Build(Block block, int depth, MarkdownBlock root)
         => block switch
         {
             HeadingBlock heading => Heading(heading),
             ParagraphBlock paragraph => Text(paragraph.Inline),
             YamlFrontMatterBlock frontMatter => Code(frontMatter, "mdFrontMatter"),
             CodeBlock code => Code(code, "mdCodeBlock"),
-            QuoteBlock quote => new Border { Classes = { "mdQuote" }, Padding = new Thickness(fontSize, 0, 0, 0), Child = Stack(quote, BlockGap, depth) },
-            ListBlock list => List(list, depth),
+            QuoteBlock quote => new Border { Classes = { "mdQuote" }, Padding = new Thickness(fontSize, 0, 0, 0), Child = Stack(quote, BlockGap, depth, root) },
+            ListBlock list => List(list, depth, root),
             ThematicBreakBlock => new Border { Classes = { "mdRule" }, Height = 1 },
             Table table => Table(table),
             HtmlBlock { Type: HtmlBlockType.Comment } => new Panel(),
             LeafBlock leaf => SourceText(leaf.Lines.ToString(), "mdHtml"),
-            ContainerBlock container => Stack(container, BlockGap, depth),
+            ContainerBlock container => Stack(container, BlockGap, depth, root),
             _ => new Panel(),
         };
 
     // Blocks one under the other, the gaps only between them.
-    private StackPanel Stack(ContainerBlock container, double gap, int depth)
+    private StackPanel Stack(ContainerBlock container, double gap, int depth, MarkdownBlock root)
     {
         StackPanel stack = new() { Spacing = Math.Round(gap * fontSize) };
 
@@ -115,7 +116,7 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
         {
             if (block is not (LinkReferenceDefinitionGroup or BlankLineBlock))
             {
-                stack.Children.Add(Build(block, depth));
+                stack.Children.Add(Build(block, depth, root));
             }
         }
 
@@ -135,7 +136,7 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
             : new Border { Classes = { "mdHeadingLine" }, Padding = Below(0.25), Child = text };
     }
 
-    private StackPanel List(ListBlock list, int depth)
+    private StackPanel List(ListBlock list, int depth, MarkdownBlock root)
     {
         StackPanel stack = new() { Spacing = Math.Round((list.IsLoose ? BlockGap : ItemGap) * fontSize) };
 
@@ -143,17 +144,17 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
         {
             if (list[index] is ListItemBlock item)
             {
-                stack.Children.Add(ListItem(item, MarkdownListPlace.Of(list, index), depth));
+                stack.Children.Add(ListItem(item, MarkdownListPlace.Of(list, index), depth, root));
             }
         }
 
         return stack;
     }
 
-    private Grid ListItem(ListItemBlock item, MarkdownListPlace place, int depth)
+    private Grid ListItem(ListItemBlock item, MarkdownListPlace place, int depth, MarkdownBlock root)
     {
-        StackPanel content = Stack(item, place.IsLoose ? BlockGap : ItemGap, depth + 1);
-        Control marker = TaskOf(item) is { } task ? TaskBox(task) : Marker(place, depth);
+        StackPanel content = Stack(item, place.IsLoose ? BlockGap : ItemGap, depth + 1, root);
+        Control marker = TaskOf(item) is { } task ? TaskBox(task, root) : Marker(place, depth);
         Grid.SetColumn(content, 1);
 
         return new Grid
@@ -177,11 +178,13 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
             Margin = new Thickness(0, 0, Math.Round(fontSize * 0.5), 0),
         };
 
-    private CheckBox TaskBox(TaskList task)
+    private MarkdownTaskBox TaskBox(TaskList task, MarkdownBlock root)
     {
         double side = Math.Round(fontSize * 1.05);
+        List<Piece> name = [];
+        Collect(name, task.Parent!, default);
 
-        return new CheckBox
+        MarkdownTaskBox box = new(root.DistanceTo(task))
         {
             Classes = { "mdTask" },
             IsChecked = task.Checked,
@@ -190,11 +193,12 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, Math.Round(fontSize * 0.1), Math.Round(fontSize * 0.45), 0),
-
-            // Shown, and not to be used yet.
-            Focusable = false,
-            IsHitTestVisible = false,
         };
+
+        // The text stands beside the box rather than in it, so the box has to be told what it is about.
+        AutomationProperties.SetName(box, string.Concat(name.Select(piece => piece.Text)));
+
+        return box;
     }
 
     // A task's marker is the first thing its item says.

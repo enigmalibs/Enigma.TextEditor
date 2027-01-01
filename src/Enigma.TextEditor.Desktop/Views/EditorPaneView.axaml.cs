@@ -736,6 +736,7 @@ public partial class EditorPaneView : UserControl
             _indented.Reloading -= OnDocumentReloading;
             _indented.Refreshing -= OnDocumentRefreshing;
             _indented.Refreshed -= OnDocumentRefreshed;
+            _indented.UndoStepBreaking -= OnUndoStepBreaking;
         }
 
         _indented = document;
@@ -746,6 +747,7 @@ public partial class EditorPaneView : UserControl
             _indented.Reloading += OnDocumentReloading;
             _indented.Refreshing += OnDocumentRefreshing;
             _indented.Refreshed += OnDocumentRefreshed;
+            _indented.UndoStepBreaking += OnUndoStepBreaking;
             ApplyIndentation(_indented);
         }
 
@@ -756,6 +758,8 @@ public partial class EditorPaneView : UserControl
     // session's group is open (BUG-375B). The text is about to be replaced wholesale, as a tab switch
     // replaces it, so the engine starts again the same way — closing the group — before it is.
     private void OnDocumentReloading(object? sender, EventArgs e) => _vim?.OnDocumentChanged();
+
+    private void OnUndoStepBreaking(object? sender, EventArgs e) => _vim?.BreakUndoStep();
 
     // The file's new text is about to go in. Where the view stands decides what it does about it, and can only be told
     // now, while the old text is still there.

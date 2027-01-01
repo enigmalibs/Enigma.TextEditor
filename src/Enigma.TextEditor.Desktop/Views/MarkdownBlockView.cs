@@ -1,8 +1,12 @@
+using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
-using Enigma.TextEditor.Desktop.ViewModels;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Enigma.TextEditor.Core.Markdown;
 
 namespace Enigma.TextEditor.Desktop.Views;
 
@@ -15,8 +19,8 @@ public sealed class MarkdownBlockView : Decorator
     /// <summary>
     /// Defines the <see cref="Block"/> property.
     /// </summary>
-    public static readonly StyledProperty<MarkdownBlockViewModel?> BlockProperty =
-        AvaloniaProperty.Register<MarkdownBlockView, MarkdownBlockViewModel?>(nameof(Block));
+    public static readonly StyledProperty<MarkdownBlock?> BlockProperty =
+        AvaloniaProperty.Register<MarkdownBlockView, MarkdownBlock?>(nameof(Block));
 
     /// <summary>
     /// Defines the <c>CodeFont</c> attached property: the font code is set in, for every block below the control it is
@@ -33,7 +37,7 @@ public sealed class MarkdownBlockView : Decorator
     /// <summary>
     /// Gets or sets the block shown.
     /// </summary>
-    public MarkdownBlockViewModel? Block
+    public MarkdownBlock? Block
     {
         get => GetValue(BlockProperty);
         set => SetValue(BlockProperty, value);
@@ -74,11 +78,44 @@ public sealed class MarkdownBlockView : Decorator
         if (_isStale)
         {
             _isStale = false;
+            bool hadKeyboard = IsKeyboardFocusWithin;
+            int box = hadKeyboard ? Array.FindIndex(Boxes(), candidate => candidate.IsFocused) : -1;
+
             Child = Block is { } block
-                ? new MarkdownRenderer(TextElement.GetFontSize(this), GetCodeFont(this)).Render(block.Block)
+                ? new MarkdownRenderer(TextElement.GetFontSize(this), GetCodeFont(this)).Render(block)
                 : null;
+
+            if (hadKeyboard)
+            {
+                // Posted: what was just built is not laid out yet, and cannot take the keyboard.
+                Dispatcher.UIThread.Post(() => TakeKeyboardBack(box), DispatcherPriority.Loaded);
+            }
         }
 
         return base.MeasureOverride(availableSize);
+    }
+
+    private MarkdownTaskBox[] Boxes() => [.. this.GetVisualDescendants().OfType<MarkdownTaskBox>()];
+
+    // What had the keyboard is gone with the controls it was among: the same checkbox takes it, or else the preview,
+    // rather than nothing. Not when it has gone somewhere else meanwhile.
+    private void TakeKeyboardBack(int box)
+    {
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual { IsEffectivelyVisible: true } focused
+            && (focused is not TopLevel))
+        {
+            return;
+        }
+
+        MarkdownTaskBox[] boxes = Boxes();
+
+        if ((box >= 0) && (box < boxes.Length))
+        {
+            boxes[box].Focus();
+        }
+        else
+        {
+            this.FindAncestorOfType<ScrollViewer>()?.Focus();
+        }
     }
 }

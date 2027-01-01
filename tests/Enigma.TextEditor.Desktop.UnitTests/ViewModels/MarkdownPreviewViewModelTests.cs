@@ -58,7 +58,8 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
             await UiWait.UntilAsync(() => preview.Blocks.Count == 3);
             MarkdownBlockViewModel[] before = [.. preview.Blocks];
             int changes = 0;
-            preview.Blocks.CollectionChanged += (_, _) => changes++;
+            preview.Blocks.CollectionChanged += (_, _) => Assert.Fail("An edit in a block is no change of the list.");
+            before[1].PropertyChanged += (_, _) => changes++;
 
             foreach (char typed in "abc")
             {
@@ -69,13 +70,12 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
             Assert.Equal(0, changes);
 
             harness.Clock.Advance(Interval);
-            await UiWait.UntilAsync(() => changes > 0);
+            await UiWait.UntilAsync(() => changes > 0, "the edit was followed");
             await UiWait.SettleAsync();
 
             Assert.Equal(1, changes);
             Assert.Equal("cbatwo", preview.Blocks[1].Block.Source);
-            Assert.Same(before[0], preview.Blocks[0]);
-            Assert.Same(before[2], preview.Blocks[2]);
+            Assert.Equal(before, preview.Blocks);
             Assert.Equal(13, preview.Blocks[2].Start);
 
             // And the next edit is followed in its turn.

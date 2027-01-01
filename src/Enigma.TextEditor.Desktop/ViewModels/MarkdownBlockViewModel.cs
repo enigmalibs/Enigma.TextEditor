@@ -1,13 +1,17 @@
 using System;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.TextEditor.Core.Markdown;
 
 namespace Enigma.TextEditor.Desktop.ViewModels;
 
 /// <summary>
-/// One block of the Markdown preview. It stays the same object for as long as the block looks the same, wherever the text
-/// around it moves it.
+/// One block of the Markdown preview, wherever the text around it moves it.
 /// </summary>
-public sealed class MarkdownBlockViewModel
+/// <remarks>
+/// It stays the same object while the block is edited, so that the list keeps its place and its control, which then shows
+/// the new <see cref="Block"/>.
+/// </remarks>
+public sealed class MarkdownBlockViewModel : ObservableObject
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="MarkdownBlockViewModel"/> class.
@@ -15,14 +19,16 @@ public sealed class MarkdownBlockViewModel
     /// <param name="block">The block.</param>
     public MarkdownBlockViewModel(MarkdownBlock block)
     {
-        Block = block ?? throw new ArgumentNullException(nameof(block));
+        ArgumentNullException.ThrowIfNull(block);
+
+        Block = block;
         Start = block.Start;
     }
 
     /// <summary>
-    /// Gets what the block shows.
+    /// Gets or sets what the block shows.
     /// </summary>
-    public MarkdownBlock Block { get; }
+    public MarkdownBlock Block { get; set => SetProperty(ref field, value); }
 
     /// <summary>
     /// Gets or sets where the block starts in the text as last parsed — which <see cref="Block"/>, parsed when the block

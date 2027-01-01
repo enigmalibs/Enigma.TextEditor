@@ -2,7 +2,9 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Enigma.TextEditor.Desktop.ViewModels;
 
 namespace Enigma.TextEditor.Desktop.Views;
@@ -21,6 +23,7 @@ public partial class MarkdownPreviewView : UserControl
     {
         InitializeComponent();
         KeyDown += OnKeyDown;
+        BlockList.AddHandler(Button.ClickEvent, OnClick);
     }
 
     /// <summary>
@@ -74,6 +77,23 @@ public partial class MarkdownPreviewView : UserControl
         => BlockList.ContainerFromIndex(index) is { } container && (container.TranslatePoint(new Point(0, container.Bounds.Height), Scroll) is { } bottom)
             ? bottom.Y
             : double.PositiveInfinity;
+
+    // A checkbox clicked, or toggled with Space: the text is made to say what the box now shows. When it cannot, the box
+    // goes back, and the preview is about to show what the text has become.
+    private void OnClick(object? sender, RoutedEventArgs e)
+    {
+        if ((e.Source is not MarkdownTaskBox box) || (box.FindAncestorOfType<MarkdownBlockView>()?.DataContext is not MarkdownBlockViewModel block))
+        {
+            return;
+        }
+
+        bool isDone = box.IsChecked == true;
+
+        if (_preview?.SetTask(block, box.Distance, isDone) != true)
+        {
+            box.IsChecked = !isDone;
+        }
+    }
 
     // The scroll viewer itself knows Page Up and Page Down only.
     private void OnKeyDown(object? sender, KeyEventArgs e)

@@ -24,6 +24,12 @@ public partial class SidePanelView : UserControl
     internal event EventHandler? LeaveRequested;
 
     /// <summary>
+    /// Raised when the undo or the redo key is pressed in the panel: <see langword="true"/> for redo. A change made from
+    /// the panel is taken back from there too.
+    /// </summary>
+    internal event EventHandler<bool>? StepRequested;
+
+    /// <summary>
     /// Gets the Markdown preview.
     /// </summary>
     internal MarkdownPreviewView MarkdownView => MarkdownPreview;
@@ -33,13 +39,28 @@ public partial class SidePanelView : UserControl
     /// </summary>
     internal void FocusContent() => MarkdownPreview.FocusContent();
 
-    // Bubbled up from the view: what has its own use for Esc takes it first.
+    // Bubbled up from the view: what has its own use for a key takes it first.
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if ((e.Key == Key.Escape) && (e.KeyModifiers == KeyModifiers.None) && !e.Handled)
+        if (e.Handled)
         {
-            e.Handled = true;
-            LeaveRequested?.Invoke(this, EventArgs.Empty);
+            return;
         }
+
+        switch ((e.Key, e.KeyModifiers))
+        {
+            case (Key.Escape, KeyModifiers.None):
+                LeaveRequested?.Invoke(this, EventArgs.Empty);
+                break;
+
+            case (Key.Z or Key.Y, KeyModifiers.Control):
+                StepRequested?.Invoke(this, e.Key == Key.Y);
+                break;
+
+            default:
+                return;
+        }
+
+        e.Handled = true;
     }
 }

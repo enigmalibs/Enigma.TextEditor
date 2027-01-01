@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         SettingsHost.KeyDown += OnSettingsKeyDown;
         Explorer.LeaveRequested += (_, _) => FocusActivePane();
         SidePanel.LeaveRequested += (_, _) => FocusActivePane();
+        SidePanel.StepRequested += OnSidePanelStepRequested;
         KeyDown += OnKeyDownAnywhere;
 
         foreach (Control zoomed in (Control[])[Splits, SidePanel])
@@ -245,6 +246,19 @@ public partial class MainWindow : Window
         if (hadKeyboard)
         {
             PostFocusActivePane();
+        }
+    }
+
+    // The panel shows the active document, so its undo is the active pane's. The keyboard stays in the panel.
+    private void OnSidePanelStepRequested(object? sender, bool forward)
+    {
+        if (forward)
+        {
+            ActiveEditorView?.Redo();
+        }
+        else
+        {
+            ActiveEditorView?.Undo();
         }
     }
 

@@ -200,7 +200,7 @@ public sealed class SidePanelViewTests(HeadlessAvaloniaFixture fixture)
             await UiWait.UntilAsync(() => harness.SidePanel.Markdown.Blocks.Count == 300);
             await UiWait.SettleAsync();
 
-            MarkdownBlockView block = window.GetVisualDescendants().OfType<MarkdownBlockView>().Single(view => view.Block?.Block.Source == "Paragraph 150");
+            MarkdownBlockView block = window.GetVisualDescendants().OfType<MarkdownBlockView>().Single(view => view.Block?.Source == "Paragraph 150");
             Assert.Equal(0, block.TranslatePoint(default, Scroll(window))!.Value.Y, 2.0);
             window.Close();
         });
@@ -264,6 +264,51 @@ public sealed class SidePanelViewTests(HeadlessAvaloniaFixture fixture)
                 Assert.EndsWith("Title", harness.SidePanel.Markdown.Blocks[0].Block.Source, StringComparison.Ordinal);
                 window.Close();
             }
+        });
+
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "")]
+    [InlineData(true, "i")]
+    [InlineData(true, "v")]
+    [InlineData(true, "V")]
+    public void ABoxTicked_IsOneUndoStep_InEveryMode(bool vim, string keys)
+        => fixture.RunAsync(async () =>
+        {
+            const string Text = "- [ ] one\n\ntext";
+            using EditorHarness harness = new(settings => settings.VimEnabled = vim);
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.md", Text));
+            MainWindow window = Show(harness);
+            EditorPaneView pane = Assert.Single(window.GetVisualDescendants().OfType<EditorPaneView>());
+            DocumentViewModel document = harness.Workspace.ActiveTab!.Document!;
+            harness.SidePanel.IsMarkdownShown = true;
+            await UiWait.UntilAsync(() => harness.SidePanel.Markdown.Blocks.Count == 2);
+            await UiWait.SettleAsync();
+            window.FocusActivePane();
+            pane.EditorControl.CaretOffset = Text.Length - 2;
+            window.KeyTextInput(keys);
+
+            string typed = (keys == "i") || !vim ? "AB" : string.Empty;
+            window.KeyTextInput(typed);
+            string before = document.Document.Text;
+            Assert.Equal(typed.Length + Text.Length, before.Length);
+            string mode = harness.StatusBar.ModeText;
+            int caret = pane.EditorControl.CaretOffset;
+
+            Click(window, Assert.Single(window.GetVisualDescendants().OfType<CheckBox>(), box => box.Classes.Contains("mdTask")));
+            string after = before.Replace("[ ]", "[x]", StringComparison.Ordinal);
+            Assert.Equal(after, document.Document.Text);
+            Assert.Equal(mode, harness.StatusBar.ModeText);
+            Assert.Equal(caret, pane.EditorControl.CaretOffset);
+
+            // From the panel, where the keyboard now is: the tick alone is taken back, and put again.
+            Assert.True(Panel(window).IsKeyboardFocusWithin);
+            window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+            Assert.Equal(before, document.Document.Text);
+            window.KeyPressQwerty(PhysicalKey.Y, RawInputModifiers.Control);
+            Assert.Equal(after, document.Document.Text);
+            Assert.True(Panel(window).IsKeyboardFocusWithin);
+            window.Close();
         });
 
     [Fact]
