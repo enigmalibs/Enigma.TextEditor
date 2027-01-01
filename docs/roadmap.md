@@ -243,7 +243,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE05        | Links & local images                     | DONE        | (in FEATURE-99BC.md)          |
 | FEATURE-9C73     | Hex view in the right panel              | IN PROGRESS | docs/plan/FEATURE-9C73.md     |
 | - PHASE01        | Hex view on its own view-model           | DONE        | (in FEATURE-9C73.md)          |
-| - PHASE02        | Bytes of the active document             | TODO        | (in FEATURE-9C73.md)          |
+| - PHASE02        | Bytes of the active document             | DONE        | (in FEATURE-9C73.md)          |
 | - PHASE03        | Hex in the panel & its openers           | TODO        | (in FEATURE-9C73.md)          |
 | FEATURE-89F5     | Release 1.27.0                           | TODO        | docs/plan/FEATURE-89F5.md     |
 

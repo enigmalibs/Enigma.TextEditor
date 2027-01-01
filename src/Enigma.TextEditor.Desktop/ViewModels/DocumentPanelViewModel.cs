@@ -138,7 +138,7 @@ public abstract class DocumentPanelViewModel<TResult> : ObservableObject
     /// </summary>
     /// <param name="document">The document, one not refused.</param>
     /// <returns>The work, which is run on the thread pool.</returns>
-    protected abstract Func<TResult> Prepare(DocumentViewModel document);
+    protected abstract Func<Task<TResult>> Prepare(DocumentViewModel document);
 
     /// <summary>
     /// Shows what was worked out.

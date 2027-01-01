@@ -49,7 +49,7 @@ The bytes of the document being edited can be seen beside its text, whether it w
 
 ## PHASE02 — Bytes of the active document
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

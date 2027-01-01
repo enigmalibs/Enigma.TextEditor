@@ -153,15 +153,15 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
         => propertyName is nameof(DocumentViewModel.Language) or nameof(DocumentViewModel.FilePath);
 
     /// <inheritdoc />
-    protected override Func<ParsedMarkdown> Prepare(DocumentViewModel document)
+    protected override Func<Task<ParsedMarkdown>> Prepare(DocumentViewModel document)
     {
         ArgumentNullException.ThrowIfNull(document);
 
         ITextSource snapshot = document.Document.CreateSnapshot();
 
-        return () => new ParsedMarkdown(
+        return () => Task.FromResult(new ParsedMarkdown(
             snapshot.TextLength > MarkdownText.MaximumLength ? MarkdownText.TooLong : MarkdownText.Parse(snapshot.Text),
-            snapshot.Version);
+            snapshot.Version));
     }
 
     /// <inheritdoc />

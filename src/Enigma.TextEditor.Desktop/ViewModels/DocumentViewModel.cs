@@ -194,7 +194,7 @@ public sealed class DocumentViewModel : ObservableObject
     /// Gets the file's stamp as the buffer last read or wrote it, or <see langword="null"/> when it never did: an
     /// untitled buffer, a file that does not exist yet, text a session kept.
     /// </summary>
-    public FileStamp? DiskStamp { get; private set; }
+    public FileStamp? DiskStamp { get; private set => SetProperty(ref field, value); }
 
     /// <summary>
     /// Gets or sets a value indicating whether the file changed while the buffer had unsaved changes, so that the
