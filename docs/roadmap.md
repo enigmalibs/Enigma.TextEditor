@@ -237,7 +237,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-7470     | Release 1.26.0                           | DONE        | docs/plan/FEATURE-7470.md     |
 | FEATURE-99BC     | Markdown preview in a right panel        | IN PROGRESS | docs/plan/FEATURE-99BC.md     |
 | - PHASE01        | Markdown blocks with positions           | DONE        | (in FEATURE-99BC.md)          |
-| - PHASE02        | Markdown preview view                    | TODO        | (in FEATURE-99BC.md)          |
+| - PHASE02        | Markdown preview view                    | DONE        | (in FEATURE-99BC.md)          |
 | - PHASE03        | Right panel & its openers                | TODO        | (in FEATURE-99BC.md)          |
 | - PHASE04        | Checkboxes write the source              | TODO        | (in FEATURE-99BC.md)          |
 | - PHASE05        | Links & local images                     | TODO        | (in FEATURE-99BC.md)          |

@@ -53,7 +53,7 @@ The same panel takes the hex view in FEATURE-9C73. It shows one view at a time, 
 
 ## PHASE02 — Markdown preview view
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

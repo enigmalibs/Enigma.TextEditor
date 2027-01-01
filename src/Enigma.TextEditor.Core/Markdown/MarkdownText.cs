@@ -10,9 +10,13 @@ using MarkdigParser = Markdig.Markdown;
 namespace Enigma.TextEditor.Core.Markdown;
 
 /// <summary>
-/// A Markdown text cut into its top-level blocks, each with its place in the text.
+/// A Markdown text cut into blocks, each with its place in the text: its top-level blocks, and for a list, its items.
 /// </summary>
 /// <remarks>
+/// <para>
+/// A list is cut further because it can be the whole text, as a list of things to do is: an edit in one item then
+/// leaves the others alone, and only the items on screen are laid out.
+/// </para>
 /// <para>
 /// Read as GitHub reads a file: CommonMark with pipe tables, task lists, strikethrough, bare links and heading anchors,
 /// and a YAML front matter, which is recognised so that it is not read as Markdown.
@@ -56,7 +60,13 @@ public sealed class MarkdownText
     public static MarkdownText Empty { get; } = new([], string.Empty, null);
 
     /// <summary>
-    /// Gets the blocks, in the order of the text. Link definitions show nothing and are not among them.
+    /// Gets what a text longer than <see cref="MaximumLength"/> is parsed to, for a caller that knows the length before
+    /// it has the text.
+    /// </summary>
+    public static MarkdownText TooLong { get; } = new([], string.Empty, "This text is too long to be shown as Markdown: the limit is 1 million characters.");
+
+    /// <summary>
+    /// Gets the blocks, in the order of the text. Link definitions and comments show nothing and are not among them.
     /// </summary>
     public IReadOnlyList<MarkdownBlock> Blocks { get; }
 
@@ -76,7 +86,7 @@ public sealed class MarkdownText
 
         if (text.Length > MaximumLength)
         {
-            return new MarkdownText([], string.Empty, "This text is too long to be shown as Markdown: the limit is 1 million characters.");
+            return TooLong;
         }
 
         MarkdownDocument document;
@@ -95,19 +105,32 @@ public sealed class MarkdownText
 
         foreach (Block block in document)
         {
-            // The definitions are gathered in one block, which has no place of its own.
-            if ((block is LinkReferenceDefinitionGroup or BlankLineBlock) || (block.Span.Length <= 0))
+            if (block is ListBlock list)
             {
-                continue;
+                for (int index = 0; index < list.Count; index++)
+                {
+                    Add(list[index], MarkdownListPlace.Of(list, index));
+                }
             }
-
-            int start = Math.Clamp(block.Span.Start, 0, text.Length);
-            int end = Math.Clamp(block.Span.End + 1, start, text.Length);
-
-            blocks.Add(new MarkdownBlock(block, start, text[start..end]));
+            else if (block is not (LinkReferenceDefinitionGroup or BlankLineBlock or HtmlBlock { Type: HtmlBlockType.Comment }))
+            {
+                // The link definitions are gathered in one block, which has no place of its own.
+                Add(block, null);
+            }
         }
 
         return new MarkdownText(blocks, DefinitionsOf(document), null);
+
+        void Add(Block block, MarkdownListPlace? place)
+        {
+            int start = Math.Clamp(block.Span.Start, 0, text.Length);
+            int end = Math.Clamp(block.Span.End + 1, start, text.Length);
+
+            if (end > start)
+            {
+                blocks.Add(new MarkdownBlock(block, start, text[start..end], place));
+            }
+        }
     }
 
     /// <summary>

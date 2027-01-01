@@ -54,8 +54,8 @@ public sealed class MarkdownTextTests
         Assert.Null(text.Problem);
         Assert.Equal(
             [
-                typeof(YamlFrontMatterBlock), typeof(HeadingBlock), typeof(ParagraphBlock), typeof(ListBlock), typeof(ListBlock),
-                typeof(QuoteBlock), typeof(Table), typeof(HtmlBlock), typeof(FencedCodeBlock), typeof(ParagraphBlock),
+                typeof(YamlFrontMatterBlock), typeof(HeadingBlock), typeof(ParagraphBlock),
+                typeof(ListItemBlock), typeof(ListItemBlock), typeof(ListItemBlock), typeof(QuoteBlock), typeof(Table), typeof(HtmlBlock), typeof(FencedCodeBlock), typeof(ParagraphBlock),
             ],
             text.Blocks.Select(block => block.Syntax.GetType()));
 
@@ -88,7 +88,7 @@ public sealed class MarkdownTextTests
         MarkdownText before = MarkdownText.Parse(Sample);
         MarkdownText after = MarkdownText.Parse(Sample.Replace("two `c`", "two and a half", StringComparison.Ordinal));
 
-        Assert.Equal((3, 6), after.UnchangedSince(before));
+        Assert.Equal((4, 6), after.UnchangedSince(before));
     }
 
     [Fact]
@@ -110,6 +110,30 @@ public sealed class MarkdownTextTests
         Assert.Equal((2, 0), three.UnchangedSince(two));
         Assert.Equal((2, 0), two.UnchangedSince(three));
         Assert.Equal((2, 0), two.UnchangedSince(two));
+    }
+
+    [Fact]
+    public void AnItem_KnowsItsPlaceInItsList()
+    {
+        MarkdownText text = MarkdownText.Parse("9) nine\n9) ten\n\ntext\n\n- a\n\n- b");
+
+        Assert.Equal(
+            [
+                new MarkdownListPlace("9)", 3, false, false), new MarkdownListPlace("10)", 3, false, true),
+                null,
+                new MarkdownListPlace(null, 0, true, false), new MarkdownListPlace(null, 0, true, true),
+            ],
+            text.Blocks.Select(block => block.ListPlace));
+    }
+
+    [Fact]
+    public void AnItemAdded_ChangesThoseItRenumbers_AndNoOther()
+    {
+        MarkdownText bullets = MarkdownText.Parse("- a\n- b\n- c");
+        MarkdownText numbers = MarkdownText.Parse("1. a\n1. b\n1. c");
+
+        Assert.Equal((1, 2), MarkdownText.Parse("- a\n- new\n- b\n- c").UnchangedSince(bullets));
+        Assert.Equal((1, 0), MarkdownText.Parse("1. a\n1. new\n1. b\n1. c").UnchangedSince(numbers));
     }
 
     [Fact]
@@ -143,6 +167,7 @@ public sealed class MarkdownTextTests
     [InlineData("")]
     [InlineData("\n\n  \n")]
     [InlineData("[ref]: https://example.org")]
+    [InlineData("<!-- a note\n\nto self -->")]
     public void ATextWithNothingToShow_HasNoBlock_AndNoProblem(string source)
     {
         MarkdownText text = MarkdownText.Parse(source);

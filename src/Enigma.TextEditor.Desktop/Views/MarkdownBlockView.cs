@@ -1,0 +1,84 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
+using Enigma.TextEditor.Desktop.ViewModels;
+
+namespace Enigma.TextEditor.Desktop.Views;
+
+/// <summary>
+/// One block of the Markdown preview: it builds the block's controls, and builds them again when it is given another
+/// block, as the list does on scrolling, or the font changes.
+/// </summary>
+public sealed class MarkdownBlockView : Decorator
+{
+    /// <summary>
+    /// Defines the <see cref="Block"/> property.
+    /// </summary>
+    public static readonly StyledProperty<MarkdownBlockViewModel?> BlockProperty =
+        AvaloniaProperty.Register<MarkdownBlockView, MarkdownBlockViewModel?>(nameof(Block));
+
+    /// <summary>
+    /// Defines the <c>CodeFont</c> attached property: the font code is set in, for every block below the control it is
+    /// set on.
+    /// </summary>
+    public static readonly AttachedProperty<FontFamily> CodeFontProperty =
+        AvaloniaProperty.RegisterAttached<MarkdownBlockView, Control, FontFamily>("CodeFont", FontFamily.Default, inherits: true);
+
+    private bool _isStale = true;
+
+    static MarkdownBlockView()
+        => AffectsMeasure<MarkdownBlockView>(BlockProperty, CodeFontProperty, TextElement.FontSizeProperty);
+
+    /// <summary>
+    /// Gets or sets the block shown.
+    /// </summary>
+    public MarkdownBlockViewModel? Block
+    {
+        get => GetValue(BlockProperty);
+        set => SetValue(BlockProperty, value);
+    }
+
+    /// <summary>
+    /// Gets the font code is set in.
+    /// </summary>
+    /// <param name="control">A control.</param>
+    /// <returns>The font.</returns>
+    public static FontFamily GetCodeFont(Control control) => control.GetValue(CodeFontProperty);
+
+    /// <summary>
+    /// Sets the font code is set in.
+    /// </summary>
+    /// <param name="control">A control.</param>
+    /// <param name="value">The font.</param>
+    public static void SetCodeFont(Control control, FontFamily value) => control.SetValue(CodeFontProperty, value);
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if ((change.Property == BlockProperty) || (change.Property == CodeFontProperty) || (change.Property == TextElement.FontSizeProperty))
+        {
+            _isStale = true;
+        }
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Built here rather than as the properties change: the font reaches the block after the block itself does, and it
+    /// would be built twice.
+    /// </remarks>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        if (_isStale)
+        {
+            _isStale = false;
+            Child = Block is { } block
+                ? new MarkdownRenderer(TextElement.GetFontSize(this), GetCodeFont(this)).Render(block.Block)
+                : null;
+        }
+
+        return base.MeasureOverride(availableSize);
+    }
+}
