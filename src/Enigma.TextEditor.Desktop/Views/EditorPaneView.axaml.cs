@@ -4,7 +4,6 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -73,13 +72,6 @@ public partial class EditorPaneView : UserControl
     internal const double TabStripWheelStep = 50;
 
     /// <summary>
-    /// The editor's vertical scrollbar for the minimap setting: hidden while the minimap stands in for
-    /// it, shown when needed otherwise.
-    /// </summary>
-    public static readonly IValueConverter VerticalScrollBarFor =
-        new FuncValueConverter<bool, ScrollBarVisibility>(minimap => minimap ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto);
-
-    /// <summary>
     /// The pointer worn while a tab is carried, made once: a cursor is a platform handle, not a value, and a drag asks
     /// for it on every pointer move.
     /// </summary>
@@ -97,6 +89,9 @@ public partial class EditorPaneView : UserControl
     // The editor's own scroll viewer, once its template is applied: the one place that knows which part
     // of the text is on screen, and the one whose offset actually moves the view in AvaloniaEdit 12.
     private ScrollViewer? _scroll;
+
+    // What makes the minimap scroll the text, and show which part of it is on screen.
+    private readonly MinimapScroller _minimap;
 
     // From a buffer's arrival in the editor until the view is back where its tab left it. The offset the view goes
     // through meanwhile — the outgoing text's, cut to the new one's length — is not a place to remember for the tab.
@@ -131,8 +126,8 @@ public partial class EditorPaneView : UserControl
 
         Editor.TemplateApplied += OnEditorTemplateApplied;
         SearchPanelTabOrder.Attach(Editor);
-        Minimap.ScrollRequested += OnMinimapScrollRequested;
-        Minimap.PointerWheelChanged += OnMinimapPointerWheelChanged;
+        _minimap = new MinimapScroller(Minimap);
+        _minimap.Reported += (_, _) => ReportCaretToMinimap();
 
         // Files dropped on the pane open in it; a tab dragged off the strip moves to the pane it is dropped on; the
         // editor's own menu acts on the text it was opened on. Each its own helper, listening for the pane's life.
@@ -513,6 +508,9 @@ public partial class EditorPaneView : UserControl
         e.Handled = true;
     }
 
+    // A view of the right panel turned on or off from the text's menu: it is about the text, which keeps the keyboard.
+    private void OnPanelItemClick(object? sender, RoutedEventArgs e) => Editor.TextArea.Focus();
+
     // Right of the last tab, or under the tabs: not on a tab — its close button is part of it — and not on the scrollbar,
     // where two quick clicks are scrolling. Focused once the editor shows the new buffer.
     private void OnStripDoubleTapped(object? sender, TappedEventArgs e)
@@ -552,48 +550,8 @@ public partial class EditorPaneView : UserControl
 
     private void OnEditorTemplateApplied(object? sender, TemplateAppliedEventArgs e)
     {
-        if (_scroll is not null)
-        {
-            _scroll.ScrollChanged -= OnEditorScrollChanged;
-        }
-
         _scroll = e.NameScope.Find<ScrollViewer>("PART_ScrollViewer");
-
-        if (_scroll is not null)
-        {
-            _scroll.ScrollChanged += OnEditorScrollChanged;
-        }
-
-        ReportViewportToMinimap();
-    }
-
-    // Offset, extent and viewport all arrive here: a scroll, a longer document, a taller pane, a wrap.
-    private void OnEditorScrollChanged(object? sender, ScrollChangedEventArgs e) => ReportViewportToMinimap();
-
-    /// <summary>
-    /// Tells the minimap which part of the text is on screen, and where the caret is.
-    /// </summary>
-    /// <remarks>
-    /// The text area is a logical scrollable that counts in pixels, so the scroll viewer's offset,
-    /// extent and viewport are the document's own.
-    /// </remarks>
-    private void ReportViewportToMinimap()
-    {
-        double extent = _scroll?.Extent.Height ?? 0;
-
-        if ((_scroll is null) || (extent <= 0))
-        {
-            // Nothing to scroll: all of it is on screen, which is what a full window says.
-            Minimap.ViewportStart = 0;
-            Minimap.ViewportEnd = 1;
-        }
-        else
-        {
-            Minimap.ViewportStart = Math.Clamp(_scroll.Offset.Y / extent, 0, 1);
-            Minimap.ViewportEnd = Math.Clamp((_scroll.Offset.Y + _scroll.Viewport.Height) / extent, 0, 1);
-        }
-
-        ReportCaretToMinimap();
+        _minimap.Attach(_scroll);
     }
 
     // Measured where the caret's line is drawn, not by its number: with word wrap a long line takes
@@ -614,33 +572,6 @@ public partial class EditorPaneView : UserControl
         double top = Editor.TextArea.TextView.GetVisualTopByDocumentLine(line);
         Minimap.CaretPosition = Math.Clamp(top / extent, 0, 1);
     }
-
-    private void OnMinimapScrollRequested(object? sender, double start)
-    {
-        if (_scroll is null)
-        {
-            return;
-        }
-
-        _scroll.Offset = new Vector(_scroll.Offset.X, Math.Clamp(start * _scroll.Extent.Height, 0, FurthestOffset(_scroll)));
-    }
-
-    // The wheel over the map scrolls the text by what the wheel over the text does: the map stands where
-    // the scrollbar did, and the scrollbar passed the wheel on.
-    private void OnMinimapPointerWheelChanged(object? sender, PointerWheelEventArgs e)
-    {
-        if (_scroll is null)
-        {
-            return;
-        }
-
-        double step = ((ILogicalScrollable)Editor.TextArea.TextView).ScrollSize.Height;
-
-        _scroll.Offset = new Vector(_scroll.Offset.X, Math.Clamp(_scroll.Offset.Y - (e.Delta.Y * step), 0, FurthestOffset(_scroll)));
-        e.Handled = true;
-    }
-
-    private static double FurthestOffset(ScrollViewer scroll) => Math.Max(0, scroll.Extent.Height - scroll.Viewport.Height);
 
     private void RestoreViewState()
     {
@@ -686,9 +617,9 @@ public partial class EditorPaneView : UserControl
                     RestoreScroll(tab);
                 }
 
-                if (tab.Document.IsHex && (tab.HexRow >= 0))
+                if (tab.Document.IsHex && (tab.Hex.Row >= 0))
                 {
-                    Hex.GoTo(tab.HexRow);
+                    Hex.GoTo(tab.Hex.Row);
                 }
 
                 FocusEditor();
@@ -733,6 +664,7 @@ public partial class EditorPaneView : UserControl
             _indented.Reloading -= OnDocumentReloading;
             _indented.Refreshing -= OnDocumentRefreshing;
             _indented.Refreshed -= OnDocumentRefreshed;
+            _indented.UndoStepBreaking -= OnUndoStepBreaking;
         }
 
         _indented = document;
@@ -743,6 +675,7 @@ public partial class EditorPaneView : UserControl
             _indented.Reloading += OnDocumentReloading;
             _indented.Refreshing += OnDocumentRefreshing;
             _indented.Refreshed += OnDocumentRefreshed;
+            _indented.UndoStepBreaking += OnUndoStepBreaking;
             ApplyIndentation(_indented);
         }
 
@@ -753,6 +686,8 @@ public partial class EditorPaneView : UserControl
     // session's group is open (BUG-375B). The text is about to be replaced wholesale, as a tab switch
     // replaces it, so the engine starts again the same way — closing the group — before it is.
     private void OnDocumentReloading(object? sender, EventArgs e) => _vim?.OnDocumentChanged();
+
+    private void OnUndoStepBreaking(object? sender, EventArgs e) => _vim?.BreakUndoStep();
 
     // The file's new text is about to go in. Where the view stands decides what it does about it, and can only be told
     // now, while the old text is still there.

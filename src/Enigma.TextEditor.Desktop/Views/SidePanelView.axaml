@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
+             xmlns:views="using:Enigma.TextEditor.Desktop.Views"
+             xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+             x:Class="Enigma.TextEditor.Desktop.Views.SidePanelView"
+             x:DataType="vm:SidePanelViewModel"
+             AutomationProperties.Name="Right panel">
+
+  <UserControl.Styles>
+    <Style Selector="TextBlock.panelHeader">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Margin" Value="10,0,4,0" />
+    </Style>
+    <Style Selector="Button.panelAction">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*">
+
+    <!-- The header: as tall as a pane's tab strip, so the two read as one band across the page. Its buttons take no
+         focus, as the status bar's: a click leaves the keyboard where it is. -->
+    <Border Grid.Row="0"
+            MinHeight="37"
+            Background="{DynamicResource EnigmaSurfaceBrush}"
+            BorderBrush="{DynamicResource EnigmaBorderSubtleBrush}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,4,0">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" ClipToBounds="True">
+          <TextBlock x:Name="Header" Classes="panelHeader" Text="{Binding Title}" />
+          <!-- Which bytes these are: the file's, or those a save would write. -->
+          <TextBlock x:Name="HexCaption"
+                     Classes="panelHeader"
+                     FontWeight="Normal"
+                     IsVisible="{Binding IsHex}"
+                     Text="{Binding Hex.Caption}" />
+        </StackPanel>
+        <Button x:Name="HideButton"
+                Grid.Column="1"
+                Classes="panelAction"
+                Focusable="False"
+                Command="{Binding HideCommand}"
+                ToolTip.Tip="Hide: its button on the status bar brings it back as it is"
+                AutomationProperties.Name="Hide the panel">
+          <ei:Icon Kind="CaretDoubleRight" Size="13" />
+        </Button>
+        <Button x:Name="CloseButton"
+                Grid.Column="2"
+                Classes="panelAction"
+                Focusable="False"
+                Command="{Binding CloseCommand}"
+                ToolTip.Tip="Close"
+                AutomationProperties.Name="Close the panel">
+          <ei:Icon Kind="X" Size="13" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <!-- One at a time. -->
+    <Panel Grid.Row="1" IsVisible="{Binding IsMarkdown}">
+      <views:MarkdownPreviewView x:Name="MarkdownPreview" DataContext="{Binding Markdown}" />
+    </Panel>
+    <Panel Grid.Row="1" IsVisible="{Binding IsHex}">
+      <views:HexPanelView x:Name="HexPanel" DataContext="{Binding Hex}" />
+    </Panel>
+  </Grid>
+</UserControl>

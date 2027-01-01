@@ -134,9 +134,9 @@ On macOS there is no installer: run the published folder as it is.
 ## Before distributing a build
 
 A published build redistributes third-party components. Every licence permits that, but those under BSD (ANGLE on
-Windows, NLog, Oniguruma) and Apache 2.0 (some of TextMateSharp's grammars) ask for their copyright notices to go with
+Windows, Markdig, NLog, Oniguruma) and Apache 2.0 (some of TextMateSharp's grammars) ask for their copyright notices to go with
 binaries. Before handing a build to anyone, ship a third-party notices file beside it. The 1.0.0 licence audit, in
-`docs/done/FEATURE-8F24-PHASE02.md`, lists the components.
+`docs/done/FEATURE-8F24-PHASE02.md`, lists the components; 1.27.0 added Markdig.
 
 ## Why there is no NuGet step
 

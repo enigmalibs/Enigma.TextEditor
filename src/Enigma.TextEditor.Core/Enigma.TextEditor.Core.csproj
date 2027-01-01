@@ -9,7 +9,7 @@
     <RootNamespace>Enigma.TextEditor.Core</RootNamespace>
     <!-- The product version, shared with the Desktop app: this library ships only inside it, so the
          two move together. Distinct from the dependency pins in Directory.Packages.props. -->
-    <Version>1.26.0</Version>
+    <Version>1.27.0</Version>
     <!-- GenerateDocumentationFile is deliberately absent: an app-internal library ships no XML doc
          file, and enabling it under TreatWarningsAsErrors would demand an XML comment on every public
          member (CS1591). -->
@@ -23,6 +23,8 @@
   <ItemGroup>
     <!-- Read/write JSON settings. Brings only Microsoft.Extensions.DependencyInjection.Abstractions. -->
     <PackageReference Include="Enigma.Configuration" />
+    <!-- The Markdown parser behind the preview: it keeps where each element is in the text. No dependency. -->
+    <PackageReference Include="Markdig" />
   </ItemGroup>
   <ItemGroup>
     <!-- For the few seams a test needs and the public API should not offer: a file write made to fail half-way. -->

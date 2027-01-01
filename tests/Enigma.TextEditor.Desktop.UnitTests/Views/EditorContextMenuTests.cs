@@ -48,10 +48,10 @@ public sealed class EditorContextMenuTests(HeadlessAvaloniaFixture fixture)
 
             Assert.True(menu.IsOpen);
             Assert.Equal(
-                ["_Undo", "_Redo", null, "Cu_t", "_Copy", "_Paste", "_Delete", null, "Select _All"],
+                ["_Undo", "_Redo", null, "Cu_t", "_Copy", "_Paste", "_Delete", null, "Select _All", null, "_Markdown Preview", "_Hex View"],
                 menu.Items.Select(item => (item as MenuItem)?.Header as string));
             Assert.Equal(
-                ["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Delete", "Ctrl+A"],
+                ["Ctrl+Z", "Ctrl+Y", "Ctrl+X", "Ctrl+C", "Ctrl+V", "Delete", "Ctrl+A", "Ctrl+Shift+V", "Ctrl+Shift+H"],
                 menu.Items.OfType<MenuItem>().Select(item => item.InputGesture?.ToString()));
             menu.Close();
             window.Close();

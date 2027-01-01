@@ -133,27 +133,40 @@ public static class DocumentFile
         ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
 
         FileStamp? stamp = Stamp(filePath);
-        byte[] bytes;
 
-        await using (FileStream stream = OpenForReading(filePath))
-        {
-            // A stream that cannot seek has no length to check first: it is read to its end, and checked then.
-            long length = stream.CanSeek ? stream.Length : 0;
-            ThrowIfTooLarge(filePath, length);
-
-            // Read as bytes rather than through a StreamReader: the byte-order mark has to survive the
-            // round trip, and a reader consumes it without ever saying what it was. To the end, rather than to the
-            // length found above: a file another program writes meanwhile can grow or shrink.
-            using MemoryStream buffer = new((int)length);
-            await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
-            ThrowIfTooLarge(filePath, buffer.Length);
-
-            bytes = buffer.ToArray();
-        }
-
+        // Read as bytes rather than through a StreamReader: the byte-order mark has to survive the
+        // round trip, and a reader consumes it without ever saying what it was.
+        byte[] bytes = await ReadBytesAsync(filePath, cancellationToken).ConfigureAwait(false);
         DocumentContent decoded = Decode(bytes, encoding);
 
         return new DocumentContent(decoded.Text, decoded.Format) { Stamp = stamp };
+    }
+
+    /// <summary>
+    /// Reads a file's bytes, as <see cref="ReadAsync"/> does before it decodes them: whole, and closed again.
+    /// </summary>
+    /// <param name="filePath">The file to read.</param>
+    /// <param name="cancellationToken">Abandons the read.</param>
+    /// <returns>The bytes.</returns>
+    /// <exception cref="ArgumentException"><paramref name="filePath"/> is empty or white-space.</exception>
+    /// <exception cref="FileTooLargeException">The file is larger than <see cref="MaximumBytes"/>.</exception>
+    /// <exception cref="IOException">The file could not be read.</exception>
+    public static async Task<byte[]> ReadBytesAsync(string filePath, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+
+        await using FileStream stream = OpenForReading(filePath);
+
+        // A stream that cannot seek has no length to check first: it is read to its end, and checked then.
+        long length = stream.CanSeek ? stream.Length : 0;
+        ThrowIfTooLarge(filePath, length);
+
+        // To the end, rather than to the length found above: a file another program writes meanwhile can grow or shrink.
+        using MemoryStream buffer = new((int)length);
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        ThrowIfTooLarge(filePath, buffer.Length);
+
+        return buffer.ToArray();
     }
 
     /// <summary>

@@ -41,6 +41,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
     [InlineData(typeof(IAppShutdown))]
     [InlineData(typeof(MainWindowViewModel))]
     [InlineData(typeof(WorkspaceViewModel))]
+    [InlineData(typeof(SidePanelViewModel))]
     [InlineData(typeof(ExCommandHandler))]
     [InlineData(typeof(WindowCommandHandler))]
     [InlineData(typeof(FileIntake))]

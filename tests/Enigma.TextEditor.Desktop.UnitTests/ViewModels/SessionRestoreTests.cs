@@ -81,7 +81,7 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
 
             string bin = before.Folder.Write("b.bin", new byte[64]);
             EditorTabViewModel hexTab = (await before.Workspace.OpenHexAsync(bin))!;
-            hexTab.HexRow = 2;
+            hexTab.Hex.Row = 2;
 
             using EditorHarness after = new();
             await after.WorkspaceSession.RestoreAsync(after.Workspace, before.WorkspaceSession.Capture(before.Workspace).State);
@@ -95,7 +95,7 @@ public sealed class SessionRestoreTests(HeadlessAvaloniaFixture fixture)
 
             DocumentViewModel hex = after.Registry.FindHex(bin)!;
             Assert.True(hex.IsHex);
-            Assert.Equal(2, after.Workspace.ActivePane.Tabs.Single(tab => tab.Document == hex).HexRow);
+            Assert.Equal(2, after.Workspace.ActivePane.Tabs.Single(tab => tab.Document == hex).Hex.Row);
             Assert.Same(hex, after.Workspace.ActiveDocument);
         });
 

@@ -182,7 +182,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
     public bool IsWordWrap => Value.WordWrap;
 
     /// <summary>
-    /// Gets a value indicating whether the text has a minimap beside it.
+    /// Gets a value indicating whether the text, the hex view and the Markdown preview have a minimap beside them.
     /// </summary>
     public bool IsMinimap => Value.ShowMinimap;
 
@@ -233,9 +233,9 @@ public sealed class SettingsMenuViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Shows the minimap, or the vertical scrollbar instead, in every pane and writes it.
+    /// Shows the minimap, or the vertical scrollbar instead, in every pane and in the right panel, and writes it.
     /// </summary>
-    /// <param name="show">Whether the text has a minimap beside it.</param>
+    /// <param name="show">Whether the text, the hex view and the Markdown preview have a minimap beside them.</param>
     /// <returns>A task that completes once the settings are written.</returns>
     public async Task SetMinimapAsync(bool show)
     {
@@ -375,7 +375,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
     /// </summary>
     /// <param name="theme">The theme.</param>
     /// <param name="vimEnabled">Whether Vim drives the editors.</param>
-    /// <param name="showMinimap">Whether the text has a minimap beside it.</param>
+    /// <param name="showMinimap">Whether the text, the hex view and the Markdown preview have a minimap beside them.</param>
     /// <param name="wordWrap">Whether long lines wrap.</param>
     /// <returns>A task that completes once the settings are written.</returns>
     /// <remarks>

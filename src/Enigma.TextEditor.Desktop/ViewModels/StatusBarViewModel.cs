@@ -137,7 +137,7 @@ public sealed class StatusBarViewModel : ObservableObject
         null => string.Empty,
         { Document.Hex: { } hex } => string.Create(
             CultureInfo.InvariantCulture,
-            $"Offset 0x{HexRows.OffsetOf(Math.Max(_tab.HexRow, 0)).ToString(HexFormatter.OffsetDigits(hex.Length) == 16 ? "X16" : "X8", CultureInfo.InvariantCulture)}"),
+            $"Offset 0x{HexRows.OffsetOf(Math.Max(_tab.Hex.Row, 0)).ToString(HexFormatter.OffsetDigits(hex.Length) == 16 ? "X16" : "X8", CultureInfo.InvariantCulture)}"),
         _ => string.Create(CultureInfo.InvariantCulture, $"Ln {_tab.CaretLine}, Col {_tab.CaretColumn}"),
     };
 
@@ -165,6 +165,7 @@ public sealed class StatusBarViewModel : ObservableObject
         if (_tab is not null)
         {
             _tab.PropertyChanged -= OnTabPropertyChanged;
+            _tab.Hex.PropertyChanged -= OnHexPropertyChanged;
             _tab.Document.PropertyChanged -= OnDocumentPropertyChanged;
         }
 
@@ -173,6 +174,7 @@ public sealed class StatusBarViewModel : ObservableObject
         if (_tab is not null)
         {
             _tab.PropertyChanged += OnTabPropertyChanged;
+            _tab.Hex.PropertyChanged += OnHexPropertyChanged;
             _tab.Document.PropertyChanged += OnDocumentPropertyChanged;
         }
 
@@ -200,7 +202,15 @@ public sealed class StatusBarViewModel : ObservableObject
 
     private void OnTabPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(EditorTabViewModel.CaretLine) or nameof(EditorTabViewModel.CaretColumn) or nameof(EditorTabViewModel.HexRow))
+        if (e.PropertyName is nameof(EditorTabViewModel.CaretLine) or nameof(EditorTabViewModel.CaretColumn))
+        {
+            OnPropertyChanged(nameof(CaretText));
+        }
+    }
+
+    private void OnHexPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(HexViewModel.Row))
         {
             OnPropertyChanged(nameof(CaretText));
         }

@@ -46,8 +46,8 @@ public sealed class EditorPreferences : ObservableObject
     public bool WordWrap { get; set => SetProperty(ref field, value); }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the text has a minimap beside it, rather than a vertical
-    /// scrollbar.
+    /// Gets or sets a value indicating whether the text, the hex view and the Markdown preview have a minimap
+    /// beside them, rather than a vertical scrollbar.
     /// </summary>
     public bool ShowMinimap { get; set => SetProperty(ref field, value); }
 

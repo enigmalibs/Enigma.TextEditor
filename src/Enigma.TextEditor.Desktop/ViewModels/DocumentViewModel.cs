@@ -102,6 +102,15 @@ public sealed class DocumentViewModel : ObservableObject
     public event EventHandler<DiskRefreshEventArgs>? Refreshed;
 
     /// <summary>
+    /// Raised before and after <see cref="ReplaceAsOwnStep"/> changes the text.
+    /// </summary>
+    /// <remarks>
+    /// For the views showing the buffer: one that holds an undo group open on the document — vim's insert session — ends
+    /// it and starts another, so that the change is not taken back with what was being typed.
+    /// </remarks>
+    public event EventHandler? UndoStepBreaking;
+
+    /// <summary>
     /// Gets the text.
     /// </summary>
     public TextDocument Document { get; }
@@ -185,7 +194,7 @@ public sealed class DocumentViewModel : ObservableObject
     /// Gets the file's stamp as the buffer last read or wrote it, or <see langword="null"/> when it never did: an
     /// untitled buffer, a file that does not exist yet, text a session kept.
     /// </summary>
-    public FileStamp? DiskStamp { get; private set; }
+    public FileStamp? DiskStamp { get; private set => SetProperty(ref field, value); }
 
     /// <summary>
     /// Gets or sets a value indicating whether the file changed while the buffer had unsaved changes, so that the
@@ -358,6 +367,28 @@ public sealed class DocumentViewModel : ObservableObject
 
         AdoptFile(content);
         ReplaceText(() => Document.Text = content.Text);
+    }
+
+    /// <summary>
+    /// Changes characters of the text from outside its editors, as one undo step: what the side panel does.
+    /// </summary>
+    /// <param name="offset">Where the change starts.</param>
+    /// <param name="text">The new characters, which take the place of as many.</param>
+    /// <remarks>As many characters come in as go out, so a caret and a selection stay on the characters they are on.</remarks>
+    public void ReplaceAsOwnStep(int offset, string text)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(text);
+
+        UndoStepBreaking?.Invoke(this, EventArgs.Empty);
+
+        try
+        {
+            Document.Replace(offset, text.Length, text, OffsetChangeMappingType.CharacterReplace);
+        }
+        finally
+        {
+            UndoStepBreaking?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     /// <summary>

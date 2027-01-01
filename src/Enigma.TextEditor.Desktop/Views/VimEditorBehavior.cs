@@ -498,6 +498,18 @@ public sealed class VimEditorBehavior
         }
     }
 
+    /// <summary>
+    /// Keeps a change made from outside the editor apart from what an insert session is typing
+    /// (<see cref="VimEngine.BreakUndoStep"/>). Called before the change and after it.
+    /// </summary>
+    public void BreakUndoStep()
+    {
+        if (_attached)
+        {
+            _engine.BreakUndoStep();
+        }
+    }
+
     // The same test OnKeyDown makes before offering the engine a key: a menu's undo or select all goes
     // where the key would have gone.
     private bool Routed() => _attached && !_editor.IsReadOnly && (_editor.Document is not null);
