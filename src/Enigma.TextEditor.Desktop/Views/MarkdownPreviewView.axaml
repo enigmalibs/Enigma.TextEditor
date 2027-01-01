@@ -6,7 +6,8 @@
              x:Class="Enigma.TextEditor.Desktop.Views.MarkdownPreviewView"
              x:DataType="vm:MarkdownPreviewViewModel"
              FontSize="{Binding Preferences.FontSize}"
-             views:MarkdownBlockView.CodeFont="{Binding Preferences.FontFamily}">
+             views:MarkdownBlockView.CodeFont="{Binding Preferences.FontFamily}"
+             views:MarkdownBlockView.ImageFolder="{Binding Folder}">
 
   <!-- The colours of what MarkdownRenderer builds, by what it says each control is. -->
   <UserControl.Styles>

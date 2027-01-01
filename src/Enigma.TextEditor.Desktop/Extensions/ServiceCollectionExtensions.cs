@@ -196,6 +196,7 @@ public static class ServiceCollectionExtensions
 
             // The panel on the right of the panes and what it can hold: one for the window, as the panel is.
             services.TryAddSingleton(TimeProvider.System);
+            services.AddSingleton<ILinkLauncher, LinkLauncher>();
             services.AddSingleton<MarkdownPreviewViewModel>();
             services.AddSingleton<SidePanelViewModel>();
             services.AddSingleton<IFileExplorerPrompts, FileExplorerPrompts>();

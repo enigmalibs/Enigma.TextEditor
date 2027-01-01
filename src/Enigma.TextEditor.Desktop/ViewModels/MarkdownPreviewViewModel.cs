@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Threading.Tasks;
 using AvaloniaEdit.Document;
+using CommunityToolkit.Mvvm.Input;
 using Enigma.TextEditor.Core.Markdown;
 using Enigma.TextEditor.Desktop.Services;
 
@@ -18,6 +21,12 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
 {
     private const string MarkdownLanguageId = "markdown";
 
+    // A link's address can be as long as its author likes; the status bar has one line.
+    private const int MaximumShownLength = 120;
+
+    private readonly ILinkLauncher _launcher;
+    private readonly StatusMessages _status;
+
     private MarkdownText _text = MarkdownText.Empty;
 
     // The version of the document the blocks are of, which a place in them is carried on from.
@@ -30,15 +39,39 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
     /// Initializes a new instance of the <see cref="MarkdownPreviewViewModel"/> class.
     /// </summary>
     /// <param name="preferences">The editor's font and size, which the preview is set in.</param>
+    /// <param name="launcher">Opens the web pages and e-mail addresses the text links to.</param>
+    /// <param name="status">Where it is said that a link was not opened.</param>
     /// <param name="time">The clock a change is waited for on.</param>
-    public MarkdownPreviewViewModel(EditorPreferences preferences, TimeProvider time)
+    public MarkdownPreviewViewModel(EditorPreferences preferences, ILinkLauncher launcher, StatusMessages status, TimeProvider time)
         : base(time)
-        => Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
+    {
+        Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
+        _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+        _status = status ?? throw new ArgumentNullException(nameof(status));
+
+        FollowLinkCommand = new AsyncRelayCommand<string>(OnFollowLinkAsync);
+    }
 
     /// <summary>
-    /// Raised when a block should be brought to the top of the view: its index in <see cref="Blocks"/>.
+    /// Raised when a block should be brought to the top of the view.
     /// </summary>
-    public event EventHandler<int>? BlockRequested;
+    public event EventHandler<MarkdownBlockRequest>? BlockRequested;
+
+    /// <summary>
+    /// Raised when a link to a file was followed: the file's full path. The file exists.
+    /// </summary>
+    public event EventHandler<string>? FileRequested;
+
+    /// <summary>
+    /// Gets the command that goes where a link leads: its parameter is the link, as it is written.
+    /// </summary>
+    public AsyncRelayCommand<string> FollowLinkCommand { get; }
+
+    /// <summary>
+    /// Gets the folder of the document, which the paths in the text start from, or <see langword="null"/> while it is in
+    /// none.
+    /// </summary>
+    public string? Folder { get; private set => SetProperty(ref field, value); }
 
     /// <summary>
     /// Gets the editor's font, which code is set in, and its size, which everything is measured from.
@@ -116,7 +149,8 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
         };
 
     /// <inheritdoc />
-    protected override bool DependsOn(string? propertyName) => propertyName is nameof(DocumentViewModel.Language);
+    protected override bool DependsOn(string? propertyName)
+        => propertyName is nameof(DocumentViewModel.Language) or nameof(DocumentViewModel.FilePath);
 
     /// <inheritdoc />
     protected override Func<ParsedMarkdown> Prepare(DocumentViewModel document)
@@ -140,6 +174,8 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
         IReadOnlyList<MarkdownBlock> blocks = text.Blocks;
         int changed = blocks.Count - leading - trailing;
         int stale = Blocks.Count - leading - trailing;
+
+        Folder = Path.GetDirectoryName(Document?.FilePath);
 
         // One for one first: a block changed in place leaves the list alone, and typing in a block is just that.
         for (int index = 0; index < changed; index++)
@@ -171,7 +207,7 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
         if (_startAt is { } offset)
         {
             _startAt = null;
-            BlockRequested?.Invoke(this, IndexAt(offset));
+            BlockRequested?.Invoke(this, new MarkdownBlockRequest(IndexAt(offset), IsExact: false));
         }
     }
 
@@ -182,6 +218,71 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<ParsedMark
         _version = null;
         Blocks.Clear();
     }
+
+    private async Task OnFollowLinkAsync(string? url)
+    {
+        MarkdownLink link = MarkdownLink.Of(url);
+
+        switch (link.Kind)
+        {
+            case MarkdownLinkKind.Web:
+                if (!await _launcher.OpenAsync(new Uri(link.Target)))
+                {
+                    _status.Show($"The system could not open {Shown(link.Target)}");
+                }
+
+                break;
+
+            case MarkdownLinkKind.Heading:
+                FollowHeading(link.Target);
+                break;
+
+            case MarkdownLinkKind.File:
+                await FollowFileAsync(link);
+                break;
+
+            default:
+                _status.Show($"Not opened: {Shown(link.Target)} is not a web page, an e-mail address, a heading or a file");
+                break;
+        }
+    }
+
+    private void FollowHeading(string anchor)
+    {
+        // A link to nothing but '#' is one to the top, as on a web page.
+        int? index = anchor.Length == 0 ? 0 : _text.IndexOfHeading(anchor);
+
+        if (index is { } found)
+        {
+            BlockRequested?.Invoke(this, new MarkdownBlockRequest(found, IsExact: true));
+        }
+        else
+        {
+            _status.Show($"No heading here is #{Shown(anchor)}");
+        }
+    }
+
+    private async Task FollowFileAsync(MarkdownLink link)
+    {
+        if (link.PathFrom(Folder) is not { } path)
+        {
+            _status.Show("Save this document first: the link starts from its folder");
+
+            return;
+        }
+
+        // The disk can be a slow one.
+        if (await Task.Run(() => File.Exists(path)))
+        {
+            FileRequested?.Invoke(this, path);
+        }
+        else
+        {
+            _status.Show($"There is no file {Shown(path)}");
+        }
+    }
+
+    private static string Shown(string text) => text.Length <= MaximumShownLength ? text : $"{text[..MaximumShownLength]}…";
 
     // The last block to start at or before the offset: the one it is in, or the one before the gap it is in.
     private int IndexAt(int offset)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -19,15 +20,19 @@ internal sealed class MarkdownPreviewHost : IDisposable
 {
     private readonly EditorHarness _harness = new();
 
-    private MarkdownPreviewHost(string text, double width, double height)
+    private MarkdownPreviewHost(string text, double width, double height, string? path)
     {
-        Document = new DocumentViewModel(null, "Untitled-1", new DocumentContent(text, TextFileFormat.Default), Indentation.Default);
-        Preview = new MarkdownPreviewViewModel(_harness.Preferences, _harness.Clock);
+        Document = new DocumentViewModel(path, path is null ? "Untitled-1" : Path.GetFileName(path), new DocumentContent(text, TextFileFormat.Default), Indentation.Default);
+        Preview = new MarkdownPreviewViewModel(_harness.Preferences, _harness.Links, _harness.StatusLine, _harness.Clock);
         View = new MarkdownPreviewView { DataContext = Preview };
         Window = new Window { Width = width, Height = height, Content = View };
     }
 
     public EditorPreferences Preferences => _harness.Preferences;
+
+    public FakeLinkLauncher Links => _harness.Links;
+
+    public string? Status => _harness.StatusLine.Current;
 
     public DocumentViewModel Document { get; }
 
@@ -40,9 +45,13 @@ internal sealed class MarkdownPreviewHost : IDisposable
     /// <summary>
     /// Shows a text, and waits until its blocks are on screen.
     /// </summary>
-    public static async Task<MarkdownPreviewHost> ShowAsync(string text, double width = 600, double height = 800)
+    /// <param name="text">The text.</param>
+    /// <param name="width">The width of the window.</param>
+    /// <param name="height">The height of the window.</param>
+    /// <param name="path">The file the text is said to be in; untitled when omitted.</param>
+    public static async Task<MarkdownPreviewHost> ShowAsync(string text, double width = 600, double height = 800, string? path = null)
     {
-        MarkdownPreviewHost host = new(text, width, height);
+        MarkdownPreviewHost host = new(text, width, height, path);
         host.Window.Show();
         host.Preview.Show();
         host.Preview.Follow(host.Document);

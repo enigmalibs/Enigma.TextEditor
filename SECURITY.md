@@ -76,6 +76,10 @@ The following are in scope:
   renames and deletes them, and how it moves them to the Recycle Bin or the trash — on Linux by running `gio trash`,
   or by writing into the trash under `$XDG_DATA_HOME/Trash`;
 - the syntax highlighting it runs over a file's text;
+- the Markdown preview: how it reads a text and lays it out; what a link in it can open, which is a web page or an
+  e-mail address (`http`, `https`, `mailto`, handed to the system on a click), a heading, or a file in a tab, and never
+  a path on another machine; and the images it reads, without being asked, from files found from the document's folder,
+  with the limits on their size. It makes no network request;
 - the Vim engine's handling of what is typed into it, including search and substitution patterns;
 - the way it reads and writes its settings file, its logs (`app.log`, and `early-errors.log` for a failure before the
   log is ready), and its session: `session.json`, which holds the explorer's folder and names, in the `unsaved` folder

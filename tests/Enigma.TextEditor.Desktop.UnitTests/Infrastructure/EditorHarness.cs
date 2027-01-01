@@ -36,7 +36,7 @@ internal sealed class EditorHarness : IDisposable
         ExCommands = new ExCommandHandler(Shutdown, StatusLine, Help, Languages, LanguagePicker);
         WindowCommands = new WindowCommandHandler(ExCommands, StatusLine);
         Intake = new FileIntake(Documents, Registry, Prompts, StatusLine);
-        SidePanel = new SidePanelViewModel(new MarkdownPreviewViewModel(Preferences, Clock));
+        SidePanel = new SidePanelViewModel(new MarkdownPreviewViewModel(Preferences, Links, StatusLine, Clock));
         Workspace = new WorkspaceViewModel(Documents, Registry, Intake, Unsaved, StatusLine, Vim, VimShared, Preferences, ExCommands, WindowCommands, Clipboard, SidePanel);
         Explorer = new FileExplorerViewModel(Workspace, Prompts, ExplorerPrompts, Messages, Trash, ExplorerLog);
         StatusBar = new StatusBarViewModel(Workspace, StatusLine);
@@ -106,6 +106,11 @@ internal sealed class EditorHarness : IDisposable
     /// Gets the clipboard the paths are copied to: a recording, never the developer's own.
     /// </summary>
     public FakeClipboardService Clipboard { get; } = new();
+
+    /// <summary>
+    /// Gets what the links of the preview open: a recording, never the developer's own browser.
+    /// </summary>
+    public FakeLinkLauncher Links { get; } = new();
 
     /// <summary>
     /// Gets what the explorer logged.

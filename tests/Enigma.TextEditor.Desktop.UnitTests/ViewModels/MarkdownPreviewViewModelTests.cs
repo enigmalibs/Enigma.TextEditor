@@ -23,7 +23,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             DocumentViewModel document = Document("one");
 
             preview.Follow(document);
@@ -51,7 +51,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             DocumentViewModel document = Document("one\n\ntwo\n\nthree");
             preview.Show();
             preview.Follow(document);
@@ -89,7 +89,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             DocumentViewModel first = Document("first");
             DocumentViewModel second = Document("second\n\nmore");
             preview.Show();
@@ -112,7 +112,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             DocumentViewModel document = Document("a\n\nb\n\nc\n\nd");
             preview.Show();
             preview.Follow(document);
@@ -137,7 +137,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             DocumentViewModel code = Document("class A;");
             code.ChooseLanguage(harness.Languages.Find("csharp")!);
             DocumentViewModel hex = new("/a.bin", "Untitled-1", new DocumentContent(string.Empty, TextFileFormat.Default), Indentation.Default, new HexDocument(new MemoryByteSource(new byte[4])));
@@ -165,7 +165,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             DocumentViewModel document = Document("# Head");
             preview.Show();
             preview.Follow(document);
@@ -185,7 +185,7 @@ public sealed class MarkdownPreviewViewModelTests(HeadlessAvaloniaFixture fixtur
         => fixture.RunAsync(async () =>
         {
             using EditorHarness harness = new();
-            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Clock);
+            MarkdownPreviewViewModel preview = new(harness.Preferences, harness.Links, harness.StatusLine, harness.Clock);
             preview.Show();
             preview.Follow(Document("text"));
             await UiWait.UntilAsync(() => preview.Blocks.Count == 1);

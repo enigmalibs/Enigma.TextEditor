@@ -24,6 +24,8 @@ public partial class MarkdownPreviewView : UserControl
         InitializeComponent();
         KeyDown += OnKeyDown;
         BlockList.AddHandler(Button.ClickEvent, OnClick);
+        BlockList.AddHandler(MarkdownTextBlock.LinkClickedEvent, OnLinkClicked);
+        SetValue(MarkdownBlockView.ImagesProperty, new MarkdownImages());
     }
 
     /// <summary>
@@ -50,16 +52,28 @@ public partial class MarkdownPreviewView : UserControl
     }
 
     // Posted: the blocks have only just been put in the list, which has not laid them out yet.
-    private void OnBlockRequested(object? sender, int index)
-        => Dispatcher.UIThread.Post(() => BringToTop(index), DispatcherPriority.Loaded);
+    private void OnBlockRequested(object? sender, MarkdownBlockRequest request)
+        => Dispatcher.UIThread.Post(() => BringToTop(request), DispatcherPriority.Loaded);
 
-    // From the top when the block is on the first screen anyway: the title above it is worth more than the room below.
-    private void BringToTop(int index)
+    private void OnLinkClicked(object? sender, MarkdownLinkEventArgs e) => _preview?.FollowLinkCommand.Execute(e.Target);
+
+    private void BringToTop(MarkdownBlockRequest request)
     {
-        Scroll.Offset = default;
-        Scroll.UpdateLayout();
+        int index = request.Index;
 
-        if ((index <= 0) || (index >= BlockList.ItemCount) || (BottomOf(index) <= Scroll.Viewport.Height))
+        if (!request.IsExact || (index <= 0))
+        {
+            Scroll.Offset = default;
+            Scroll.UpdateLayout();
+        }
+
+        if ((index <= 0) || (index >= BlockList.ItemCount))
+        {
+            return;
+        }
+
+        // From the top when the block is on the first screen anyway: the title above it is worth more than the room below.
+        if (!request.IsExact && (BottomOf(index) <= Scroll.Viewport.Height))
         {
             return;
         }

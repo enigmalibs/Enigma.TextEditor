@@ -116,6 +116,10 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         FocusNextPaneCommand = new RelayCommand(FocusNext, () => _byId.Count > 1);
         FocusPreviousPaneCommand = new RelayCommand(FocusPrevious, () => _byId.Count > 1);
 
+        // A command rather than a bare call, so that a failure nothing else handles is reported.
+        AsyncRelayCommand<string> openLinked = new(path => OpenAsync(path!));
+        SidePanel.Markdown.FileRequested += (_, path) => openLinked.Execute(path);
+
         // After the commands: making a pane active refreshes them.
         ActivePaneId = Layout.Panes[0];
         ActivePane = AddPane(ActivePaneId);

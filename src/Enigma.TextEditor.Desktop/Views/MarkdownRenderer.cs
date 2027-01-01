@@ -10,6 +10,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Enigma.TextEditor.Core.Markdown;
 using Markdig.Extensions.Tables;
 using Markdig.Extensions.TaskLists;
@@ -26,12 +27,16 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// </summary>
 /// <param name="fontSize">The size of the running text, which every other size and distance is a part of.</param>
 /// <param name="codeFont">The font code is set in.</param>
+/// <param name="imageAt">
+/// Gives the image at an address, as the text has it, or <see langword="null"/> when there is none to show: its
+/// description then stands in its place.
+/// </param>
 /// <remarks>
 /// What a control is, it says with a style class — <c>mdHeading</c>, <c>mdCode</c> — and the view's styles give the
 /// classes their colours, so that a change of theme reaches what is already on screen. Sizes are set here: Avalonia has
 /// no unit relative to the font.
 /// </remarks>
-internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
+internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont, Func<string, Bitmap?> imageAt)
 {
     // Headings from first to sixth, in parts of the running text.
     private static readonly double[] HeadingSizes = [1.9, 1.5, 1.25, 1.1, 1, 0.9];
@@ -125,7 +130,7 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
 
     private Control Heading(HeadingBlock heading)
     {
-        SelectableTextBlock text = Text(heading.Inline);
+        MarkdownTextBlock text = Text(heading.Inline);
         text.Classes.Add("mdHeading");
         text.FontSize = Math.Round(fontSize * HeadingSizes[Math.Clamp(heading.Level, 1, HeadingSizes.Length) - 1], 1);
         AutomationProperties.SetHeadingLevel(text, heading.Level);
@@ -283,7 +288,7 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
 
     private Border Cell(TableCell cell, bool isHeader, TextAlignment alignment)
     {
-        SelectableTextBlock text = Text((cell.Count > 0 ? cell[0] as ParagraphBlock : null)?.Inline);
+        MarkdownTextBlock text = Text((cell.Count > 0 ? cell[0] as ParagraphBlock : null)?.Inline);
         text.TextAlignment = alignment;
 
         // Past this a cell wraps: a sentence in a table is not one line across the screen.
@@ -312,9 +317,9 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
             _ => TextAlignment.Left,
         };
 
-    private SelectableTextBlock Text(ContainerInline? inlines)
+    private MarkdownTextBlock Text(ContainerInline? inlines)
     {
-        SelectableTextBlock text = new()
+        MarkdownTextBlock text = new()
         {
             Classes = { "mdText" },
             FontSize = fontSize,
@@ -328,7 +333,21 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
         {
             List<Piece> pieces = [];
             Collect(pieces, inlines, default);
-            text.Inlines!.AddRange(pieces.Select(Run));
+            int position = 0;
+
+            foreach (Piece piece in pieces)
+            {
+                // An image counts as one character of the text it is in.
+                int length = piece.Image is null ? piece.Text.Length : 1;
+                text.Inlines!.Add(piece.Image is { } image ? Picture(image, piece.Text.ToString()) : Run(piece));
+
+                if (piece.Look.Link is { } target)
+                {
+                    text.AddLink(position, length, target);
+                }
+
+                position += length;
+            }
         }
 
         return text;
@@ -354,11 +373,11 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
                     break;
 
                 case LinkInline link:
-                    Collect(pieces, link, look with { IsLink = true });
+                    AddLink(pieces, link, look);
                     break;
 
                 case AutolinkInline autolink:
-                    Add(pieces, autolink.Url, look with { IsLink = true });
+                    Add(pieces, autolink.Url, look with { Link = autolink.IsEmail ? $"mailto:{autolink.Url}" : autolink.Url });
                     break;
 
                 case LineBreakInline lineBreak:
@@ -377,6 +396,32 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
                     Collect(pieces, inner, look);
                     break;
             }
+        }
+    }
+
+    // An image without a picture to show is its description, and leads to it. One inside a link leads where the link does.
+    private void AddLink(List<Piece> pieces, LinkInline link, Look look)
+    {
+        string url = link.GetDynamicUrl?.Invoke() ?? link.Url ?? string.Empty;
+
+        if (!link.IsImage)
+        {
+            Collect(pieces, link, look with { Link = url });
+
+            return;
+        }
+
+        List<Piece> description = [];
+        Collect(description, link, default);
+        string words = string.Concat(description.Select(piece => piece.Text));
+
+        if (imageAt(url) is { } image)
+        {
+            pieces.Add(new Piece(new StringBuilder(words), look, image));
+        }
+        else
+        {
+            Add(pieces, words.Length == 0 ? url : words, look with { Link = look.Link ?? url });
         }
     }
 
@@ -415,7 +460,7 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
             look = default;
         }
 
-        if ((pieces.Count > 0) && (pieces[^1].Look == look))
+        if ((pieces.Count > 0) && (pieces[^1].Look == look) && (pieces[^1].Image is null))
         {
             pieces[^1].Text.Append(text);
         }
@@ -451,7 +496,7 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
             run.Classes.Add(look.IsCode ? "mdCode" : "mdHtml");
         }
 
-        if (look.IsLink)
+        if (look.Link is not null)
         {
             run.Classes.Add("mdLink");
         }
@@ -459,11 +504,24 @@ internal sealed class MarkdownRenderer(double fontSize, FontFamily codeFont)
         return run;
     }
 
-    // Some running text that looks the same from end to end.
-    private sealed record Piece(StringBuilder Text, Look Look);
+    private static InlineUIContainer Picture(Bitmap image, string description)
+    {
+        Image picture = new()
+        {
+            Classes = { "mdImage" },
+            Source = image,
+            StretchDirection = StretchDirection.DownOnly,
+        };
+        AutomationProperties.SetName(picture, description);
+
+        return new InlineUIContainer(picture);
+    }
+
+    // Some running text that looks the same from end to end, or an image and its description.
+    private sealed record Piece(StringBuilder Text, Look Look, Bitmap? Image = null);
 
     // How a piece of running text looks, from everything it is inside of.
-    private readonly record struct Look(bool IsBold, bool IsItalic, bool IsStruck, bool IsCode, bool IsHtml, bool IsLink)
+    private readonly record struct Look(bool IsBold, bool IsItalic, bool IsStruck, bool IsCode, bool IsHtml, string? Link)
     {
         public Look With(EmphasisInline emphasis)
             => emphasis switch

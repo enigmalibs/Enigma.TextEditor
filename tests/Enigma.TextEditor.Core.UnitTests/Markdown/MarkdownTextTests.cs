@@ -191,4 +191,19 @@ public sealed class MarkdownTextTests
         Assert.Null(MarkdownText.Parse(new string('a', MarkdownText.MaximumLength)).Problem);
         Assert.Contains("too long", MarkdownText.Parse(new string('a', MarkdownText.MaximumLength + 1)).Problem, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void IndexOfHeading_FindsTheBlock_ByTheAnchorGitHubGivesIt()
+    {
+        MarkdownText text = MarkdownText.Parse("# What is *new*?\n\ntext\n\n## Same\n\n## Same\n\n> ### Quoted\n\n- a\n- # In a list");
+
+        Assert.Equal(0, text.IndexOfHeading("what-is-new"));
+        Assert.Equal(0, text.IndexOfHeading("What-Is-New"));
+        Assert.Equal(2, text.IndexOfHeading("same"));
+        Assert.Equal(3, text.IndexOfHeading("same-1"));
+        Assert.Equal(4, text.IndexOfHeading("quoted"));
+        Assert.Equal(6, text.IndexOfHeading("in-a-list"));
+        Assert.Null(text.IndexOfHeading("text"));
+        Assert.Null(text.IndexOfHeading(string.Empty));
+    }
 }

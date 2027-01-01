@@ -1,6 +1,6 @@
 # FEATURE-99BC — Markdown preview in a right panel
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-01-right-panel-markdown-hex
 
@@ -107,7 +107,7 @@ The same panel takes the hex view in FEATURE-9C73. It shows one view at a time, 
 
 ## PHASE05 — Links & local images
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

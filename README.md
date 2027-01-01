@@ -150,7 +150,10 @@ of the panes. Open it with the first button of the status bar, **View → Markdo
 Ctrl+Shift+V; the same four hide it again. It follows the tab you are in and what you type: headings, lists and task
 lists, tables, quotes, code and front matter, as GitHub reads them. HTML is shown as it is written. The preview is
 read-only but for its checkboxes: a click on one, or Space once Tab has reached it, writes or removes the `x` in the text,
-as one change to undo. Drag the panel's edge to resize it. **»** hides it until you show it again, at the same place; **×** closes it, and it then opens where the caret
+as one change to undo. A click on a link opens a web page or an e-mail address with the system, goes to a heading of the
+document, or opens a file in a tab; any other link is refused. Images are shown when they are files found from the
+document's folder; the preview never fetches one from the network, and shows its description as a link instead. Drag the
+panel's edge to resize it. **»** hides it until you show it again, at the same place; **×** closes it, and it then opens where the caret
 is. F6 moves the keyboard to the panel and back, and Esc goes back to the text. The panel is closed when the editor starts.
 
 **Hex viewer.** A file that looks binary opens with a question: the read-only hex viewer (the default), as text

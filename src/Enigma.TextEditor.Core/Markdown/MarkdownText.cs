@@ -4,6 +4,7 @@ using System.Linq;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
 using Markdig.Extensions.EmphasisExtras;
+using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using MarkdigParser = Markdig.Markdown;
 
@@ -167,6 +168,30 @@ public sealed class MarkdownText
         }
 
         return (leading, trailing);
+    }
+
+    /// <summary>
+    /// Finds the block a heading is in.
+    /// </summary>
+    /// <param name="anchor">The heading's anchor, as GitHub makes them: <c>what-is-new</c> for <c>What is new?</c>.</param>
+    /// <returns>The index of its block, or <see langword="null"/> when no heading has the anchor.</returns>
+    public int? IndexOfHeading(string anchor)
+    {
+        ArgumentNullException.ThrowIfNull(anchor);
+
+        for (int index = 0; index < Blocks.Count; index++)
+        {
+            Block syntax = Blocks[index].Syntax;
+
+            if (HasAnchor(syntax as HeadingBlock) || ((syntax is ContainerBlock container) && container.Descendants<HeadingBlock>().Any(HasAnchor)))
+            {
+                return index;
+            }
+        }
+
+        return null;
+
+        bool HasAnchor(HeadingBlock? heading) => string.Equals(heading?.TryGetAttributes()?.Id, anchor, StringComparison.OrdinalIgnoreCase);
     }
 
     // A line for each definition, in the order of the text: the first of two with one label is the one that counts.
