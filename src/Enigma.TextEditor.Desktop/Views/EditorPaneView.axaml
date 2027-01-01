@@ -251,6 +251,10 @@
           <MenuItem x:Name="MenuDelete" Header="_Delete" InputGesture="Delete" views:VimHint.Keys="x" />
           <Separator />
           <MenuItem x:Name="MenuSelectAll" Header="Select _All" InputGesture="Ctrl+A" views:VimHint.Keys="ggVG" />
+          <Separator />
+          <MenuItem x:Name="MenuMarkdownPreview" Header="_Markdown Preview" ToggleType="CheckBox" InputGesture="Ctrl+Shift+V"
+                    IsChecked="{Binding SidePanel.IsMarkdownShown, Mode=OneWay}" Command="{Binding SidePanel.ToggleMarkdownCommand}"
+                    Click="OnPanelItemClick" />
         </ContextMenu>
       </edit:TextEditor.ContextMenu>
     </edit:TextEditor>

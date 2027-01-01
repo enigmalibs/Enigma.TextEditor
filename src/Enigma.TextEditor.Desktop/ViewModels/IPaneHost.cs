@@ -22,6 +22,11 @@ public interface IPaneHost
     VimSharedState VimShared { get; }
 
     /// <summary>
+    /// Gets the panel on the right of the panes, which the text's menu opens.
+    /// </summary>
+    SidePanelViewModel SidePanel { get; }
+
+    /// <summary>
     /// Closes a tab of a pane, asking about unsaved changes when it is the buffer's last tab.
     /// </summary>
     /// <param name="pane">The pane.</param>

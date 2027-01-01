@@ -20,6 +20,9 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
 
     private MarkdownText _text = MarkdownText.Empty;
 
+    // Where in the text the view is to start once there is something in it.
+    private int? _startAt;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MarkdownPreviewViewModel"/> class.
     /// </summary>
@@ -30,6 +33,11 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
         => Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
 
     /// <summary>
+    /// Raised when a block should be brought to the top of the view: its index in <see cref="Blocks"/>.
+    /// </summary>
+    public event EventHandler<int>? BlockRequested;
+
+    /// <summary>
     /// Gets the editor's font, which code is set in, and its size, which everything is measured from.
     /// </summary>
     public EditorPreferences Preferences { get; }
@@ -38,6 +46,13 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
     /// Gets the blocks of the text, in order.
     /// </summary>
     public ObservableCollection<MarkdownBlockViewModel> Blocks { get; } = [];
+
+    /// <summary>
+    /// Has the view start at a place in the text, the next time it is filled: where the user is in the text is what they
+    /// want to see of it.
+    /// </summary>
+    /// <param name="offset">The place, as an offset into the text.</param>
+    public void StartAt(int offset) => _startAt = offset;
 
     /// <summary>
     /// Whether a document can be shown as Markdown.
@@ -107,6 +122,12 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
 
         _text = result;
         Message = result.Problem ?? (blocks.Count == 0 ? "There is nothing to preview yet." : null);
+
+        if (_startAt is { } offset)
+        {
+            _startAt = null;
+            BlockRequested?.Invoke(this, IndexAt(offset));
+        }
     }
 
     /// <inheritdoc />
@@ -114,6 +135,19 @@ public sealed class MarkdownPreviewViewModel : DocumentPanelViewModel<MarkdownTe
     {
         _text = MarkdownText.Empty;
         Blocks.Clear();
+    }
+
+    // The last block to start at or before the offset: the one it is in, or the one before the gap it is in.
+    private int IndexAt(int offset)
+    {
+        int index = 0;
+
+        while ((index < Blocks.Count - 1) && (Blocks[index + 1].Start <= offset))
+        {
+            index++;
+        }
+
+        return index;
     }
 
     private static bool IsMarkdown(LanguageInfo language)

@@ -106,7 +106,7 @@
 
   <Panel>
     <!-- Virtualized: a long document has thousands of blocks, and only those on screen are built. -->
-    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer x:Name="Scroll" HorizontalScrollBarVisibility="Disabled" Focusable="True">
       <ItemsControl x:Name="BlockList" ItemsSource="{Binding Blocks}" Margin="20,16" AutomationProperties.Name="Markdown preview">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>

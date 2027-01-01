@@ -29,6 +29,18 @@ public partial class MainWindow : Window
     /// </summary>
     internal const double ExplorerMinWidth = 160;
 
+    /// <summary>
+    /// The narrowest the right panel, and the panes beside it, may be dragged to: both still fit beside the explorer in
+    /// the smallest window.
+    /// </summary>
+    internal const double SidePanelMinWidth = 160;
+
+    // The room the panes keep while they have no panel beside them.
+    private const double PanesMinWidth = 240;
+
+    // The right panel's share of the room it has with the panes, while it is hidden: what it was last dragged to.
+    private double _sidePanelShare = 0.5;
+
     // The explorer's width while it is hidden: the one it was last shown at, for when it comes back.
     private double _explorerWidth = ExplorerDefaultWidth;
 
@@ -56,12 +68,17 @@ public partial class MainWindow : Window
         DialogKeyboard.Attach(HostDialog, FocusCurrentPage);
         SettingsHost.KeyDown += OnSettingsKeyDown;
         Explorer.LeaveRequested += (_, _) => FocusActivePane();
+        SidePanel.LeaveRequested += (_, _) => FocusActivePane();
+        KeyDown += OnKeyDownAnywhere;
 
-        // Tunnelled, so the zoom sees a Ctrl+wheel before the text, the hex rows, a tab strip or a minimap scrolls.
-        Splits.AddHandler(PointerWheelChangedEvent, OnSplitsPointerWheelChanged, RoutingStrategies.Tunnel);
+        foreach (Control zoomed in (Control[])[Splits, SidePanel])
+        {
+            // Tunnelled, so the zoom sees a Ctrl+wheel before the text, the hex rows, a tab strip or a minimap scrolls.
+            zoomed.AddHandler(PointerWheelChangedEvent, OnSplitsPointerWheelChanged, RoutingStrategies.Tunnel);
 
-        // Bubbled, the only way the touchpad's gestures are routed. Nothing in a pane handles a magnify, so it arrives.
-        Splits.AddHandler(PointerTouchPadGestureMagnifyEvent, OnSplitsMagnify, RoutingStrategies.Bubble);
+            // Bubbled, the only way the touchpad's gestures are routed. Nothing inside handles a magnify, so it arrives.
+            zoomed.AddHandler(PointerTouchPadGestureMagnifyEvent, OnSplitsMagnify, RoutingStrategies.Bubble);
+        }
     }
 
     /// <summary>
@@ -127,6 +144,7 @@ public partial class MainWindow : Window
             _viewModel.Shell.PropertyChanged -= OnShellPropertyChanged;
             _viewModel.Explorer.PropertyChanged -= OnExplorerPropertyChanged;
             _viewModel.Explorer.FileOpened -= OnExplorerFileOpened;
+            _viewModel.Workspace.SidePanel.PropertyChanged -= OnSidePanelPropertyChanged;
         }
 
         _viewModel = DataContext as MainWindowViewModel;
@@ -136,8 +154,10 @@ public partial class MainWindow : Window
             _viewModel.Shell.PropertyChanged += OnShellPropertyChanged;
             _viewModel.Explorer.PropertyChanged += OnExplorerPropertyChanged;
             _viewModel.Explorer.FileOpened += OnExplorerFileOpened;
+            _viewModel.Workspace.SidePanel.PropertyChanged += OnSidePanelPropertyChanged;
             ShowPage(_viewModel);
             SizeExplorer(_viewModel.Explorer.IsVisible);
+            SizeSidePanel(_viewModel.Workspace.SidePanel.IsShown);
         }
 
         base.OnDataContextChanged(e);
@@ -200,6 +220,78 @@ public partial class MainWindow : Window
 
         column.MinWidth = 0;
         column.Width = new GridLength(0, GridUnitType.Pixel);
+    }
+
+    /// <summary>
+    /// Gets the right panel's column on the files page.
+    /// </summary>
+    internal ColumnDefinition SidePanelColumn => FilesPage.ColumnDefinitions[4];
+
+    private ColumnDefinition PanesColumn => FilesPage.ColumnDefinitions[2];
+
+    // Shown, the right panel leaves the keyboard where it is: it is opened to be looked at while typing. Put away with
+    // the keyboard in it, it gives the keyboard back to the pane.
+    private void OnSidePanelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if ((e.PropertyName != nameof(SidePanelViewModel.IsShown)) || (_viewModel is null))
+        {
+            return;
+        }
+
+        bool shown = _viewModel.Workspace.SidePanel.IsShown;
+        bool hadKeyboard = !shown && SidePanel.IsKeyboardFocusWithin;
+        SizeSidePanel(shown);
+
+        if (hadKeyboard)
+        {
+            PostFocusActivePane();
+        }
+    }
+
+    // The panes and the panel share what the explorer leaves, each in proportion: a window made smaller takes from both.
+    // The splitter between them writes the new proportions into the columns, and the panel's is read back from what they
+    // measure before it is emptied.
+    private void SizeSidePanel(bool shown)
+    {
+        if (shown)
+        {
+            PanesColumn.MinWidth = SidePanelMinWidth;
+            PanesColumn.Width = new GridLength(1 - _sidePanelShare, GridUnitType.Star);
+            SidePanelColumn.MinWidth = SidePanelMinWidth;
+            SidePanelColumn.Width = new GridLength(_sidePanelShare, GridUnitType.Star);
+            return;
+        }
+
+        if (SidePanelColumn.ActualWidth >= SidePanelMinWidth)
+        {
+            _sidePanelShare = SidePanelColumn.ActualWidth / (SidePanelColumn.ActualWidth + PanesColumn.ActualWidth);
+        }
+
+        SidePanelColumn.MinWidth = 0;
+        SidePanelColumn.Width = new GridLength(0, GridUnitType.Pixel);
+        PanesColumn.MinWidth = PanesMinWidth;
+        PanesColumn.Width = new GridLength(1, GridUnitType.Star);
+    }
+
+    // F6 goes from the text to the right panel and back: the panel does not take the keyboard by itself, and Tab, in the
+    // text, types a tab. Bubbled, so it arrives from wherever the keyboard is, and only when nothing there wanted it.
+    private void OnKeyDownAnywhere(object? sender, KeyEventArgs e)
+    {
+        if ((e.Key != Key.F6) || (e.KeyModifiers != KeyModifiers.None) || e.Handled || HostDialog.IsOpen || !SidePanel.IsEffectivelyVisible)
+        {
+            return;
+        }
+
+        e.Handled = true;
+
+        if (SidePanel.IsKeyboardFocusWithin)
+        {
+            FocusActivePane();
+        }
+        else
+        {
+            SidePanel.FocusContent();
+        }
     }
 
     private void OnExplorerFileOpened(object? sender, EventArgs e) => PostFocusActivePane();

@@ -118,23 +118,26 @@
       <Setter Property="Margin" Value="14,0,0,0" />
       <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
     </Style>
-    <!-- The explorer's toggle, first on the bar, under the rail: flat like the bar's buttons, and marked by the hover
-         wash rather than the theme's accent fill while the explorer is shown. -->
-    <Style Selector="ToggleButton.explorerToggle">
+    <!-- The panels' toggles, first on the bar, under the rail: flat like the bar's buttons, and marked by the hover
+         wash rather than the theme's accent fill while their panel is shown. -->
+    <Style Selector="ToggleButton.panelToggle">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="8,0" />
-      <Setter Property="Margin" Value="-8,0,8,0" />
       <Setter Property="VerticalAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundSecondaryBrush}" />
     </Style>
-    <Style Selector="ToggleButton.explorerToggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="ToggleButton.panelToggle:checked /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource EnigmaHoverBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundBrush}" />
     </Style>
-    <!-- The explorer's edge: the same hairline as the one between two panes. -->
-    <Style Selector="GridSplitter.explorerSplitter">
+    <Style Selector="ToggleButton.panelToggle:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+    </Style>
+    <!-- The edge of the explorer and of the right panel: the same hairline as the one between two panes. -->
+    <Style Selector="GridSplitter.panelSplitter">
       <Setter Property="Background" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
       <Setter Property="MinWidth" Value="3" />
     </Style>
@@ -164,6 +167,7 @@
     <KeyBinding Gesture="Ctrl+Tab" Command="{Binding Workspace.NextTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding Workspace.PreviousTabCommand}" />
     <KeyBinding Gesture="Ctrl+Shift+E" Command="{Binding Explorer.ToggleCommand}" />
+    <KeyBinding Gesture="Ctrl+Shift+V" Command="{Binding Workspace.SidePanel.ToggleMarkdownCommand}" />
     <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding Settings.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+Add" Command="{Binding Settings.ZoomInCommand}" />
     <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding Settings.ZoomOutCommand}" />
@@ -207,6 +211,9 @@
           <MenuItem Header="_View">
             <MenuItem Header="E_xplorer" ToggleType="CheckBox" InputGesture="Ctrl+Shift+E"
                       IsChecked="{Binding Explorer.IsVisible, Mode=OneWay}" Command="{Binding Explorer.ToggleCommand}" />
+            <MenuItem x:Name="MarkdownPreviewItem" Header="_Markdown Preview" ToggleType="CheckBox" InputGesture="Ctrl+Shift+V"
+                      IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown, Mode=OneWay}"
+                      Command="{Binding Workspace.SidePanel.ToggleMarkdownCommand}" />
             <Separator />
             <MenuItem Header="Split _Right" Command="{Binding Workspace.SplitRightCommand}" views:VimHint.Keys="Ctrl+W v" />
             <MenuItem Header="Split _Down" Command="{Binding Workspace.SplitDownCommand}" views:VimHint.Keys="Ctrl+W s" />
@@ -271,17 +278,30 @@
 
       <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Classes="statusBar">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-          <!-- On the files page only, which is where the explorer stands. Takes no focus, as the bar's other buttons. -->
-          <ToggleButton x:Name="ExplorerToggle"
-                        Grid.Column="0"
-                        Classes="explorerToggle"
-                        Focusable="False"
-                        IsVisible="{Binding Shell.IsFilesPage}"
-                        IsChecked="{Binding Explorer.IsVisible}"
-                        ToolTip.Tip="Explorer (Ctrl+Shift+E)"
-                        AutomationProperties.Name="Show or hide the explorer">
-            <ei:Icon Kind="SidebarSimple" Size="15" />
-          </ToggleButton>
+          <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
+               A disabled one still says what it is for. -->
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="-8,0,8,0">
+            <ToggleButton x:Name="MarkdownToggle"
+                          Classes="panelToggle"
+                          Focusable="False"
+                          IsVisible="{Binding Shell.IsFilesPage}"
+                          IsEnabled="{Binding Workspace.SidePanel.CanToggleMarkdown}"
+                          IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown}"
+                          ToolTip.Tip="Markdown Preview (Ctrl+Shift+V)"
+                          ToolTip.ShowOnDisabled="True"
+                          AutomationProperties.Name="Show or hide the Markdown preview">
+              <ei:Icon Kind="MarkdownLogo" Size="15" />
+            </ToggleButton>
+            <ToggleButton x:Name="ExplorerToggle"
+                          Classes="panelToggle"
+                          Focusable="False"
+                          IsVisible="{Binding Shell.IsFilesPage}"
+                          IsChecked="{Binding Explorer.IsVisible}"
+                          ToolTip.Tip="Explorer (Ctrl+Shift+E)"
+                          AutomationProperties.Name="Show or hide the explorer">
+              <ei:Icon Kind="SidebarSimple" Size="15" />
+            </ToggleButton>
+          </StackPanel>
           <Border x:Name="ModeChip"
                   Grid.Column="1"
                   Classes="vimMode"
@@ -402,13 +422,16 @@
            documents' carets, scroll and highlighting. The settings page is put in the first time it is
            shown (see the code-behind): listing the fonts it offers measures every font installed. -->
       <Panel>
-        <!-- The explorer, its edge and the panes. The explorer's column is sized in the code-behind: none while it is
-             hidden, and the width it was last dragged to when it comes back. The panes always keep some room. -->
+        <!-- The explorer, its edge, the panes, the right panel's edge and the panel. The columns of the explorer and of
+             the panel are sized in the code-behind: none while they are hidden, and what they were last dragged to when
+             they come back. The panes always keep some room. -->
         <Grid x:Name="FilesPage" IsVisible="{Binding Shell.IsFilesPage}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="0" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" MinWidth="240" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="0" />
           </Grid.ColumnDefinitions>
           <views:FileExplorerView x:Name="Explorer"
                                   Grid.Column="0"
@@ -416,10 +439,19 @@
                                   IsVisible="{Binding IsVisible}" />
           <GridSplitter x:Name="ExplorerSplitter"
                         Grid.Column="1"
-                        Classes="explorerSplitter"
+                        Classes="panelSplitter"
                         ResizeDirection="Columns"
                         IsVisible="{Binding Explorer.IsVisible}" />
           <views:SplitHost x:Name="Splits" Grid.Column="2" DataContext="{Binding Workspace}" />
+          <GridSplitter x:Name="SidePanelSplitter"
+                        Grid.Column="3"
+                        Classes="panelSplitter"
+                        ResizeDirection="Columns"
+                        IsVisible="{Binding Workspace.SidePanel.IsShown}" />
+          <views:SidePanelView x:Name="SidePanel"
+                               Grid.Column="4"
+                               DataContext="{Binding Workspace.SidePanel}"
+                               IsVisible="{Binding IsShown}" />
         </Grid>
         <ContentControl x:Name="SettingsHost" IsVisible="{Binding Shell.IsSettingsPage}" />
       </Panel>

@@ -513,6 +513,9 @@ public partial class EditorPaneView : UserControl
         e.Handled = true;
     }
 
+    // A view of the right panel turned on or off from the text's menu: it is about the text, which keeps the keyboard.
+    private void OnPanelItemClick(object? sender, RoutedEventArgs e) => Editor.TextArea.Focus();
+
     // Right of the last tab, or under the tabs: not on a tab — its close button is part of it — and not on the scrollbar,
     // where two quick clicks are scrolling. Focused once the editor shows the new buffer.
     private void OnStripDoubleTapped(object? sender, TappedEventArgs e)

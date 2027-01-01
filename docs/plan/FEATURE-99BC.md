@@ -70,7 +70,7 @@ The same panel takes the hex view in FEATURE-9C73. It shows one view at a time, 
 
 ## PHASE03 — Right panel & its openers
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

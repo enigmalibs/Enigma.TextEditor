@@ -59,6 +59,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
     /// <param name="ex">Carries out the ex commands the panes' engines recognise.</param>
     /// <param name="window">Carries out the window commands the panes' engines recognise.</param>
     /// <param name="clipboard">Where a copied path goes.</param>
+    /// <param name="sidePanel">The panel on the right of the panes, which follows the active tab.</param>
     public WorkspaceViewModel(
         IDocumentService documents,
         DocumentRegistry registry,
@@ -70,7 +71,8 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         EditorPreferences preferences,
         ExCommandHandler ex,
         WindowCommandHandler window,
-        IClipboardService clipboard)
+        IClipboardService clipboard,
+        SidePanelViewModel sidePanel)
     {
         _documents = documents ?? throw new ArgumentNullException(nameof(documents));
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
@@ -83,6 +85,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         _window = window ?? throw new ArgumentNullException(nameof(window));
         _clipboard = clipboard ?? throw new ArgumentNullException(nameof(clipboard));
         Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
+        SidePanel = sidePanel ?? throw new ArgumentNullException(nameof(sidePanel));
 
         Layout = new LayoutTree();
         Layout.Changed += (_, _) =>
@@ -141,6 +144,9 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
     /// <inheritdoc />
     public VimSharedState VimShared { get; }
 
+    /// <inheritdoc />
+    public SidePanelViewModel SidePanel { get; }
+
     /// <summary>
     /// Gets the arrangement of panes.
     /// </summary>
@@ -172,9 +178,7 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(ActiveTab));
-                OnPropertyChanged(nameof(ActiveDocument));
-                RefreshCommands();
+                OnActiveTabChanged();
             }
         }
     }
@@ -1157,10 +1161,16 @@ public sealed class WorkspaceViewModel : ObservableObject, IPaneHost
     {
         if (ReferenceEquals(sender, ActivePane) && (e.PropertyName == nameof(EditorPaneViewModel.ActiveTab)))
         {
-            OnPropertyChanged(nameof(ActiveTab));
-            OnPropertyChanged(nameof(ActiveDocument));
-            RefreshCommands();
+            OnActiveTabChanged();
         }
+    }
+
+    private void OnActiveTabChanged()
+    {
+        OnPropertyChanged(nameof(ActiveTab));
+        OnPropertyChanged(nameof(ActiveDocument));
+        RefreshCommands();
+        SidePanel.Follow(ActiveTab);
     }
 
     private void RefreshCommands()
