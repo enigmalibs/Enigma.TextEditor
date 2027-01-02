@@ -3,7 +3,6 @@
                    xmlns:services="using:Enigma.TextEditor.Desktop.Services"
                    xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
                    xmlns:views="using:Enigma.TextEditor.Desktop.Views"
-                   xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
                    xmlns:ei="https://github.com/josueclement/Enigma.Icons"
                    x:Class="Enigma.TextEditor.Desktop.Views.MainWindow"
@@ -18,7 +17,8 @@
 
   <!-- The window draws its own title bar, paints its background and owns the dialog, overlay and info bar hosts. Its
        corners are rounded where Avalonia draws the frame, which is on X11: on Windows and macOS they are the system's.
-       RightPanel is left unset on purpose: the panel on the right of the panes is the files page's own. -->
+       RightPanel is left unset on purpose: the panel on the right of the panes is the files page's own. The rail is added
+       in the code-behind, for the shell to give it the shape of the side it is on. -->
 
   <Window.Resources>
     <!-- One value of a radio group, for every menu and flyout that offers a choice of values: the item says what the
@@ -286,9 +286,8 @@
     </Menu>
   </shell:ShellWindow.MenuBar>
 
-  <!-- The rail and the status bar around the page on screen. -->
-  <DockPanel>
-    <Border x:Name="MainStatusBar" DockPanel.Dock="Bottom" Classes="statusBar">
+  <shell:ShellWindow.StatusBar>
+    <Border x:Name="MainStatusBar" Classes="statusBar">
       <Grid ColumnDefinitions="Auto,Auto,*,Auto">
         <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
              A disabled one still says what it is for. -->
@@ -431,52 +430,43 @@
         </StackPanel>
       </Grid>
     </Border>
+  </shell:ShellWindow.StatusBar>
 
-    <!-- The rail: the files at the top, the settings at the bottom. Between the menu bar and the status
-         bar, as Enigma.GitClient's sits under its repository strip, and much narrower: icons only. -->
-    <nav:NavigationView x:Name="Rail"
-                        DockPanel.Dock="Left"
-                        Items="{Binding Shell.Items}"
-                        FooterItems="{Binding Shell.FooterItems}"
-                        SelectedItem="{Binding Shell.SelectedItem, Mode=TwoWay}"
-                        DisplayMode="SmallIconWithTooltip" />
-
-    <!-- One page at a time. The files page is hidden rather than taken out: its panes keep their
-         documents' carets, scroll and highlighting. The settings page is put in the first time it is
-         shown (see the code-behind): listing the fonts it offers measures every font installed. -->
-    <Panel>
-      <!-- The explorer, its edge, the panes, the right panel's edge and the panel. The columns of the explorer and of
-           the panel are sized in the code-behind: none while they are hidden, and what they were last dragged to when
-           they come back. The panes always keep some room. -->
-      <Grid x:Name="FilesPage" IsVisible="{Binding Shell.IsFilesPage}">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="0" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="*" MinWidth="240" />
-          <ColumnDefinition Width="Auto" />
-          <ColumnDefinition Width="0" />
-        </Grid.ColumnDefinitions>
-        <views:FileExplorerView x:Name="Explorer"
-                                Grid.Column="0"
-                                DataContext="{Binding Explorer}"
-                                IsVisible="{Binding IsVisible}" />
-        <GridSplitter x:Name="ExplorerSplitter"
-                      Grid.Column="1"
-                      Classes="panelSplitter"
-                      ResizeDirection="Columns"
-                      IsVisible="{Binding Explorer.IsVisible}" />
-        <views:SplitHost x:Name="Splits" Grid.Column="2" DataContext="{Binding Workspace}" />
-        <GridSplitter x:Name="SidePanelSplitter"
-                      Grid.Column="3"
-                      Classes="panelSplitter"
-                      ResizeDirection="Columns"
-                      IsVisible="{Binding Workspace.SidePanel.IsShown}" />
-        <views:SidePanelView x:Name="SidePanel"
-                             Grid.Column="4"
-                             DataContext="{Binding Workspace.SidePanel}"
-                             IsVisible="{Binding IsShown}" />
-      </Grid>
-      <ContentControl x:Name="SettingsHost" IsVisible="{Binding Shell.IsSettingsPage}" />
-    </Panel>
-  </DockPanel>
+  <!-- One page at a time. The files page is hidden rather than taken out: its panes keep their
+       documents' carets, scroll and highlighting. The settings page is put in the first time it is
+       shown (see the code-behind): listing the fonts it offers measures every font installed. -->
+  <Panel>
+    <!-- The explorer, its edge, the panes, the right panel's edge and the panel. The columns of the explorer and of
+         the panel are sized in the code-behind: none while they are hidden, and what they were last dragged to when
+         they come back. The panes always keep some room. -->
+    <Grid x:Name="FilesPage" IsVisible="{Binding Shell.IsFilesPage}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="0" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" MinWidth="240" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="0" />
+      </Grid.ColumnDefinitions>
+      <views:FileExplorerView x:Name="Explorer"
+                              Grid.Column="0"
+                              DataContext="{Binding Explorer}"
+                              IsVisible="{Binding IsVisible}" />
+      <GridSplitter x:Name="ExplorerSplitter"
+                    Grid.Column="1"
+                    Classes="panelSplitter"
+                    ResizeDirection="Columns"
+                    IsVisible="{Binding Explorer.IsVisible}" />
+      <views:SplitHost x:Name="Splits" Grid.Column="2" DataContext="{Binding Workspace}" />
+      <GridSplitter x:Name="SidePanelSplitter"
+                    Grid.Column="3"
+                    Classes="panelSplitter"
+                    ResizeDirection="Columns"
+                    IsVisible="{Binding Workspace.SidePanel.IsShown}" />
+      <views:SidePanelView x:Name="SidePanel"
+                           Grid.Column="4"
+                           DataContext="{Binding Workspace.SidePanel}"
+                           IsVisible="{Binding IsShown}" />
+    </Grid>
+    <ContentControl x:Name="SettingsHost" IsVisible="{Binding Shell.IsSettingsPage}" />
+  </Panel>
 </shell:ShellWindow>

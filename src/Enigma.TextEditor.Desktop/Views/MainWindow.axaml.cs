@@ -4,10 +4,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.TextEditor.Desktop.Extensions;
 using Enigma.TextEditor.Desktop.ViewModels;
@@ -66,6 +68,7 @@ public partial class MainWindow : ShellWindow
     public MainWindow()
     {
         InitializeComponent();
+        Rail = AddRail();
 
         // Tab cycles inside the dialog rather than leaving it for the window behind; DialogKeyboard hands the keyboard
         // back as it closes.
@@ -89,6 +92,34 @@ public partial class MainWindow : ShellWindow
             // Bubbled, the only way the touchpad's gestures are routed. Nothing inside handles a magnify, so it arrives.
             zoomed.AddHandler(PointerTouchPadGestureMagnifyEvent, OnSplitsMagnify, RoutingStrategies.Bubble);
         }
+    }
+
+    /// <summary>
+    /// Gets the rail: the files at the top, the settings at the bottom.
+    /// </summary>
+    internal NavigationView Rail { get; }
+
+    // No navigation service: the library's would take the files page out of the window, and its panes hold the documents'
+    // carets, scroll and highlighting. The rail only says which page is asked for.
+    private NavigationView AddRail()
+    {
+        NavigationView? rail = null;
+
+        this.AddNavigationBar(options =>
+        {
+            options.Placement = Dock.Left;
+            options.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
+            rail = options.View;
+        });
+
+        rail!.Name = nameof(Rail);
+        rail.Bind(NavigationView.ItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Items));
+        rail.Bind(NavigationView.FooterItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.FooterItems));
+        rail.Bind(
+            NavigationView.SelectedItemProperty,
+            CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.SelectedItem, mode: BindingMode.TwoWay));
+
+        return rail;
     }
 
     /// <summary>

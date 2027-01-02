@@ -254,7 +254,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | Enigma.Avalonia.Desktop 1.6.0            | DONE        | (in FEATURE-8652.md)          |
 | - PHASE02        | Shell window & menu bar                  | DONE        | (in FEATURE-8652.md)          |
 | - PHASE03        | Title bar buttons                        | DONE        | (in FEATURE-8652.md)          |
-| - PHASE04        | Shell navigation bar                     | TODO        | (in FEATURE-8652.md)          |
+| - PHASE04        | Shell navigation bar                     | DONE        | (in FEATURE-8652.md)          |
 | - PHASE05        | Shell status bar                         | TODO        | (in FEATURE-8652.md)          |
 | - PHASE06        | Shell settings                           | TODO        | (in FEATURE-8652.md)          |
 | - PHASE07        | Shell section on the settings page       | TODO        | (in FEATURE-8652.md)          |
