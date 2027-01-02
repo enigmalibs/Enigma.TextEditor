@@ -224,6 +224,81 @@ public sealed class ShellSettingsTests(HeadlessAvaloniaFixture fixture)
             window.Close();
         });
 
+    [Fact]
+    public void TheShellCard_ShowsTheSettings_ChangesThem_AndFollowsTheReset()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            MainWindow window = await ShellWindowTests.ShowAsync(harness);
+            harness.Shell.ShowSettings();
+            await UiWait.UntilAsync(() => window.SettingsPage?.IsKeyboardFocusWithin == true, "the settings page took the keyboard");
+            SettingsPageView page = window.SettingsPage!;
+            ComboBox menuBar = page.FindControl<ComboBox>("MenuBarChoice")!;
+            ComboBox side = page.FindControl<ComboBox>("NavigationSideChoice")!;
+            ComboBox display = page.FindControl<ComboBox>("NavigationDisplayChoice")!;
+            ToggleSwitch title = page.FindControl<ToggleSwitch>("WindowTitleSwitch")!;
+            ToggleSwitch status = page.FindControl<ToggleSwitch>("StatusBarSwitch")!;
+            NumericUpDown corners = page.FindControl<NumericUpDown>("CornerRadiusEditor")!;
+            AssertDefaults();
+
+            menuBar.SelectedItem = MenuBarPlacement.InTitleBar;
+            side.SelectedItem = NavigationBarSide.Bottom;
+            display.SelectedItem = NavigationBarDisplay.LargeIcon;
+            title.IsChecked = false;
+            status.IsChecked = false;
+            corners.Value = 12;
+            await UiWait.SettleAsync();
+
+            Assert.Equal(ShellMenuBarPlacement.InTitleBar, window.MenuBarPlacement);
+            Assert.Equal(Dock.Bottom, window.NavigationBarPlacement);
+            Assert.Equal(NavigationDisplayMode.LargeIconWithTooltip, window.Rail.DisplayMode);
+            Assert.False(window.IsTitleVisible);
+            Assert.False(window.FindControl<Control>("MainStatusBar")!.IsEffectivelyVisible);
+            Assert.Equal(new CornerRadius(12), window.CornerRadius);
+            Assert.True(page.IsEffectivelyVisible, "The page stays on screen while the window is laid out again.");
+
+            AppSettings written = Written(harness);
+            Assert.Equal(MenuBarPlacement.InTitleBar, written.MenuBarPlacement);
+            Assert.Equal(NavigationBarSide.Bottom, written.NavigationBarSide);
+            Assert.Equal(NavigationBarDisplay.LargeIcon, written.NavigationBarDisplay);
+            Assert.False(written.ShowWindowTitle);
+            Assert.False(written.ShowStatusBar);
+            Assert.Equal(12, written.WindowCornerRadius);
+
+            await harness.PreferencesPage.ResetCommand.ExecuteAsync(null);
+            await UiWait.SettleAsync();
+            AssertDefaults();
+            Assert.Equal(ShellMenuBarPlacement.BelowTitleBar, window.MenuBarPlacement);
+            Assert.Equal(Dock.Left, window.NavigationBarPlacement);
+            window.Close();
+
+            void AssertDefaults()
+            {
+                Assert.Equal(MenuBarPlacement.BelowTitleBar, menuBar.SelectedItem);
+                Assert.Equal(NavigationBarSide.Left, side.SelectedItem);
+                Assert.Equal(NavigationBarDisplay.SmallIcon, display.SelectedItem);
+                Assert.True(title.IsChecked);
+                Assert.True(status.IsChecked);
+                Assert.Equal(AppSettings.DefaultCornerRadius, corners.Value);
+            }
+        });
+
+    [Fact]
+    public void TheCornersRow_IsThereWhereTheApplicationDrawsTheFrame_WithTheSettingsRange()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            MainWindow window = await ShellWindowTests.ShowAsync(harness);
+            harness.Shell.ShowSettings();
+            await UiWait.UntilAsync(() => window.SettingsPage?.IsKeyboardFocusWithin == true, "the settings page took the keyboard");
+            NumericUpDown corners = window.SettingsPage!.FindControl<NumericUpDown>("CornerRadiusEditor")!;
+
+            Assert.Equal(OperatingSystem.IsLinux(), corners.IsEffectivelyVisible);
+            Assert.Equal(AppSettings.MinimumCornerRadius, corners.Minimum);
+            Assert.Equal(AppSettings.MaximumCornerRadius, corners.Maximum);
+            window.Close();
+        });
+
     private static AppSettings Written(EditorHarness harness) => SettingsLoader.Load(harness.Settings.FilePath).Config.Value;
 
     private static Rect Area(Visual visual, MainWindow window) => new(visual.TranslatePoint(default, window)!.Value, visual.Bounds.Size);

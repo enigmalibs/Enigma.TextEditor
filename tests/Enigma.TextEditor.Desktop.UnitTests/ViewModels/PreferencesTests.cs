@@ -45,8 +45,14 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             page.DefaultLineEnding = LineEndingStyle.CrLf;
             page.EditorFont = font;
             page.EditorFontSize = 20;
+            page.MenuBarPlacement = MenuBarPlacement.InTitleBar;
+            page.NavigationBarSide = NavigationBarSide.Right;
+            page.NavigationBarDisplay = NavigationBarDisplay.SmallIconAndTitle;
+            page.ShowWindowTitle = false;
+            page.ShowStatusBar = false;
+            page.WindowCornerRadius = 2;
 
-            Assert.Equal(10, writer.Saves);
+            Assert.Equal(16, writer.Saves);
             Assert.Equal([AppTheme.Dark], harness.Theme.Applied);
             Assert.False(harness.Preferences.ShowMinimap);
             Assert.True(harness.Preferences.WordWrap);
@@ -60,6 +66,12 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             Assert.True(settings.IndentWithTabs);
             Assert.Equal(3, settings.IndentSize);
             Assert.Equal(LineEndingStyle.CrLf, settings.DefaultLineEnding);
+            Assert.Equal(MenuBarPlacement.InTitleBar, settings.MenuBarPlacement);
+            Assert.Equal(NavigationBarSide.Right, settings.NavigationBarSide);
+            Assert.Equal(NavigationBarDisplay.SmallIconAndTitle, settings.NavigationBarDisplay);
+            Assert.False(settings.ShowWindowTitle);
+            Assert.False(settings.ShowStatusBar);
+            Assert.Equal(2, settings.WindowCornerRadius);
         });
 
     [Fact]
@@ -74,6 +86,9 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             page.Theme = AppTheme.System;
             page.PaneResizeStep = AppSettings.DefaultPaneResizeStep;
             page.ShowMinimap = true;
+            page.NavigationBarSide = NavigationBarSide.Left;
+            page.ShowStatusBar = true;
+            page.WindowCornerRadius = AppSettings.DefaultCornerRadius;
 
             Assert.Equal(0, writer.Saves);
             Assert.Empty(harness.Theme.Applied);

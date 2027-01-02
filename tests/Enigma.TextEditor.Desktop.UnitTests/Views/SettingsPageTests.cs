@@ -90,7 +90,7 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("Settings", page.FindControl<TextBlock>("PageTitle")!.Text);
 
             SettingsCardExpander[] cards = [.. page.GetVisualDescendants().OfType<SettingsCardExpander>()];
-            Assert.Equal(["Text", "Appearance", "Editing", "New files"], cards.Select(expander => expander.Header));
+            Assert.Equal(["Text", "Appearance", "Shell", "Editing", "New files"], cards.Select(expander => expander.Header));
             Assert.All(cards, expander => Assert.True(expander.IsExpanded));
 
             rail.SelectedItem = harness.Shell.FilesItem;

@@ -1,6 +1,6 @@
 # FEATURE-8652 — Enigma shell window
 
-**Status:** IN PROGRESS
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 
@@ -123,7 +123,7 @@ The editor's window is the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0: a tit
 
 ## PHASE07 — Shell section on the settings page
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 
