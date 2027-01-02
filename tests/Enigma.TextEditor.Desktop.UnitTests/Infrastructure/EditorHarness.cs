@@ -32,6 +32,7 @@ internal sealed class EditorHarness : IDisposable
         Registry = new DocumentRegistry();
         Documents = new DocumentService(Registry, Prompts, Messages, Settings, Languages, Binary, Confirm, NullLogger<DocumentService>.Instance);
         Preferences = new EditorPreferences(Settings);
+        Shell = new ShellViewModel(new ShellPreferences(Settings));
         Vim = new VimSession(Settings, StatusLine);
         ExCommands = new ExCommandHandler(Shutdown, StatusLine, Help, Languages, LanguagePicker);
         WindowCommands = new WindowCommandHandler(ExCommands, StatusLine);
@@ -42,7 +43,7 @@ internal sealed class EditorHarness : IDisposable
         StatusBar = new StatusBarViewModel(Workspace, StatusLine);
         Tools = new ToolsViewModel(Workspace, LanguagePicker, EncodingPicker, Confirm, Documents);
         SettingsWriter = new SettingsWriter(Settings, Messages, NullLogger<SettingsWriter>.Instance);
-        SettingsMenu = new SettingsMenuViewModel(Settings, SettingsWriter, Theme, Vim, Preferences);
+        SettingsMenu = new SettingsMenuViewModel(Settings, SettingsWriter, Theme, Vim, Preferences, Shell.Preferences);
         PreferencesPage = new PreferencesViewModel(Settings, SettingsMenu);
         Session = new SessionStore(
             Path.Combine(sessionFolder ?? Folder.Root, AppPaths.SessionFileName),
@@ -131,7 +132,7 @@ internal sealed class EditorHarness : IDisposable
 
     public FakeHelpDialogService Help { get; } = new();
 
-    public ShellViewModel Shell { get; } = new();
+    public ShellViewModel Shell { get; }
 
     public FakeFirstRunDialogService FirstRunDialog { get; } = new();
 

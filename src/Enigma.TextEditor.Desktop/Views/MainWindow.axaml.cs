@@ -95,7 +95,7 @@ public partial class MainWindow : ShellWindow
     }
 
     /// <summary>
-    /// Gets the rail: the files at the top, the settings at the bottom.
+    /// Gets the rail: the files at its start, the settings at its end, on the side the settings say.
     /// </summary>
     internal NavigationView Rail { get; }
 
@@ -105,14 +105,13 @@ public partial class MainWindow : ShellWindow
     {
         NavigationView? rail = null;
 
-        this.AddNavigationBar(options =>
-        {
-            options.Placement = Dock.Left;
-            options.DisplayMode = NavigationDisplayMode.SmallIconWithTooltip;
-            rail = options.View;
-        });
+        this.AddNavigationBar(options => rail = options.View);
+
+        // After it is added, which sets the side once.
+        Bind(NavigationBarPlacementProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Preferences.NavigationBarPlacement));
 
         rail!.Name = nameof(Rail);
+        rail.Bind(NavigationView.DisplayModeProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Preferences.NavigationDisplayMode));
         rail.Bind(NavigationView.ItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Items));
         rail.Bind(NavigationView.FooterItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.FooterItems));
         rail.Bind(

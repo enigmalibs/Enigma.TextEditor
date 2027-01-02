@@ -30,6 +30,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
     private readonly IThemeService _theme;
     private readonly IVimSession _vim;
     private readonly EditorPreferences _preferences;
+    private readonly ShellPreferences _shell;
     private readonly ObservableCollection<FontSizeChoice> _fontSizeChoices = [];
 
     // The menu's steps, in percent: the settings page and settings.json can set any other.
@@ -43,18 +44,21 @@ public sealed class SettingsMenuViewModel : ObservableObject
     /// <param name="theme">Applies the theme.</param>
     /// <param name="vim">Turns Vim on and off in every pane.</param>
     /// <param name="preferences">The editors' font size and wrapping.</param>
+    /// <param name="shell">How the window is laid out around its page.</param>
     public SettingsMenuViewModel(
         IConfig<AppSettings> settings,
         ISettingsWriter writer,
         IThemeService theme,
         IVimSession vim,
-        EditorPreferences preferences)
+        EditorPreferences preferences,
+        ShellPreferences shell)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _writer = writer ?? throw new ArgumentNullException(nameof(writer));
         _theme = theme ?? throw new ArgumentNullException(nameof(theme));
         _vim = vim ?? throw new ArgumentNullException(nameof(vim));
         _preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
+        _shell = shell ?? throw new ArgumentNullException(nameof(shell));
 
         ThemeChoices =
         [
@@ -357,6 +361,84 @@ public sealed class SettingsMenuViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Moves the window's menu bar and writes where it is.
+    /// </summary>
+    /// <param name="placement">Where the menu bar is shown.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetMenuBarPlacementAsync(MenuBarPlacement placement)
+    {
+        Value.MenuBarPlacement = placement;
+        _shell.Apply(Value);
+
+        await AppliedAsync();
+    }
+
+    /// <summary>
+    /// Moves the window's navigation bar and writes which side it is on.
+    /// </summary>
+    /// <param name="side">The side.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetNavigationBarSideAsync(NavigationBarSide side)
+    {
+        Value.NavigationBarSide = side;
+        _shell.Apply(Value);
+
+        await AppliedAsync();
+    }
+
+    /// <summary>
+    /// Sets how the navigation bar draws its entries and writes it.
+    /// </summary>
+    /// <param name="display">How the entries are drawn.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetNavigationBarDisplayAsync(NavigationBarDisplay display)
+    {
+        Value.NavigationBarDisplay = display;
+        _shell.Apply(Value);
+
+        await AppliedAsync();
+    }
+
+    /// <summary>
+    /// Shows the title in the title bar, or not, and writes it.
+    /// </summary>
+    /// <param name="show">Whether the title is written there.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetShowWindowTitleAsync(bool show)
+    {
+        Value.ShowWindowTitle = show;
+        _shell.Apply(Value);
+
+        await AppliedAsync();
+    }
+
+    /// <summary>
+    /// Shows the status bar, or only while a Vim command or a search is typed, and writes it.
+    /// </summary>
+    /// <param name="show">Whether the bar is there all the time.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetShowStatusBarAsync(bool show)
+    {
+        Value.ShowStatusBar = show;
+        _shell.Apply(Value);
+
+        await AppliedAsync();
+    }
+
+    /// <summary>
+    /// Sets the radius of the window's corners and writes it.
+    /// </summary>
+    /// <param name="radius">The radius; kept within the setting's range.</param>
+    /// <returns>A task that completes once the settings are written.</returns>
+    public async Task SetWindowCornerRadiusAsync(int radius)
+    {
+        Value.WindowCornerRadius = Math.Clamp(radius, AppSettings.MinimumCornerRadius, AppSettings.MaximumCornerRadius);
+        _shell.Apply(Value);
+
+        await AppliedAsync();
+    }
+
+    /// <summary>
     /// Puts every preference back to its default, applies them all, and writes them once.
     /// </summary>
     /// <returns>A task that completes once the settings are written.</returns>
@@ -374,6 +456,12 @@ public sealed class SettingsMenuViewModel : ObservableObject
         Value.IndentWithTabs = defaults.IndentWithTabs;
         Value.IndentSize = defaults.IndentSize;
         Value.DefaultLineEnding = defaults.DefaultLineEnding;
+        Value.MenuBarPlacement = defaults.MenuBarPlacement;
+        Value.NavigationBarSide = defaults.NavigationBarSide;
+        Value.NavigationBarDisplay = defaults.NavigationBarDisplay;
+        Value.ShowWindowTitle = defaults.ShowWindowTitle;
+        Value.ShowStatusBar = defaults.ShowStatusBar;
+        Value.WindowCornerRadius = defaults.WindowCornerRadius;
 
         _theme.Apply(Value.Theme);
         _vim.OnSettingsChanged();
@@ -382,6 +470,7 @@ public sealed class SettingsMenuViewModel : ObservableObject
         _preferences.PaneResizeStep = Value.PaneResizeStep;
         _preferences.FontSize = Value.EditorFontSize;
         _preferences.FontFamily = EditorPreferences.FamilyFor(Value.EditorFontFamily);
+        _shell.Apply(Value);
         RefreshFontSizeChoices();
 
         // Every check and radio mark of the menu at once.

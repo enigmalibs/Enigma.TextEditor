@@ -184,6 +184,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<DiskChangeWatcher>();
             services.AddSingleton<IDocumentService, DocumentService>();
             services.AddSingleton<EditorPreferences>();
+            services.AddSingleton<ShellPreferences>();
 
             // What the panes' engines hand over — ex commands and window commands — carried out on whichever editor
             // area is passed in: the handlers hold none, so they are built as any other service.

@@ -56,10 +56,61 @@ public sealed class AppSettings
     public const int MaximumIndentSize = 16;
 
     /// <summary>
+    /// The smallest radius of the window's corners: square ones.
+    /// </summary>
+    public const int MinimumCornerRadius = 0;
+
+    /// <summary>
+    /// The largest radius of the window's corners: a larger one would reach what the title bar and the status bar show.
+    /// </summary>
+    public const int MaximumCornerRadius = 16;
+
+    /// <summary>
+    /// The radius of the window's corners on a fresh install.
+    /// </summary>
+    public const int DefaultCornerRadius = 6;
+
+    /// <summary>
     /// Gets or sets the theme variant the window is painted in.
     /// </summary>
     [EnumDataType(typeof(AppTheme))]
     public AppTheme Theme { get; set; } = AppTheme.System;
+
+    /// <summary>
+    /// Gets or sets where the window shows its menu bar.
+    /// </summary>
+    [EnumDataType(typeof(MenuBarPlacement))]
+    public MenuBarPlacement MenuBarPlacement { get; set; } = MenuBarPlacement.BelowTitleBar;
+
+    /// <summary>
+    /// Gets or sets the side of the window its navigation bar is on.
+    /// </summary>
+    [EnumDataType(typeof(NavigationBarSide))]
+    public NavigationBarSide NavigationBarSide { get; set; } = NavigationBarSide.Left;
+
+    /// <summary>
+    /// Gets or sets how the navigation bar draws its entries.
+    /// </summary>
+    [EnumDataType(typeof(NavigationBarDisplay))]
+    public NavigationBarDisplay NavigationBarDisplay { get; set; } = NavigationBarDisplay.SmallIcon;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the window's title is written in its title bar.
+    /// </summary>
+    public bool ShowWindowTitle { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the window has its status bar. Without it, the bar still shows while a
+    /// Vim command or a search is typed.
+    /// </summary>
+    public bool ShowStatusBar { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the radius of the window's corners, in device-independent pixels. It has an effect where the
+    /// application draws the window's frame, which is on Linux; elsewhere the corners are the system's.
+    /// </summary>
+    [Range(MinimumCornerRadius, MaximumCornerRadius)]
+    public int WindowCornerRadius { get; set; } = DefaultCornerRadius;
 
     /// <summary>
     /// Gets or sets a value indicating whether the editor is driven by the vim engine.

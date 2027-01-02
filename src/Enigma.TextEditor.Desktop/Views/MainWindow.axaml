@@ -12,7 +12,9 @@
                    Width="1200" Height="800"
                    MinWidth="640" MinHeight="400"
                    WindowStartupLocation="CenterScreen"
-                   CornerRadius="6"
+                   MenuBarPlacement="{Binding Shell.Preferences.MenuBarPlacement}"
+                   IsTitleVisible="{Binding Shell.Preferences.ShowTitle}"
+                   CornerRadius="{Binding Shell.Preferences.CornerRadius}"
                    views:VimHint.IsShown="{Binding Settings.IsVimEnabled}">
 
   <!-- The window draws its own title bar, paints its background and owns the dialog, overlay and info bar hosts. Its
@@ -123,6 +125,11 @@
     <Style Selector="ToggleButton.panelToggle:disabled /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource EnigmaForegroundTertiaryBrush}" />
+    </Style>
+    <!-- With the menu in the title bar, the title comes before it and would take all the room it asks for: a long file
+         name would push the menu out. -->
+    <Style Selector="shell|ShellWindow:menu-in-title-bar /template/ TextBlock#PART_Title">
+      <Setter Property="MaxWidth" Value="240" />
     </Style>
     <!-- The edge of the explorer and of the right panel: the same hairline as the one between two panes. -->
     <Style Selector="GridSplitter.panelSplitter">
@@ -293,6 +300,13 @@
 
   <shell:ShellWindow.StatusBar>
     <shell:ShellStatusBar x:Name="MainStatusBar" Classes="editorStatus" Padding="0,0,8,0">
+      <!-- Hidden by the settings, the bar comes back while ':' or '/' is being typed: the line is nowhere else. -->
+      <shell:ShellStatusBar.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.Or}">
+          <Binding Path="Shell.Preferences.ShowStatusBar" />
+          <Binding Path="StatusBar.IsCommandLineVisible" />
+        </MultiBinding>
+      </shell:ShellStatusBar.IsVisible>
       <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
            A disabled one still says what it is for. -->
       <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
