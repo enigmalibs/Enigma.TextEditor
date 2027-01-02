@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Enigma.TextEditor.Core.Files;
 
@@ -20,8 +22,12 @@ namespace Enigma.TextEditor.Desktop.ViewModels;
 /// a pair of existence probes on a folder the tree has just read, so the answer is in the operating
 /// system's cache. Ported from Enigma.MarkdownEditor.
 /// </para>
+/// <para>
+/// What is wrong is given as <see cref="INotifyDataErrorInfo"/>, which is where the editor the name is typed in
+/// takes the message it shows.
+/// </para>
 /// </remarks>
-public sealed class FileNamePromptViewModel : ObservableObject
+public sealed class FileNamePromptViewModel : ObservableObject, INotifyDataErrorInfo
 {
     private readonly string _parentDirectory;
     private readonly bool _isDirectory;
@@ -71,6 +77,9 @@ public sealed class FileNamePromptViewModel : ObservableObject
     /// </remarks>
     public event EventHandler? Committed;
 
+    /// <inheritdoc />
+    public event EventHandler<DataErrorsChangedEventArgs>? ErrorsChanged;
+
     /// <summary>
     /// Gets or sets the name being typed. Checked on every change.
     /// </summary>
@@ -96,8 +105,9 @@ public sealed class FileNamePromptViewModel : ObservableObject
         {
             if (SetProperty(ref field, value))
             {
-                OnPropertyChanged(nameof(HasError));
+                OnPropertyChanged(nameof(HasErrors));
                 OnPropertyChanged(nameof(IsValid));
+                ErrorsChanged?.Invoke(this, new DataErrorsChangedEventArgs(nameof(Name)));
             }
         }
     }
@@ -105,7 +115,7 @@ public sealed class FileNamePromptViewModel : ObservableObject
     /// <summary>
     /// Gets a value indicating whether the box is showing a problem.
     /// </summary>
-    public bool HasError => Error is not null;
+    public bool HasErrors => Error is not null;
 
     /// <summary>
     /// Gets a value indicating whether the name can be used. Drives the dialog's confirm button.
@@ -117,6 +127,10 @@ public sealed class FileNamePromptViewModel : ObservableObject
     /// file system silently swallows on Windows and keeps everywhere else.
     /// </summary>
     public string TrimmedName => Name.Trim();
+
+    /// <inheritdoc />
+    public IEnumerable GetErrors(string? propertyName)
+        => (Error is { } error) && (string.IsNullOrEmpty(propertyName) || (propertyName == nameof(Name))) ? new[] { error } : Array.Empty<string>();
 
     /// <summary>
     /// Reports that the user pressed Enter on a name that is usable. Does nothing otherwise, so the

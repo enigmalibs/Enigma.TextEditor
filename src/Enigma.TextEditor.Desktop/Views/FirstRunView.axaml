@@ -29,7 +29,7 @@
 
     <TextBlock x:Name="Intro"
                Classes="intro"
-               Text="Four things worth choosing before you start. Every one of them — and the font, the indentation and the line endings — can be changed later on the settings page, the gear at the bottom of the rail." />
+               Text="Four things worth choosing before you start. Every one of them — and the font, the indentation and the line endings — can be changed later on the settings page, the gear in the title bar." />
 
     <controls:SettingsCard x:Name="ThemeRow"
                            Header="Theme"

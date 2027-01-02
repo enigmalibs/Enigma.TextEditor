@@ -16,7 +16,8 @@ public sealed class ShellTests(HeadlessAvaloniaFixture fixture)
     public void TheRail_HasTheFilesAtTheTop_TheSettingsAtTheBottom_AndStartsOnTheFiles()
         => fixture.Run(() =>
         {
-            ShellViewModel shell = new();
+            using EditorHarness harness = new();
+            ShellViewModel shell = harness.Shell;
 
             NavigationItem files = Assert.Single(shell.Items);
             NavigationItem settings = Assert.Single(shell.FooterItems);
@@ -33,7 +34,8 @@ public sealed class ShellTests(HeadlessAvaloniaFixture fixture)
     public void ShowSettings_AndShowFiles_MoveTheSelection_AndAnnounceBothPages()
         => fixture.Run(() =>
         {
-            ShellViewModel shell = new();
+            using EditorHarness harness = new();
+            ShellViewModel shell = harness.Shell;
             List<string?> changed = [];
             shell.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
@@ -54,7 +56,8 @@ public sealed class ShellTests(HeadlessAvaloniaFixture fixture)
     public void ShowingThePageAlreadyShown_AnnouncesNothing()
         => fixture.Run(() =>
         {
-            ShellViewModel shell = new();
+            using EditorHarness harness = new();
+            ShellViewModel shell = harness.Shell;
             int changes = 0;
             shell.PropertyChanged += (_, _) => changes++;
 
@@ -67,7 +70,8 @@ public sealed class ShellTests(HeadlessAvaloniaFixture fixture)
     public void ANullSelection_OrAnItemNotOnTheRail_IsIgnored()
         => fixture.Run(() =>
         {
-            ShellViewModel shell = new();
+            using EditorHarness harness = new();
+            ShellViewModel shell = harness.Shell;
             shell.ShowSettings();
 
             shell.SelectedItem = null;

@@ -59,13 +59,13 @@ public sealed class HelpViewTests(HeadlessAvaloniaFixture fixture)
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "text\n"));
             MainWindow window = Show(harness);
             ContentDialogService dialogs = new();
-            dialogs.RegisterHost(window.HostDialog);
+            dialogs.RegisterHost(window.DialogHost);
 
             Task shown = new HelpDialogService(dialogs).ShowAsync();
             await UiWait.UntilAsync(() => HelpIn(window)?.ScrollArea.IsFocused == true, "the help opened with the keyboard");
 
-            Assert.Equal("Key bindings", window.HostDialog.Title);
-            Assert.Equal("Close", window.HostDialog.CloseButtonText);
+            Assert.Equal("Key bindings", window.DialogHost.Title);
+            Assert.Equal("Close", window.DialogHost.CloseButtonText);
 
             HelpView help = HelpIn(window)!;
             ScrollViewer scroller = help.ScrollArea;
@@ -99,8 +99,8 @@ public sealed class HelpViewTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(0, scroller.Offset.Y);
 
             window.KeyPress(Key.Q, RawInputModifiers.None, PhysicalKey.Q, "q");
-            await UiWait.UntilAsync(() => !window.HostDialog.IsOpen, "q closed the help");
-            bool open = window.HostDialog.IsOpen;
+            await UiWait.UntilAsync(() => !window.DialogHost.IsOpen, "q closed the help");
+            bool open = window.DialogHost.IsOpen;
 
             // A key that failed to close the dialog must fail the test, not hang it on the open dialog.
             if (open)
@@ -125,13 +125,13 @@ public sealed class HelpViewTests(HeadlessAvaloniaFixture fixture)
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "text\n"));
             MainWindow window = Show(harness);
             ContentDialogService dialogs = new();
-            dialogs.RegisterHost(window.HostDialog);
+            dialogs.RegisterHost(window.DialogHost);
 
             Task shown = new HelpDialogService(dialogs).ShowAsync();
             await UiWait.UntilAsync(() => HelpIn(window)?.ScrollArea.IsFocused == true, "the help opened with the keyboard");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            await UiWait.UntilAsync(() => !window.HostDialog.IsOpen, "Esc closed the help");
-            bool open = window.HostDialog.IsOpen;
+            await UiWait.UntilAsync(() => !window.DialogHost.IsOpen, "Esc closed the help");
+            bool open = window.DialogHost.IsOpen;
 
             if (open)
             {
@@ -161,5 +161,5 @@ public sealed class HelpViewTests(HeadlessAvaloniaFixture fixture)
         => window.GetVisualDescendants().OfType<EditorPaneView>().Single().EditorControl;
 
     private static HelpView? HelpIn(MainWindow window)
-        => window.HostDialog.GetVisualDescendants().OfType<HelpView>().SingleOrDefault();
+        => window.DialogHost.GetVisualDescendants().OfType<HelpView>().SingleOrDefault();
 }

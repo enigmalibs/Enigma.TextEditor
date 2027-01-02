@@ -7,8 +7,8 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
-using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.TextEditor.Core.Configuration;
 using Enigma.TextEditor.Core.Instances;
@@ -151,13 +151,13 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
             window.DataContext = host.Services.GetRequiredService<MainWindowViewModel>();
             window.Show();
 
-            Menu menu = window.GetLogicalDescendants().OfType<Menu>().Single();
+            Menu menu = Assert.IsType<Menu>(window.MenuBar);
             MenuItem file = Assert.IsType<MenuItem>(menu.Items[0]);
             MenuItem exit = Assert.IsType<MenuItem>(file.Items[^1]);
 
             Assert.Equal("_File", file.Header);
             Assert.Equal("E_xit", exit.Header);
-            Assert.NotNull(window.FindControl<Border>("StatusBar"));
+            Assert.NotNull(window.FindControl<ShellStatusBar>("MainStatusBar"));
 
             window.Close();
         });

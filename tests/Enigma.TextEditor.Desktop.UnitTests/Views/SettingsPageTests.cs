@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Avalonia.Desktop.Controls;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.TextEditor.Core.Documents;
@@ -33,10 +34,13 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness harness = new();
             MainWindow window = await ShowAsync(harness);
-            NavigationView rail = window.FindControl<NavigationView>("Rail")!;
+            NavigationView rail = window.Rail;
             Control menuBar = window.FindControl<Menu>("MainMenu")!;
-            Control statusBar = window.FindControl<Border>("StatusBar")!;
+            Control statusBar = window.FindControl<ShellStatusBar>("MainStatusBar")!;
 
+            Assert.Same(rail, window.NavigationBar);
+            Assert.Equal(Dock.Left, window.NavigationBarPlacement);
+            Assert.Equal(NavigationDisplayMode.SmallIconWithTooltip, rail.DisplayMode);
             Assert.Equal(44, rail.Bounds.Width);
             double railTop = rail.TranslatePoint(default, window)!.Value.Y;
             double railBottom = railTop + rail.Bounds.Height;
@@ -54,9 +58,9 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
 
             Assert.All(items, item =>
             {
-                Assert.Empty(item.GetVisualDescendants().OfType<TextBlock>());
+                Assert.DoesNotContain(item.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible);
                 PathIcon icon = Assert.Single(item.GetVisualDescendants().OfType<PathIcon>());
-                Assert.Equal(20, icon.Bounds.Width);
+                Assert.Equal(18, icon.Bounds.Width);
                 Assert.Equal(item.Header, ToolTip.GetTip(item));
                 Assert.Equal(item.Header, AutomationProperties.GetName(item));
             });
@@ -71,7 +75,7 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness harness = new();
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "text\n"));
             MainWindow window = await ShowAsync(harness);
-            NavigationView rail = window.FindControl<NavigationView>("Rail")!;
+            NavigationView rail = window.Rail;
             Assert.Null(window.SettingsPage);
 
             rail.SelectedItem = harness.Shell.SettingsItem;
@@ -86,7 +90,7 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal("Settings", page.FindControl<TextBlock>("PageTitle")!.Text);
 
             SettingsCardExpander[] cards = [.. page.GetVisualDescendants().OfType<SettingsCardExpander>()];
-            Assert.Equal(["Text", "Appearance", "Editing", "New files"], cards.Select(expander => expander.Header));
+            Assert.Equal(["Text", "Appearance", "Shell", "Editing", "New files"], cards.Select(expander => expander.Header));
             Assert.All(cards, expander => Assert.True(expander.IsExpanded));
 
             rail.SelectedItem = harness.Shell.FilesItem;

@@ -28,6 +28,28 @@ public partial class SettingsPageView : UserControl
     });
 
     /// <summary>
+    /// What a place for the menu bar reads as in its dropdown.
+    /// </summary>
+    public static readonly IValueConverter MenuBarPlacementText = new FuncValueConverter<MenuBarPlacement, string>(placement => placement switch
+    {
+        MenuBarPlacement.BelowTitleBar => "Below the title bar",
+        MenuBarPlacement.InTitleBar => "In the title bar",
+        _ => placement.ToString(),
+    });
+
+    /// <summary>
+    /// What a way to draw the navigation bar's entries reads as in its dropdown.
+    /// </summary>
+    public static readonly IValueConverter NavigationBarDisplayText = new FuncValueConverter<NavigationBarDisplay, string>(display => display switch
+    {
+        NavigationBarDisplay.SmallIcon => "Small icons",
+        NavigationBarDisplay.SmallIconAndTitle => "Small icons and titles",
+        NavigationBarDisplay.LargeIcon => "Large icons",
+        NavigationBarDisplay.LargeIconAndTitle => "Large icons and titles",
+        _ => display.ToString(),
+    });
+
+    /// <summary>
     /// What a line-ending choice reads as in its dropdown.
     /// </summary>
     public static readonly IValueConverter LineEndingText = new FuncValueConverter<LineEndingStyle, string>(lineEnding => lineEnding switch

@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Enigma.TextEditor.Desktop.Views;
@@ -144,7 +145,7 @@ public sealed class MainWindowEditorTests(HeadlessAvaloniaFixture fixture)
             // Same font, same size: lined up when their boxes start and end at the same height.
             Assert.Equal(caret.Bounds.Height, text.Bounds.Height, 0.5);
             Assert.Equal(TopOf(caret, window), TopOf(text, window), 0.5);
-            Assert.Equal(26, window.FindControl<Border>("StatusBar")!.Bounds.Height, 0.5);
+            Assert.Equal(26, window.FindControl<ShellStatusBar>("MainStatusBar")!.Bounds.Height, 0.5);
             window.Close();
         });
 
