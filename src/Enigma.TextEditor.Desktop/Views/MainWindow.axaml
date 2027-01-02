@@ -4,6 +4,7 @@
                    xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
                    xmlns:views="using:Enigma.TextEditor.Desktop.Views"
                    xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
+                   xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
                    xmlns:ei="https://github.com/josueclement/Enigma.Icons"
                    x:Class="Enigma.TextEditor.Desktop.Views.MainWindow"
                    x:DataType="vm:MainWindowViewModel"
@@ -130,6 +131,11 @@
          name would push the menu out. -->
     <Style Selector="shell|ShellWindow:menu-in-title-bar /template/ TextBlock#PART_Title">
       <Setter Property="MaxWidth" Value="240" />
+    </Style>
+    <!-- The library opens the tooltip of an entry of a horizontal bar above it. With the bar at the top, that is over the
+         menu, and takes the click meant for it: there it opens below. -->
+    <Style Selector="shell|ShellWindow[NavigationBarPlacement=Top] nav|NavigationItem:horizontal">
+      <Setter Property="ToolTip.Placement" Value="Bottom" />
     </Style>
     <!-- The edge of the explorer and of the right panel: the same hairline as the one between two panes. -->
     <Style Selector="GridSplitter.panelSplitter">
