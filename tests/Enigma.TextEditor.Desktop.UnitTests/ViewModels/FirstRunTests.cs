@@ -86,7 +86,7 @@ public sealed class FirstRunTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness harness = new();
             FakeSettingsWriter writer = new();
-            SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences);
+            SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences, harness.Shell.Preferences);
             FirstRunViewModel welcome = new(harness.Settings, harness.Theme, menu, NullLogger<FirstRunViewModel>.Instance)
             {
                 Theme = AppTheme.Dark,
@@ -157,7 +157,7 @@ public sealed class FirstRunTests(HeadlessAvaloniaFixture fixture)
     {
         SettingsMenuViewModel menu = writer is null
             ? harness.SettingsMenu
-            : new SettingsMenuViewModel(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences);
+            : new SettingsMenuViewModel(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences, harness.Shell.Preferences);
 
         return new FirstRunViewModel(harness.Settings, harness.Theme, menu, NullLogger<FirstRunViewModel>.Instance);
     }

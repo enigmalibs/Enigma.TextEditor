@@ -12,7 +12,7 @@ namespace Enigma.TextEditor.Desktop.Views;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The dialog host moves the focus itself (Enigma.Avalonia.Desktop 1.4): into the dialog as it opens — on its default
+/// The dialog host moves the focus itself (since Enigma.Avalonia.Desktop 1.4): into the dialog as it opens — on its default
 /// button, or else its first, unless its content takes the keyboard — and back, as it closes, to what had it before.
 /// What had it before may be gone by then: the item of a menu that has closed, a control the answer removed. The
 /// keyboard would then be nowhere, and the first key typed lost. Here it goes to the page on screen instead.

@@ -61,7 +61,9 @@ public sealed class HexPanelViewModelTests(HeadlessAvaloniaFixture fixture)
 
             document.Document.Text = "a\nb";
             await FollowAsync(harness, panel, "Not saved yet");
-            Assert.Null(panel.Message);
+
+            // The empty document had that caption already: the message is what tells the new bytes from it.
+            await UiWait.UntilAsync(() => panel.Message is null, "the bytes of the text took the message's place");
             Assert.Equal(DocumentFile.Encode("a\nb", document.Format), Shown(panel));
 
             string path = harness.Folder.PathOf("saved.txt");

@@ -146,9 +146,12 @@ public sealed class SidePanelHexTests(HeadlessAvaloniaFixture fixture)
             window.MouseUp(ByteAt(2, 4), MouseButton.Left);
             Assert.Equal(new HexSelection(0x12, 0x24, HexColumn.Hex), harness.SidePanel.Hex.Hex.Selection);
 
+            // The clipboard is the process's: it may hold the text of a test that ran before.
+            const string Bytes = "32 33 34 35 36 37 38 39 61 62 63 64 65 66 30 31 32 33 34";
+            await window.Clipboard!.SetTextAsync("what was there before");
             window.KeyPressQwerty(PhysicalKey.C, RawInputModifiers.Control);
-            string? copied = await UiWait.ValueAsync(() => window.Clipboard!.TryGetTextAsync(), text => !string.IsNullOrEmpty(text));
-            Assert.Equal("32 33 34 35 36 37 38 39 61 62 63 64 65 66 30 31 32 33 34", copied);
+            string? copied = await UiWait.ValueAsync(() => window.Clipboard!.TryGetTextAsync(), text => text == Bytes);
+            Assert.Equal(Bytes, copied);
 
             // And typing in the text leaves the selection where it is.
             harness.Workspace.ActiveDocument!.Document.Insert(0, "x");

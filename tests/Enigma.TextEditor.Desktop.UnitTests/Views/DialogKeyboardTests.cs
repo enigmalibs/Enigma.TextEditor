@@ -10,6 +10,7 @@ using Enigma.TextEditor.Desktop.Services;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.Views;
 using Xunit;
+using LineEditor = Enigma.Avalonia.Desktop.Controls.Editors.TextEditor;
 
 namespace Enigma.TextEditor.Desktop.UnitTests.Views;
 
@@ -66,10 +67,10 @@ public sealed class DialogKeyboardTests(HeadlessAvaloniaFixture fixture)
             Task<UnsavedChangesChoice> asked = new UnsavedChangesPrompt(dialogs).AskAsync("a.txt");
             await UiWait.UntilAsync(() => Focused(window) == "Save", "the question opened with Save focused");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            await UiWait.UntilAsync(() => asked.IsCompleted && !window.HostDialog.IsOpen && pane.EditorControl.TextArea.IsFocused, "Escape closed the question and gave the editor its keyboard back");
+            await UiWait.UntilAsync(() => asked.IsCompleted && !window.DialogHost.IsOpen && pane.EditorControl.TextArea.IsFocused, "Escape closed the question and gave the editor its keyboard back");
 
             Assert.Equal(UnsavedChangesChoice.Cancel, await asked);
-            Assert.False(window.HostDialog.IsOpen);
+            Assert.False(window.DialogHost.IsOpen);
             Assert.True(pane.EditorControl.TextArea.IsFocused);
             window.Close();
         });
@@ -118,9 +119,9 @@ public sealed class DialogKeyboardTests(HeadlessAvaloniaFixture fixture)
             (MainWindow window, ContentDialogService dialogs) = Show(harness);
 
             Task<LanguageInfo?> picked = new LanguagePicker(dialogs, harness.Languages).PickAsync(LanguageInfo.PlainText);
-            await UiWait.UntilAsync(() => window.FocusManager?.GetFocusedElement() is TextBox, "the language list opened with its filter focused");
+            await UiWait.UntilAsync(() => window.FocusManager?.GetFocusedElement() is LineEditor, "the language list opened with its filter focused");
 
-            Assert.IsType<TextBox>(window.FocusManager!.GetFocusedElement());
+            Assert.Equal("FilterBox", Assert.IsType<LineEditor>(window.FocusManager!.GetFocusedElement()).Name);
 
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             await UiWait.UntilAsync(() => picked.IsCompleted, "Escape closed the language list");
@@ -167,7 +168,7 @@ public sealed class DialogKeyboardTests(HeadlessAvaloniaFixture fixture)
         Dispatcher.UIThread.RunJobs();
 
         ContentDialogService dialogs = new();
-        dialogs.RegisterHost(window.HostDialog);
+        dialogs.RegisterHost(window.DialogHost);
 
         return (window, dialogs);
     }

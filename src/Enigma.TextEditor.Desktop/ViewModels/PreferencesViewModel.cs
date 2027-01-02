@@ -127,6 +127,29 @@ public sealed class PreferencesViewModel : ObservableObject
     public IReadOnlyList<AppTheme> Themes { get; } = [AppTheme.System, AppTheme.Light, AppTheme.Dark];
 
     /// <summary>
+    /// Gets the places the menu bar can be shown in.
+    /// </summary>
+    public IReadOnlyList<MenuBarPlacement> MenuBarPlacements { get; } = [MenuBarPlacement.BelowTitleBar, MenuBarPlacement.InTitleBar];
+
+    /// <summary>
+    /// Gets the sides the navigation bar can be on.
+    /// </summary>
+    public IReadOnlyList<NavigationBarSide> NavigationBarSides { get; }
+        = [NavigationBarSide.Left, NavigationBarSide.Right, NavigationBarSide.Top, NavigationBarSide.Bottom];
+
+    /// <summary>
+    /// Gets the ways the navigation bar can draw its entries.
+    /// </summary>
+    public IReadOnlyList<NavigationBarDisplay> NavigationBarDisplays { get; }
+        = [NavigationBarDisplay.SmallIcon, NavigationBarDisplay.SmallIconAndTitle, NavigationBarDisplay.LargeIcon, NavigationBarDisplay.LargeIconAndTitle];
+
+    /// <summary>
+    /// Gets a value indicating whether the corners' radius is offered: where the application draws the window's frame,
+    /// which is on Linux. Elsewhere the corners are the system's, and the setting would change nothing.
+    /// </summary>
+    public bool OffersCornerRadius { get; } = OperatingSystem.IsLinux();
+
+    /// <summary>
     /// Gets the line terminators a new file can be written with.
     /// </summary>
     public IReadOnlyList<LineEndingStyle> LineEndings { get; } = [LineEndingStyle.Lf, LineEndingStyle.CrLf];
@@ -257,6 +280,96 @@ public sealed class PreferencesViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Gets or sets where the window shows its menu bar.
+    /// </summary>
+    public MenuBarPlacement MenuBarPlacement
+    {
+        get => Value.MenuBarPlacement;
+        set
+        {
+            if ((value != Value.MenuBarPlacement) && !_announcing)
+            {
+                _menu.SetMenuBarPlacementAsync(value).Forget();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the side of the window its navigation bar is on.
+    /// </summary>
+    public NavigationBarSide NavigationBarSide
+    {
+        get => Value.NavigationBarSide;
+        set
+        {
+            if ((value != Value.NavigationBarSide) && !_announcing)
+            {
+                _menu.SetNavigationBarSideAsync(value).Forget();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets how the navigation bar draws its entries.
+    /// </summary>
+    public NavigationBarDisplay NavigationBarDisplay
+    {
+        get => Value.NavigationBarDisplay;
+        set
+        {
+            if ((value != Value.NavigationBarDisplay) && !_announcing)
+            {
+                _menu.SetNavigationBarDisplayAsync(value).Forget();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the window's title is written in its title bar.
+    /// </summary>
+    public bool ShowWindowTitle
+    {
+        get => Value.ShowWindowTitle;
+        set
+        {
+            if ((value != Value.ShowWindowTitle) && !_announcing)
+            {
+                _menu.SetShowWindowTitleAsync(value).Forget();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the status bar is there all the time.
+    /// </summary>
+    public bool ShowStatusBar
+    {
+        get => Value.ShowStatusBar;
+        set
+        {
+            if ((value != Value.ShowStatusBar) && !_announcing)
+            {
+                _menu.SetShowStatusBarAsync(value).Forget();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the radius of the window's corners.
+    /// </summary>
+    public int WindowCornerRadius
+    {
+        get => Value.WindowCornerRadius;
+        set
+        {
+            if ((value != Value.WindowCornerRadius) && !_announcing)
+            {
+                _menu.SetWindowCornerRadiusAsync(value).Forget();
+            }
+        }
+    }
+
     private AppSettings Value => _settings.Value;
 
     private async Task ListInstalledFontsAsync()
@@ -296,6 +409,12 @@ public sealed class PreferencesViewModel : ObservableObject
             OnPropertyChanged(nameof(IndentWithTabs));
             OnPropertyChanged(nameof(IndentSize));
             OnPropertyChanged(nameof(DefaultLineEnding));
+            OnPropertyChanged(nameof(MenuBarPlacement));
+            OnPropertyChanged(nameof(NavigationBarSide));
+            OnPropertyChanged(nameof(NavigationBarDisplay));
+            OnPropertyChanged(nameof(ShowWindowTitle));
+            OnPropertyChanged(nameof(ShowStatusBar));
+            OnPropertyChanged(nameof(WindowCornerRadius));
         }
         finally
         {

@@ -160,7 +160,7 @@ public sealed class VimMenuEditViewTests(HeadlessAvaloniaFixture fixture)
         => pane.FindControl<MenuItem>(name) ?? throw new Xunit.Sdk.XunitException($"No menu item {name}.");
 
     private static MenuItem EditMenuItem(MainWindow window, string header)
-        => window.GetLogicalDescendants().OfType<MenuItem>().First(item => (string?)item.Header == header && item.FindLogicalAncestorOfType<ContextMenu>() is null);
+        => window.FindControl<Menu>("MainMenu")!.GetLogicalDescendants().OfType<MenuItem>().First(item => (string?)item.Header == header);
 
     private static void Click(MenuItem item)
     {

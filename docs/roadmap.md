@@ -250,5 +250,15 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE01        | Shared minimap scrolling                 | DONE      | (in FEATURE-8E40.md)          |
 | - PHASE02        | Minimap beside the hex rows              | DONE      | (in FEATURE-8E40.md)          |
 | - PHASE03        | Minimap beside the preview               | DONE      | (in FEATURE-8E40.md)          |
+| FEATURE-8652     | Enigma shell window                      | DONE      | docs/plan/FEATURE-8652.md     |
+| - PHASE01        | Enigma.Avalonia.Desktop 1.6.0            | DONE      | (in FEATURE-8652.md)          |
+| - PHASE02        | Shell window & menu bar                  | DONE      | (in FEATURE-8652.md)          |
+| - PHASE03        | Title bar buttons                        | DONE      | (in FEATURE-8652.md)          |
+| - PHASE04        | Shell navigation bar                     | DONE      | (in FEATURE-8652.md)          |
+| - PHASE05        | Shell status bar                         | DONE      | (in FEATURE-8652.md)          |
+| - PHASE06        | Shell settings                           | DONE      | (in FEATURE-8652.md)          |
+| - PHASE07        | Shell section on the settings page       | DONE      | (in FEATURE-8652.md)          |
+| FEATURE-B009     | Enigma editors for text fields           | DONE      | docs/plan/FEATURE-B009.md     |
+| FEATURE-06A7     | Release 1.28.0                           | DONE      | docs/plan/FEATURE-06A7.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.

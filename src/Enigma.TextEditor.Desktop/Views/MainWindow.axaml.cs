@@ -4,10 +4,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.TextEditor.Desktop.Extensions;
 using Enigma.TextEditor.Desktop.ViewModels;
 using AvaloniaTextEditor = AvaloniaEdit.TextEditor;
@@ -15,9 +18,9 @@ using AvaloniaTextEditor = AvaloniaEdit.TextEditor;
 namespace Enigma.TextEditor.Desktop.Views;
 
 /// <summary>
-/// The application's single window: the menu bar, the rail and its two pages, and the status bar.
+/// The application's single window: the title bar, the menu bar, the rail and its two pages, and the status bar.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : ShellWindow
 {
     /// <summary>
     /// The explorer's width the first time it is shown.
@@ -65,7 +68,16 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DialogKeyboard.Attach(HostDialog, FocusCurrentPage);
+        Rail = AddRail();
+
+        // Tab cycles inside the dialog rather than leaving it for the window behind; DialogKeyboard hands the keyboard
+        // back as it closes.
+        KeyboardNavigation.SetTabNavigation(DialogHost, KeyboardNavigationMode.Cycle);
+        DialogHost.DialogMinWidth = 360;
+        DialogHost.DialogMaxWidth = 860;
+        DialogHost.DialogMaxHeight = 640;
+        DialogKeyboard.Attach(DialogHost, FocusCurrentPage);
+
         SettingsHost.KeyDown += OnSettingsKeyDown;
         Explorer.LeaveRequested += (_, _) => FocusActivePane();
         SidePanel.LeaveRequested += (_, _) => FocusActivePane();
@@ -80,6 +92,33 @@ public partial class MainWindow : Window
             // Bubbled, the only way the touchpad's gestures are routed. Nothing inside handles a magnify, so it arrives.
             zoomed.AddHandler(PointerTouchPadGestureMagnifyEvent, OnSplitsMagnify, RoutingStrategies.Bubble);
         }
+    }
+
+    /// <summary>
+    /// Gets the rail: the files at its start, the settings at its end, on the side the settings say.
+    /// </summary>
+    internal NavigationView Rail { get; }
+
+    // No navigation service: the library's would take the files page out of the window, and its panes hold the documents'
+    // carets, scroll and highlighting. The rail only says which page is asked for.
+    private NavigationView AddRail()
+    {
+        NavigationView? rail = null;
+
+        this.AddNavigationBar(options => rail = options.View);
+
+        // After it is added, which sets the side once.
+        Bind(NavigationBarPlacementProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Preferences.NavigationBarPlacement));
+
+        rail!.Name = nameof(Rail);
+        rail.Bind(NavigationView.DisplayModeProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Preferences.NavigationDisplayMode));
+        rail.Bind(NavigationView.ItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.Items));
+        rail.Bind(NavigationView.FooterItemsProperty, CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.FooterItems));
+        rail.Bind(
+            NavigationView.SelectedItemProperty,
+            CompiledBinding.Create((MainWindowViewModel viewModel) => viewModel.Shell.SelectedItem, mode: BindingMode.TwoWay));
+
+        return rail;
     }
 
     /// <summary>
@@ -189,7 +228,7 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(
                 () =>
                 {
-                    if (!HostDialog.IsOpen && (_viewModel?.Shell.IsFilesPage == true) && Explorer.IsVisible)
+                    if (!DialogHost.IsOpen && (_viewModel?.Shell.IsFilesPage == true) && Explorer.IsVisible)
                     {
                         Explorer.FocusContent();
                     }
@@ -292,7 +331,7 @@ public partial class MainWindow : Window
     // text, types a tab. Bubbled, so it arrives from wherever the keyboard is, and only when nothing there wanted it.
     private void OnKeyDownAnywhere(object? sender, KeyEventArgs e)
     {
-        if ((e.Key != Key.F6) || (e.KeyModifiers != KeyModifiers.None) || e.Handled || HostDialog.IsOpen || !SidePanel.IsEffectivelyVisible)
+        if ((e.Key != Key.F6) || (e.KeyModifiers != KeyModifiers.None) || e.Handled || DialogHost.IsOpen || !SidePanel.IsEffectivelyVisible)
         {
             return;
         }
@@ -317,7 +356,7 @@ public partial class MainWindow : Window
         => Dispatcher.UIThread.Post(
             () =>
             {
-                if (!HostDialog.IsOpen && (_viewModel?.Shell.IsFilesPage == true))
+                if (!DialogHost.IsOpen && (_viewModel?.Shell.IsFilesPage == true))
                 {
                     FocusActivePane();
                 }
@@ -339,7 +378,7 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (!HostDialog.IsOpen)
+                if (!DialogHost.IsOpen)
                 {
                     FocusCurrentPage();
                 }
@@ -399,7 +438,7 @@ public partial class MainWindow : Window
         => Dispatcher.UIThread.Post(
             () =>
             {
-                if (!HostDialog.IsOpen)
+                if (!DialogHost.IsOpen)
                 {
                     FocusCurrentPage();
                 }

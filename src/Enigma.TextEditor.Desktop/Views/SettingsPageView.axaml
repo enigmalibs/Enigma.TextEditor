@@ -16,6 +16,12 @@
     <DataTemplate x:Key="ThemeItem" x:DataType="settings:AppTheme">
       <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.ThemeText}}" />
     </DataTemplate>
+    <DataTemplate x:Key="MenuBarPlacementItem" x:DataType="settings:MenuBarPlacement">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.MenuBarPlacementText}}" />
+    </DataTemplate>
+    <DataTemplate x:Key="NavigationBarDisplayItem" x:DataType="settings:NavigationBarDisplay">
+      <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.NavigationBarDisplayText}}" />
+    </DataTemplate>
     <DataTemplate x:Key="LineEndingItem" x:DataType="documents:LineEndingStyle">
       <TextBlock Text="{Binding Converter={x:Static views:SettingsPageView.LineEndingText}}" />
     </DataTemplate>
@@ -171,6 +177,94 @@
                             Grid.Column="1"
                             IsChecked="{Binding WordWrap, Mode=TwoWay}"
                             AutomationProperties.Name="Wrap long lines" />
+            </Grid>
+          </StackPanel>
+        </controls:SettingsCardExpander>
+
+        <!-- The window around the page: what Enigma.Avalonia.Desktop's shell is asked for. -->
+        <controls:SettingsCardExpander x:Name="ShellCard"
+                                       Header="Shell"
+                                       Description="What the window has around the page, and where"
+                                       IconData="{ei:IconGeometry AppWindow}"
+                                       IsExpanded="True">
+          <StackPanel Spacing="14">
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Classes="preferenceName" Text="Menu bar" />
+              <ComboBox x:Name="MenuBarChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding MenuBarPlacements}"
+                        SelectedItem="{Binding MenuBarPlacement, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource MenuBarPlacementItem}"
+                        AutomationProperties.Name="Menu bar" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Navigation bar" />
+                <TextBlock Classes="preferenceHint" Text="The side of the window the files and the settings are chosen on." />
+              </StackPanel>
+              <ComboBox x:Name="NavigationSideChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding NavigationBarSides}"
+                        SelectedItem="{Binding NavigationBarSide, Mode=TwoWay}"
+                        AutomationProperties.Name="Navigation bar side" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Navigation bar entries" />
+                <TextBlock Classes="preferenceHint" Text="Without titles, an icon says its own when the pointer is over it." />
+              </StackPanel>
+              <ComboBox x:Name="NavigationDisplayChoice"
+                        Grid.Column="1"
+                        ItemsSource="{Binding NavigationBarDisplays}"
+                        SelectedItem="{Binding NavigationBarDisplay, Mode=TwoWay}"
+                        ItemTemplate="{StaticResource NavigationBarDisplayItem}"
+                        AutomationProperties.Name="Navigation bar entries" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Title" />
+                <TextBlock Classes="preferenceHint"
+                           Text="The name of the file on screen, in the title bar. The taskbar and the window switcher show it either way." />
+              </StackPanel>
+              <ToggleSwitch x:Name="WindowTitleSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowWindowTitle, Mode=TwoWay}"
+                            AutomationProperties.Name="Title in the title bar" />
+            </Grid>
+
+            <Grid Classes="preference" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Status bar" />
+                <TextBlock Classes="preferenceHint"
+                           Text="Off, it still shows while a Vim command or a search is typed. The View and Tools menus have what its buttons do." />
+              </StackPanel>
+              <ToggleSwitch x:Name="StatusBarSwitch"
+                            Grid.Column="1"
+                            IsChecked="{Binding ShowStatusBar, Mode=TwoWay}"
+                            AutomationProperties.Name="Status bar" />
+            </Grid>
+
+            <!-- The limits are AppSettings' own range for the setting. -->
+            <Grid x:Name="CornerRadiusRow"
+                  Classes="preference"
+                  ColumnDefinitions="*,Auto"
+                  ColumnSpacing="12"
+                  IsVisible="{Binding OffersCornerRadius}">
+              <StackPanel Grid.Column="0">
+                <TextBlock Classes="preferenceName" Text="Rounded corners" />
+                <TextBlock Classes="preferenceHint" Text="The radius of the window's corners; 0 is square. A maximized window has none." />
+              </StackPanel>
+              <NumericUpDown x:Name="CornerRadiusEditor"
+                             Grid.Column="1"
+                             Value="{Binding WindowCornerRadius, Mode=TwoWay}"
+                             Minimum="0"
+                             Maximum="16"
+                             Increment="1"
+                             FormatString="0"
+                             AutomationProperties.Name="Corner radius" />
             </Grid>
           </StackPanel>
         </controls:SettingsCardExpander>

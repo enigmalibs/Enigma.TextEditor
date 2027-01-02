@@ -19,6 +19,16 @@ public sealed class ThemeService : IThemeService
     public ThemeService(Application application)
         => _application = application ?? throw new ArgumentNullException(nameof(application));
 
+    /// <inheritdoc />
+    public event EventHandler? Changed
+    {
+        add => _application.ActualThemeVariantChanged += value;
+        remove => _application.ActualThemeVariantChanged -= value;
+    }
+
+    /// <inheritdoc />
+    public bool IsDark => _application.ActualThemeVariant == ThemeVariant.Dark;
+
     /// <summary>
     /// The variant a theme setting stands for. <see cref="AppTheme.System"/> is
     /// <see cref="ThemeVariant.Default"/>, which follows the operating system while the app runs.

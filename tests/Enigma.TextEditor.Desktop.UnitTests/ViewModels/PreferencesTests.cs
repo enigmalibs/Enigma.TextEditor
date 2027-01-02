@@ -1,5 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Avalonia;
+using Avalonia.Controls;
+using Enigma.Avalonia.Desktop.Controls.Navigation;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.TextEditor.Core.Documents;
 using Enigma.TextEditor.Core.Settings;
 using Enigma.TextEditor.Desktop.Services;
@@ -27,7 +31,7 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
                 settings.DefaultLineEnding = LineEndingStyle.Lf;
             });
             FakeSettingsWriter writer = new();
-            SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences);
+            SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences, harness.Shell.Preferences);
             PreferencesViewModel page = new(harness.Settings, menu);
             string font = MonospaceFonts.InstalledNames()[^1];
 
@@ -41,8 +45,14 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             page.DefaultLineEnding = LineEndingStyle.CrLf;
             page.EditorFont = font;
             page.EditorFontSize = 20;
+            page.MenuBarPlacement = MenuBarPlacement.InTitleBar;
+            page.NavigationBarSide = NavigationBarSide.Right;
+            page.NavigationBarDisplay = NavigationBarDisplay.SmallIconAndTitle;
+            page.ShowWindowTitle = false;
+            page.ShowStatusBar = false;
+            page.WindowCornerRadius = 2;
 
-            Assert.Equal(10, writer.Saves);
+            Assert.Equal(16, writer.Saves);
             Assert.Equal([AppTheme.Dark], harness.Theme.Applied);
             Assert.False(harness.Preferences.ShowMinimap);
             Assert.True(harness.Preferences.WordWrap);
@@ -56,6 +66,12 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
             Assert.True(settings.IndentWithTabs);
             Assert.Equal(3, settings.IndentSize);
             Assert.Equal(LineEndingStyle.CrLf, settings.DefaultLineEnding);
+            Assert.Equal(MenuBarPlacement.InTitleBar, settings.MenuBarPlacement);
+            Assert.Equal(NavigationBarSide.Right, settings.NavigationBarSide);
+            Assert.Equal(NavigationBarDisplay.SmallIconAndTitle, settings.NavigationBarDisplay);
+            Assert.False(settings.ShowWindowTitle);
+            Assert.False(settings.ShowStatusBar);
+            Assert.Equal(2, settings.WindowCornerRadius);
         });
 
     [Fact]
@@ -64,12 +80,15 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
         {
             using EditorHarness harness = new();
             FakeSettingsWriter writer = new();
-            SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences);
+            SettingsMenuViewModel menu = new(harness.Settings, writer, harness.Theme, harness.Vim, harness.Preferences, harness.Shell.Preferences);
             PreferencesViewModel page = new(harness.Settings, menu);
 
             page.Theme = AppTheme.System;
             page.PaneResizeStep = AppSettings.DefaultPaneResizeStep;
             page.ShowMinimap = true;
+            page.NavigationBarSide = NavigationBarSide.Left;
+            page.ShowStatusBar = true;
+            page.WindowCornerRadius = AppSettings.DefaultCornerRadius;
 
             Assert.Equal(0, writer.Saves);
             Assert.Empty(harness.Theme.Applied);
@@ -171,6 +190,12 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
                 settings.IndentWithTabs = true;
                 settings.IndentSize = 8;
                 settings.DefaultLineEnding = LineEndings.ForPlatform(!OperatingSystem.IsWindows());
+                settings.MenuBarPlacement = MenuBarPlacement.InTitleBar;
+                settings.NavigationBarSide = NavigationBarSide.Bottom;
+                settings.NavigationBarDisplay = NavigationBarDisplay.LargeIcon;
+                settings.ShowWindowTitle = false;
+                settings.ShowStatusBar = false;
+                settings.WindowCornerRadius = 12;
             });
             harness.Vim.OnSettingsChanged();
             List<string?> announced = [];
@@ -192,7 +217,21 @@ public sealed class PreferencesTests(HeadlessAvaloniaFixture fixture)
                 Assert.Equal(defaults.IndentWithTabs, settings.IndentWithTabs);
                 Assert.Equal(defaults.IndentSize, settings.IndentSize);
                 Assert.Equal(defaults.DefaultLineEnding, settings.DefaultLineEnding);
+                Assert.Equal(defaults.MenuBarPlacement, settings.MenuBarPlacement);
+                Assert.Equal(defaults.NavigationBarSide, settings.NavigationBarSide);
+                Assert.Equal(defaults.NavigationBarDisplay, settings.NavigationBarDisplay);
+                Assert.Equal(defaults.ShowWindowTitle, settings.ShowWindowTitle);
+                Assert.Equal(defaults.ShowStatusBar, settings.ShowStatusBar);
+                Assert.Equal(defaults.WindowCornerRadius, settings.WindowCornerRadius);
             }
+
+            ShellPreferences shell = harness.Shell.Preferences;
+            Assert.Equal(ShellMenuBarPlacement.BelowTitleBar, shell.MenuBarPlacement);
+            Assert.Equal(Dock.Left, shell.NavigationBarPlacement);
+            Assert.Equal(NavigationDisplayMode.SmallIconWithTooltip, shell.NavigationDisplayMode);
+            Assert.True(shell.ShowTitle);
+            Assert.True(shell.ShowStatusBar);
+            Assert.Equal(new CornerRadius(AppSettings.DefaultCornerRadius), shell.CornerRadius);
 
             Assert.Equal([AppTheme.System], harness.Theme.Applied);
             Assert.True(harness.Vim.IsEnabled);

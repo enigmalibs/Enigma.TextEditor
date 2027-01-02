@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Avalonia.Automation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
@@ -8,8 +10,8 @@ using Enigma.Icons.Phosphor;
 namespace Enigma.TextEditor.Desktop.ViewModels;
 
 /// <summary>
-/// The rail on the left of the window, and which of its two pages is shown: the files — the split
-/// editor — or the settings.
+/// The window around its page: the rail, which of its two pages is shown — the files, the split editor, or the
+/// settings — and how the window is laid out.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -38,8 +40,10 @@ public sealed class ShellViewModel : ObservableObject
     /// <summary>
     /// Initializes a new instance of the <see cref="ShellViewModel"/> class, on the files page.
     /// </summary>
-    public ShellViewModel()
+    /// <param name="preferences">How the window is laid out around its page.</param>
+    public ShellViewModel(ShellPreferences preferences)
     {
+        Preferences = preferences ?? throw new ArgumentNullException(nameof(preferences));
         FilesItem = Item(FilesHeader, PhosphorIcon.Files);
         SettingsItem = Item(SettingsHeader, PhosphorIcon.Gear);
         Items = [FilesItem];
@@ -49,6 +53,11 @@ public sealed class ShellViewModel : ObservableObject
         ShowFilesCommand = new RelayCommand(ShowFiles);
         ShowSettingsCommand = new RelayCommand(ShowSettings);
     }
+
+    /// <summary>
+    /// Gets how the window is laid out around its page.
+    /// </summary>
+    public ShellPreferences Preferences { get; }
 
     /// <summary>
     /// Gets the files page's item, at the top of the rail.
@@ -123,9 +132,16 @@ public sealed class ShellViewModel : ObservableObject
     public void ShowSettings() => SelectedItem = SettingsItem;
 
     private static NavigationItem Item(string header, PhosphorIcon icon)
-        => new()
+    {
+        NavigationItem item = new()
         {
             Header = header,
             IconData = PhosphorIconSet.Instance.GetGlyph(icon, PhosphorWeight.Regular).ToGeometry(),
         };
+
+        // The rail shows the header as a tooltip, and leaves what a screen reader says to the application.
+        AutomationProperties.SetName(item, header);
+
+        return item;
+    }
 }
