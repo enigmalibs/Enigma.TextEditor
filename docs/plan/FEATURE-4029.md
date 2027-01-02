@@ -1,6 +1,6 @@
 # FEATURE-4029 — Release 1.29.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** bugfix/2027-01-02-tooltip-placement
 

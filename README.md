@@ -5,9 +5,10 @@ A cross-platform desktop text editor with **Vim key bindings**, built with [Aval
 [Enigma.Avalonia.Desktop](https://www.nuget.org/packages/Enigma.Avalonia.Desktop) and
 [Enigma.Icons.Avalonia](https://www.nuget.org/packages/Enigma.Icons.Avalonia).
 
-> **What's new in 1.28** — the window has a title bar of its own, with a button that switches between the light and the
-> dark theme, one for the About dialog and one for the settings. A *Shell* section on the settings page lays the window
-> out as you like: the menu bar below the title bar or in it, the navigation bar on any side, with small or large icons,
+> **What's new in 1.29** — the tooltips of the title bar and of the navigation bar open beside their item, and no longer
+> take the click meant for it or for the next one. 1.28 brought a title bar of the window's own, with a button that
+> switches between the light and the dark theme, one for the About dialog and one for the settings; and a *Shell*
+> section on the settings page that lays the window out as you like: the menu bar below the title bar or in it, the navigation bar on any side, with small or large icons,
 > with or without titles, and the title and the status bar shown or not. On Linux, the window has rounded corners.
 > 1.27 brought a panel on the right of the panes that shows the document you are in, saved or not, as Markdown or
 > as its bytes: open either from the status bar, the View menu or a right-click on the text. Ticking a checkbox in the
