@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Enigma.TextEditor.Desktop.Views;
@@ -83,7 +84,7 @@ public sealed class SidePanelViewTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness harness = new();
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.md", "# Head"));
             MainWindow window = Show(harness);
-            Border bar = window.FindControl<Border>("MainStatusBar")!;
+            ShellStatusBar bar = window.FindControl<ShellStatusBar>("MainStatusBar")!;
 
             double[] lefts = [.. bar.GetVisualDescendants().OfType<Control>()
                 .Where(control => control is ToggleButton or Button or TextBlock && control.IsEffectivelyVisible && (control.Bounds.Width > 0))

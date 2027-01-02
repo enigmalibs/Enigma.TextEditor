@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Threading;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Avalonia.Desktop.Services;
 using Enigma.TextEditor.Core.Configuration;
 using Enigma.TextEditor.Core.Instances;
@@ -156,7 +157,7 @@ public sealed class CompositionRootTests(HeadlessAvaloniaFixture fixture)
 
             Assert.Equal("_File", file.Header);
             Assert.Equal("E_xit", exit.Header);
-            Assert.NotNull(window.FindControl<Border>("MainStatusBar"));
+            Assert.NotNull(window.FindControl<ShellStatusBar>("MainStatusBar"));
 
             window.Close();
         });

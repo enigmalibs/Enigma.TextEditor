@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.Avalonia.Desktop.Controls;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
 using Enigma.TextEditor.Core.Documents;
@@ -35,7 +36,7 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             MainWindow window = await ShowAsync(harness);
             NavigationView rail = window.Rail;
             Control menuBar = window.FindControl<Menu>("MainMenu")!;
-            Control statusBar = window.FindControl<Border>("MainStatusBar")!;
+            Control statusBar = window.FindControl<ShellStatusBar>("MainStatusBar")!;
 
             Assert.Same(rail, window.NavigationBar);
             Assert.Equal(Dock.Left, window.NavigationBarPlacement);

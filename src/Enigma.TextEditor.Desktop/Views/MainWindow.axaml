@@ -37,16 +37,21 @@
   </Window.Resources>
 
   <Window.Styles>
-    <!-- The status bar: one quiet strip under the content, with a hairline between the two. -->
-    <Style Selector="Border.statusBar">
-      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
-      <Setter Property="BorderThickness" Value="0,1,0,0" />
-      <Setter Property="MinHeight" Value="26" />
-      <Setter Property="Padding" Value="8,0" />
+    <!-- The status bar: the shell's, whose two ends are centred stacks. Here both are as high as the bar, so a button
+         is pressed over the whole of it, and the last item on the left takes the room that is left, so a long message
+         ends with an ellipsis. The class is what lets these values win over the template's own. -->
+    <Style Selector="shell|ShellStatusBar.editorStatus /template/ ItemsControl#PART_LeftItems">
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <DockPanel />
+        </ItemsPanelTemplate>
+      </Setter>
     </Style>
-    <Style Selector="Border.statusBar TextBlock">
-      <Setter Property="FontSize" Value="12" />
+    <Style Selector="shell|ShellStatusBar.editorStatus /template/ ItemsControl#PART_RightItems">
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="shell|ShellStatusBar.editorStatus TextBlock">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <!-- The Vim mode chip: quiet for normal, green for insert, amber for either visual mode — the
@@ -287,68 +292,66 @@
   </shell:ShellWindow.MenuBar>
 
   <shell:ShellWindow.StatusBar>
-    <Border x:Name="MainStatusBar" Classes="statusBar">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-        <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
-             A disabled one still says what it is for. -->
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="-8,0,8,0">
-          <ToggleButton x:Name="MarkdownToggle"
-                        Classes="panelToggle"
-                        Focusable="False"
-                        IsVisible="{Binding Shell.IsFilesPage}"
-                        IsEnabled="{Binding Workspace.SidePanel.CanToggleMarkdown}"
-                        IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown}"
-                        ToolTip.Tip="Markdown Preview (Ctrl+Shift+V)"
-                        ToolTip.ShowOnDisabled="True"
-                        AutomationProperties.Name="Show or hide the Markdown preview">
-            <ei:Icon Kind="MarkdownLogo" Size="15" />
-          </ToggleButton>
-          <ToggleButton x:Name="HexToggle"
-                        Classes="panelToggle"
-                        Focusable="False"
-                        IsVisible="{Binding Shell.IsFilesPage}"
-                        IsEnabled="{Binding Workspace.SidePanel.CanToggleHex}"
-                        IsChecked="{Binding Workspace.SidePanel.IsHexShown}"
-                        ToolTip.Tip="Hex View (Ctrl+Shift+H)"
-                        ToolTip.ShowOnDisabled="True"
-                        AutomationProperties.Name="Show or hide the hex view">
-            <ei:Icon Kind="Binary" Size="15" />
-          </ToggleButton>
-          <ToggleButton x:Name="ExplorerToggle"
-                        Classes="panelToggle"
-                        Focusable="False"
-                        IsVisible="{Binding Shell.IsFilesPage}"
-                        IsChecked="{Binding Explorer.IsVisible}"
-                        ToolTip.Tip="Explorer (Ctrl+Shift+E)"
-                        AutomationProperties.Name="Show or hide the explorer">
-            <ei:Icon Kind="SidebarSimple" Size="15" />
-          </ToggleButton>
-        </StackPanel>
-        <Border x:Name="ModeChip"
-                Grid.Column="1"
-                Classes="vimMode"
-                Classes.insert="{Binding StatusBar.IsInsertMode}"
-                Classes.visual="{Binding StatusBar.IsVisualMode}"
-                IsVisible="{Binding StatusBar.IsModeChipVisible}">
-          <TextBlock x:Name="ModeText" Text="{Binding StatusBar.ModeText}" />
-        </Border>
-        <!-- One slot, two things that take it in turns: the message line, and the command line
-             while ':' or '/' is being typed. -->
-        <Panel Grid.Column="2">
-          <TextBlock x:Name="MessageLine"
-                     IsVisible="{Binding !StatusBar.IsCommandLineVisible}"
-                     Text="{Binding StatusBar.Messages.Current}"
-                     TextTrimming="CharacterEllipsis" />
-          <TextBlock x:Name="CommandLine"
-                     Classes="commandLine"
-                     IsVisible="{Binding StatusBar.IsCommandLineVisible}"
-                     Text="{Binding StatusBar.CommandLine}" />
-        </Panel>
+    <shell:ShellStatusBar x:Name="MainStatusBar" Classes="editorStatus" Padding="0,0,8,0">
+      <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
+           A disabled one still says what it is for. -->
+      <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
+        <ToggleButton x:Name="MarkdownToggle"
+                      Classes="panelToggle"
+                      Focusable="False"
+                      IsVisible="{Binding Shell.IsFilesPage}"
+                      IsEnabled="{Binding Workspace.SidePanel.CanToggleMarkdown}"
+                      IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown}"
+                      ToolTip.Tip="Markdown Preview (Ctrl+Shift+V)"
+                      ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="Show or hide the Markdown preview">
+          <ei:Icon Kind="MarkdownLogo" Size="15" />
+        </ToggleButton>
+        <ToggleButton x:Name="HexToggle"
+                      Classes="panelToggle"
+                      Focusable="False"
+                      IsVisible="{Binding Shell.IsFilesPage}"
+                      IsEnabled="{Binding Workspace.SidePanel.CanToggleHex}"
+                      IsChecked="{Binding Workspace.SidePanel.IsHexShown}"
+                      ToolTip.Tip="Hex View (Ctrl+Shift+H)"
+                      ToolTip.ShowOnDisabled="True"
+                      AutomationProperties.Name="Show or hide the hex view">
+          <ei:Icon Kind="Binary" Size="15" />
+        </ToggleButton>
+        <ToggleButton x:Name="ExplorerToggle"
+                      Classes="panelToggle"
+                      Focusable="False"
+                      IsVisible="{Binding Shell.IsFilesPage}"
+                      IsChecked="{Binding Explorer.IsVisible}"
+                      ToolTip.Tip="Explorer (Ctrl+Shift+E)"
+                      AutomationProperties.Name="Show or hide the explorer">
+          <ei:Icon Kind="SidebarSimple" Size="15" />
+        </ToggleButton>
+      </StackPanel>
+      <Border x:Name="ModeChip"
+              Classes="vimMode"
+              Classes.insert="{Binding StatusBar.IsInsertMode}"
+              Classes.visual="{Binding StatusBar.IsVisualMode}"
+              IsVisible="{Binding StatusBar.IsModeChipVisible}">
+        <TextBlock x:Name="ModeText" Text="{Binding StatusBar.ModeText}" />
+      </Border>
+      <!-- One slot, two things that take it in turns: the message line, and the command line
+           while ':' or '/' is being typed. -->
+      <Panel>
+        <TextBlock x:Name="MessageLine"
+                   Foreground="{DynamicResource EnigmaForegroundBrush}"
+                   IsVisible="{Binding !StatusBar.IsCommandLineVisible}"
+                   Text="{Binding StatusBar.Messages.Current}"
+                   TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="CommandLine"
+                   Classes="commandLine"
+                   IsVisible="{Binding StatusBar.IsCommandLineVisible}"
+                   Text="{Binding StatusBar.CommandLine}" />
+      </Panel>
+      <shell:ShellStatusBar.RightItems>
         <!-- The buttons take no focus, so a click leaves the keyboard in the pane; a flyout, which does
              take it, gives it back to the pane as it closes. -->
-        <StackPanel Grid.Column="3"
-                    Orientation="Horizontal"
-                    IsVisible="{Binding StatusBar.HasActiveTab}">
+        <StackPanel Orientation="Horizontal" IsVisible="{Binding StatusBar.HasActiveTab}">
           <TextBlock x:Name="CaretStatus" Classes="statusItem" Text="{Binding StatusBar.CaretText}" />
           <TextBlock x:Name="SizeStatus"
                      Classes="statusItem"
@@ -428,8 +431,8 @@
             </Button.Flyout>
           </Button>
         </StackPanel>
-      </Grid>
-    </Border>
+      </shell:ShellStatusBar.RightItems>
+    </shell:ShellStatusBar>
   </shell:ShellWindow.StatusBar>
 
   <!-- One page at a time. The files page is hidden rather than taken out: its panes keep their

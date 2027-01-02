@@ -255,7 +255,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE02        | Shell window & menu bar                  | DONE        | (in FEATURE-8652.md)          |
 | - PHASE03        | Title bar buttons                        | DONE        | (in FEATURE-8652.md)          |
 | - PHASE04        | Shell navigation bar                     | DONE        | (in FEATURE-8652.md)          |
-| - PHASE05        | Shell status bar                         | TODO        | (in FEATURE-8652.md)          |
+| - PHASE05        | Shell status bar                         | DONE        | (in FEATURE-8652.md)          |
 | - PHASE06        | Shell settings                           | TODO        | (in FEATURE-8652.md)          |
 | - PHASE07        | Shell section on the settings page       | TODO        | (in FEATURE-8652.md)          |
 | FEATURE-B009     | Enigma editors for text fields           | TODO        | docs/plan/FEATURE-B009.md     |
