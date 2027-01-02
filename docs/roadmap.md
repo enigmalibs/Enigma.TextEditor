@@ -260,7 +260,7 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE07        | Shell section on the settings page       | DONE      | (in FEATURE-8652.md)          |
 | FEATURE-B009     | Enigma editors for text fields           | DONE      | docs/plan/FEATURE-B009.md     |
 | FEATURE-06A7     | Release 1.28.0                           | DONE      | docs/plan/FEATURE-06A7.md     |
-| BUG-ACAB         | Tooltips cover title bar & rail items    | TODO      | docs/plan/BUG-ACAB.md         |
+| BUG-ACAB         | Tooltips cover title bar & rail items    | DONE      | docs/plan/BUG-ACAB.md         |
 | FEATURE-4029     | Release 1.29.0                           | TODO      | docs/plan/FEATURE-4029.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.

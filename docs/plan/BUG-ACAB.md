@@ -1,6 +1,6 @@
 # BUG-ACAB — Tooltips cover title bar & rail items
 
-**Status:** TODO
+**Status:** DONE
 **Type:** BUG
 **Run:** bugfix/2027-01-02-tooltip-placement
 
