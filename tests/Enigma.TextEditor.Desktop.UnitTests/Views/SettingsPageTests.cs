@@ -54,9 +54,9 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
 
             Assert.All(items, item =>
             {
-                Assert.Empty(item.GetVisualDescendants().OfType<TextBlock>());
+                Assert.DoesNotContain(item.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible);
                 PathIcon icon = Assert.Single(item.GetVisualDescendants().OfType<PathIcon>());
-                Assert.Equal(20, icon.Bounds.Width);
+                Assert.Equal(18, icon.Bounds.Width);
                 Assert.Equal(item.Header, ToolTip.GetTip(item));
                 Assert.Equal(item.Header, AutomationProperties.GetName(item));
             });

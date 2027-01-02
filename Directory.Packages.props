@@ -19,7 +19,7 @@
 
   <!-- Desktop (Avalonia) — a version-coupled ecosystem: Avalonia, its Desktop/Fluent/Inter/Headless/
        Skia companions and the Enigma control and icon libraries are bumped TOGETHER, never one
-       package at a time. Enigma.Avalonia.Desktop 1.4.0 asks for 12.1.4 or later, and AvaloniaEdit
+       package at a time. Enigma.Avalonia.Desktop 1.6.0 asks for 12.1.4 or later, and AvaloniaEdit
        12.0.0 runs on 12.2.2 unchanged. -->
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.2.2" />
@@ -27,7 +27,7 @@
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
-    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.4.0" />
+    <PackageVersion Include="Enigma.Avalonia.Desktop" Version="1.6.0" />
     <PackageVersion Include="Enigma.Icons.Avalonia" Version="1.1.1" />
   </ItemGroup>
 

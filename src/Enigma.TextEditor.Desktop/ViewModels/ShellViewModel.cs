@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Avalonia.Automation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Enigma.Avalonia.Desktop.Controls.Navigation;
@@ -123,9 +124,16 @@ public sealed class ShellViewModel : ObservableObject
     public void ShowSettings() => SelectedItem = SettingsItem;
 
     private static NavigationItem Item(string header, PhosphorIcon icon)
-        => new()
+    {
+        NavigationItem item = new()
         {
             Header = header,
             IconData = PhosphorIconSet.Instance.GetGlyph(icon, PhosphorWeight.Regular).ToGeometry(),
         };
+
+        // The rail shows the header as a tooltip, and leaves what a screen reader says to the application.
+        AutomationProperties.SetName(item, header);
+
+        return item;
+    }
 }
