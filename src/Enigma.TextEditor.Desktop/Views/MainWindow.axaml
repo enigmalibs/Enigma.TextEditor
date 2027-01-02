@@ -1,22 +1,24 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:services="using:Enigma.TextEditor.Desktop.Services"
-        xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
-        xmlns:views="using:Enigma.TextEditor.Desktop.Views"
-        xmlns:controls="using:Enigma.Avalonia.Desktop.Controls"
-        xmlns:contentDialog="using:Enigma.Avalonia.Desktop.Controls.ContentDialog"
-        xmlns:infoBar="using:Enigma.Avalonia.Desktop.Controls.InfoBar"
-        xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
-        xmlns:ei="https://github.com/josueclement/Enigma.Icons"
-        x:Class="Enigma.TextEditor.Desktop.Views.MainWindow"
-        x:DataType="vm:MainWindowViewModel"
-        Title="{Binding Title}"
-        Icon="/Assets/app.ico"
-        Width="1200" Height="800"
-        MinWidth="640" MinHeight="400"
-        WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource EnigmaBackgroundBrush}"
-        views:VimHint.IsShown="{Binding Settings.IsVimEnabled}">
+<shell:ShellWindow xmlns="https://github.com/avaloniaui"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:services="using:Enigma.TextEditor.Desktop.Services"
+                   xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
+                   xmlns:views="using:Enigma.TextEditor.Desktop.Views"
+                   xmlns:nav="using:Enigma.Avalonia.Desktop.Controls.Navigation"
+                   xmlns:shell="using:Enigma.Avalonia.Desktop.Controls.Shell"
+                   xmlns:ei="https://github.com/josueclement/Enigma.Icons"
+                   x:Class="Enigma.TextEditor.Desktop.Views.MainWindow"
+                   x:DataType="vm:MainWindowViewModel"
+                   Title="{Binding Title}"
+                   Icon="/Assets/app.ico"
+                   Width="1200" Height="800"
+                   MinWidth="640" MinHeight="400"
+                   WindowStartupLocation="CenterScreen"
+                   CornerRadius="6"
+                   views:VimHint.IsShown="{Binding Settings.IsVimEnabled}">
+
+  <!-- The window draws its own title bar, paints its background and owns the dialog, overlay and info bar hosts. Its
+       corners are rounded where Avalonia draws the frame, which is on X11: on Windows and macOS they are the system's.
+       RightPanel is left unset on purpose: the panel on the right of the panes is the files page's own. -->
 
   <Window.Resources>
     <!-- One value of a radio group, for every menu and flyout that offers a choice of values: the item says what the
@@ -122,12 +124,6 @@
       <Setter Property="Background" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
       <Setter Property="MinWidth" Value="3" />
     </Style>
-    <!-- The menu bar: separated from the content by the same hairline as the status bar. -->
-    <Style Selector="Border.menuBar">
-      <Setter Property="Background" Value="{DynamicResource EnigmaSurfaceBrush}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
-      <Setter Property="BorderThickness" Value="0,0,0,1" />
-    </Style>
     <!-- The splitter between two panes: a hairline that still has a few pixels to grab. -->
     <Style Selector="GridSplitter.paneSplitter">
       <Setter Property="Background" Value="{DynamicResource EnigmaBorderSubtleBrush}" />
@@ -159,309 +155,300 @@
     <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding Shell.ShowSettingsCommand}" />
   </Window.KeyBindings>
 
-  <Panel>
-    <!-- Top to bottom: the menu bar, the content and the status bar. The title bar is the
-         platform's own, so the window looks like every other application on the desktop. -->
-    <DockPanel x:Name="Shell">
-      <Border DockPanel.Dock="Top" Classes="menuBar">
-        <Menu x:Name="MainMenu">
-          <MenuItem Header="_File">
-            <MenuItem Header="_New" Command="{Binding Workspace.NewCommand}" InputGesture="Ctrl+N" views:VimHint.Keys=":enew" />
-            <MenuItem Header="_Open…" Command="{Binding Workspace.OpenCommand}" InputGesture="Ctrl+O" views:VimHint.Keys=":e" />
-            <MenuItem Header="Open as _Hex…" Command="{Binding Workspace.OpenHexCommand}" />
-            <MenuItem Header="Open _Folder…" Command="{Binding Explorer.OpenFolderCommand}" />
-            <MenuItem Header="Close Fol_der" Command="{Binding Explorer.CloseFolderCommand}" />
-            <Separator />
-            <MenuItem Header="_Save" Command="{Binding Workspace.SaveCommand}" InputGesture="Ctrl+S" views:VimHint.Keys=":w" />
-            <MenuItem Header="Save _As…" Command="{Binding Workspace.SaveAsCommand}" InputGesture="Ctrl+Shift+S" views:VimHint.Keys=":w {file}" />
-            <MenuItem Header="Save A_ll" Command="{Binding Workspace.SaveAllCommand}" views:VimHint.Keys=":wa" />
-            <Separator />
-            <MenuItem Header="_Close Tab" Command="{Binding Workspace.CloseTabCommand}" InputGesture="Ctrl+F4" views:VimHint.Keys=":q" />
-            <Separator />
-            <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" views:VimHint.Keys=":qa" />
-          </MenuItem>
-          <MenuItem Header="_Edit">
-            <MenuItem x:Name="UndoItem" Header="_Undo" Click="OnUndoClick" InputGesture="Ctrl+Z" views:VimHint.Keys="u" />
-            <MenuItem x:Name="RedoItem" Header="_Redo" Click="OnRedoClick" InputGesture="Ctrl+Y" views:VimHint.Keys="Ctrl+R" />
-            <Separator />
-            <MenuItem Header="Cu_t" Click="OnCutClick" InputGesture="Ctrl+X" />
-            <MenuItem Header="_Copy" Click="OnCopyClick" InputGesture="Ctrl+C" />
-            <MenuItem Header="_Paste" Click="OnPasteClick" InputGesture="Ctrl+V" />
-            <Separator />
-            <MenuItem x:Name="SelectAllItem" Header="Select _All" Click="OnSelectAllClick" InputGesture="Ctrl+A" views:VimHint.Keys="ggVG" />
-          </MenuItem>
-          <MenuItem Header="_View">
-            <MenuItem Header="E_xplorer" ToggleType="CheckBox" InputGesture="Ctrl+Shift+E"
-                      IsChecked="{Binding Explorer.IsVisible, Mode=OneWay}" Command="{Binding Explorer.ToggleCommand}" />
-            <MenuItem x:Name="MarkdownPreviewItem" Header="_Markdown Preview" ToggleType="CheckBox" InputGesture="Ctrl+Shift+V"
-                      IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown, Mode=OneWay}"
-                      Command="{Binding Workspace.SidePanel.ToggleMarkdownCommand}" />
-            <MenuItem x:Name="HexViewItem" Header="_Hex View" ToggleType="CheckBox" InputGesture="Ctrl+Shift+H"
-                      IsChecked="{Binding Workspace.SidePanel.IsHexShown, Mode=OneWay}"
-                      Command="{Binding Workspace.SidePanel.ToggleHexCommand}" />
-            <Separator />
-            <MenuItem Header="Split _Right" Command="{Binding Workspace.SplitRightCommand}" views:VimHint.Keys="Ctrl+W v" />
-            <MenuItem Header="Split _Down" Command="{Binding Workspace.SplitDownCommand}" views:VimHint.Keys="Ctrl+W s" />
-            <MenuItem Header="_Close Pane" Command="{Binding Workspace.ClosePaneCommand}" views:VimHint.Keys="Ctrl+W c" />
-            <MenuItem Header="_Only This Pane" Command="{Binding Workspace.OnlyPaneCommand}" views:VimHint.Keys="Ctrl+W o" />
-            <MenuItem Header="_Equalize Panes" Command="{Binding Workspace.EqualizeCommand}" views:VimHint.Keys="Ctrl+W =" />
-            <Separator />
-            <MenuItem Header="Focus _Next Pane" Command="{Binding Workspace.FocusNextPaneCommand}" views:VimHint.Keys="Ctrl+W w" />
-            <MenuItem Header="Focus _Previous Pane" Command="{Binding Workspace.FocusPreviousPaneCommand}" views:VimHint.Keys="Ctrl+W W" />
-            <Separator />
-            <MenuItem Header="Zoom _In" Command="{Binding Settings.ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
-            <MenuItem Header="Zoom O_ut" Command="{Binding Settings.ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
-            <MenuItem Header="Reset _Zoom" Command="{Binding Settings.ResetZoomCommand}" InputGesture="Ctrl+D0" />
-          </MenuItem>
-          <MenuItem Header="_Tools">
-            <MenuItem Header="Set _Language…" Command="{Binding Tools.SetLanguageCommand}" />
-            <Separator />
-            <MenuItem Header="_Reopen with Encoding…" Command="{Binding Tools.ReopenWithEncodingCommand}" />
-            <MenuItem Header="Change File _Encoding…" Command="{Binding Tools.ChangeEncodingCommand}" />
-            <MenuItem Header="Reopen as _Hex" Command="{Binding Tools.ReopenAsHexCommand}" />
-            <MenuItem Header="Reopen as _Text" Command="{Binding Tools.ReopenAsTextCommand}" />
-            <Separator />
-            <MenuItem Header="Line E_ndings"
-                      ItemsSource="{Binding Tools.LineEndingChoices}"
-                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-            <MenuItem Header="_Indentation"
-                      ItemsSource="{Binding Tools.IndentationChoices}"
-                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-          </MenuItem>
-          <MenuItem Header="_Settings">
-            <MenuItem Header="_Theme"
-                      ItemsSource="{Binding Settings.ThemeChoices}"
-                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-            <MenuItem Header="_Vim Mode" ToggleType="CheckBox"
-                      IsChecked="{Binding Settings.IsVimEnabled, Mode=OneWay}" Command="{Binding Settings.ToggleVimCommand}" />
-            <MenuItem Header="_Word Wrap" ToggleType="CheckBox"
-                      IsChecked="{Binding Settings.IsWordWrap, Mode=OneWay}" Command="{Binding Settings.ToggleWordWrapCommand}" />
-            <MenuItem Header="_Minimap" ToggleType="CheckBox"
-                      IsChecked="{Binding Settings.IsMinimap, Mode=OneWay}" Command="{Binding Settings.ToggleMinimapCommand}" />
-            <MenuItem Header="Pane _Resize Step"
-                      ItemsSource="{Binding Settings.PaneResizeStepChoices}"
-                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-            <Separator />
-            <MenuItem Header="Default _Indentation"
-                      ItemsSource="{Binding Settings.DefaultIndentationChoices}"
-                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-            <MenuItem Header="Default _Line Endings"
-                      ItemsSource="{Binding Settings.DefaultLineEndingChoices}"
-                      ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-            <Separator />
-            <!-- The settings page: every setting above, and the full range of each, grouped by what it
-                 acts on. No ellipsis: it shows a page, it opens no dialog. -->
-            <MenuItem Header="_All Settings" Command="{Binding Shell.ShowSettingsCommand}" InputGesture="Ctrl+OemComma" />
-          </MenuItem>
-          <MenuItem Header="_Help">
-            <MenuItem Header="_Key Bindings" Command="{Binding HelpCommand}" InputGesture="F1" views:VimHint.Keys=":help" />
-            <Separator />
-            <MenuItem Header="_About Enigma Text Editor" Command="{Binding AboutCommand}" />
-          </MenuItem>
-        </Menu>
-      </Border>
+  <!-- The forty-pixel frame of app.ico, drawn at half its size: as sharp on a screen at 200%. -->
+  <shell:ShellWindow.TitleBarIcon>
+    <Image x:Name="TitleIcon" Source="/Assets/app-40.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality" />
+  </shell:ShellWindow.TitleBarIcon>
 
-      <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Classes="statusBar">
-        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
-          <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
-               A disabled one still says what it is for. -->
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="-8,0,8,0">
-            <ToggleButton x:Name="MarkdownToggle"
-                          Classes="panelToggle"
-                          Focusable="False"
-                          IsVisible="{Binding Shell.IsFilesPage}"
-                          IsEnabled="{Binding Workspace.SidePanel.CanToggleMarkdown}"
-                          IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown}"
-                          ToolTip.Tip="Markdown Preview (Ctrl+Shift+V)"
-                          ToolTip.ShowOnDisabled="True"
-                          AutomationProperties.Name="Show or hide the Markdown preview">
-              <ei:Icon Kind="MarkdownLogo" Size="15" />
-            </ToggleButton>
-            <ToggleButton x:Name="HexToggle"
-                          Classes="panelToggle"
-                          Focusable="False"
-                          IsVisible="{Binding Shell.IsFilesPage}"
-                          IsEnabled="{Binding Workspace.SidePanel.CanToggleHex}"
-                          IsChecked="{Binding Workspace.SidePanel.IsHexShown}"
-                          ToolTip.Tip="Hex View (Ctrl+Shift+H)"
-                          ToolTip.ShowOnDisabled="True"
-                          AutomationProperties.Name="Show or hide the hex view">
-              <ei:Icon Kind="Binary" Size="15" />
-            </ToggleButton>
-            <ToggleButton x:Name="ExplorerToggle"
-                          Classes="panelToggle"
-                          Focusable="False"
-                          IsVisible="{Binding Shell.IsFilesPage}"
-                          IsChecked="{Binding Explorer.IsVisible}"
-                          ToolTip.Tip="Explorer (Ctrl+Shift+E)"
-                          AutomationProperties.Name="Show or hide the explorer">
-              <ei:Icon Kind="SidebarSimple" Size="15" />
-            </ToggleButton>
-          </StackPanel>
-          <Border x:Name="ModeChip"
-                  Grid.Column="1"
-                  Classes="vimMode"
-                  Classes.insert="{Binding StatusBar.IsInsertMode}"
-                  Classes.visual="{Binding StatusBar.IsVisualMode}"
-                  IsVisible="{Binding StatusBar.IsModeChipVisible}">
-            <TextBlock x:Name="ModeText" Text="{Binding StatusBar.ModeText}" />
-          </Border>
-          <!-- One slot, two things that take it in turns: the message line, and the command line
-               while ':' or '/' is being typed. -->
-          <Panel Grid.Column="2">
-            <TextBlock x:Name="MessageLine"
-                       IsVisible="{Binding !StatusBar.IsCommandLineVisible}"
-                       Text="{Binding StatusBar.Messages.Current}"
-                       TextTrimming="CharacterEllipsis" />
-            <TextBlock x:Name="CommandLine"
-                       Classes="commandLine"
-                       IsVisible="{Binding StatusBar.IsCommandLineVisible}"
-                       Text="{Binding StatusBar.CommandLine}" />
-          </Panel>
-          <!-- The buttons take no focus, so a click leaves the keyboard in the pane; a flyout, which does
-               take it, gives it back to the pane as it closes. -->
-          <StackPanel Grid.Column="3"
-                      Orientation="Horizontal"
-                      IsVisible="{Binding StatusBar.HasActiveTab}">
-            <TextBlock x:Name="CaretStatus" Classes="statusItem" Text="{Binding StatusBar.CaretText}" />
-            <TextBlock x:Name="SizeStatus"
-                       Classes="statusItem"
-                       IsVisible="{Binding StatusBar.IsHexTab}"
-                       Text="{Binding StatusBar.SizeText}" />
-            <Button x:Name="IndentationStatus"
-                    Focusable="False"
-                    IsVisible="{Binding StatusBar.IsTextTab}"
-                    Classes="statusItem"
-                    Content="{Binding StatusBar.IndentationText}"
-                    ToolTip.Tip="Indentation"
-                    AutomationProperties.Name="Indentation">
-              <Button.Flyout>
-                <MenuFlyout Closed="OnStatusFlyoutClosed"
-                            ItemsSource="{Binding Tools.IndentationChoices}"
-                            ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-              </Button.Flyout>
-            </Button>
-            <Button x:Name="EncodingStatus"
-                    Focusable="False"
-                    IsVisible="{Binding StatusBar.IsTextTab}"
-                    Classes="statusItem"
-                    Content="{Binding StatusBar.EncodingText}"
-                    ToolTip.Tip="Encoding"
-                    AutomationProperties.Name="Encoding">
-              <Button.Flyout>
-                <MenuFlyout Closed="OnStatusFlyoutClosed">
-                  <MenuItem Header="Reopen with Encoding…" Command="{Binding Tools.ReopenWithEncodingCommand}" />
-                  <MenuItem Header="Change File Encoding…" Command="{Binding Tools.ChangeEncodingCommand}" />
-                </MenuFlyout>
-              </Button.Flyout>
-            </Button>
-            <Button x:Name="LanguageStatus"
-                    Focusable="False"
-                    IsVisible="{Binding StatusBar.IsTextTab}"
-                    Classes="statusItem"
-                    Content="{Binding StatusBar.LanguageText}"
-                    Command="{Binding Tools.SetLanguageCommand}"
-                    ToolTip.Tip="Set language"
-                    AutomationProperties.Name="Set language" />
-            <Button x:Name="LineEndingStatus"
-                    Focusable="False"
-                    IsVisible="{Binding StatusBar.IsTextTab}"
-                    Classes="statusItem"
-                    Content="{Binding StatusBar.LineEndingText}"
-                    ToolTip.Tip="Line endings"
-                    AutomationProperties.Name="Line endings">
-              <Button.Flyout>
-                <MenuFlyout Closed="OnStatusFlyoutClosed"
-                            ItemsSource="{Binding Tools.LineEndingChoices}"
-                            ItemContainerTheme="{StaticResource MenuChoiceItem}" />
-              </Button.Flyout>
-            </Button>
-            <!-- Last, and on any tab: the other items describe the file, this one the size every editor and the hex
-                 view draw text at. Each size in the list carries the command that sets it. -->
-            <Button x:Name="FontSizeStatus"
-                    Focusable="False"
-                    Classes="statusItem"
-                    Content="{Binding Settings.FontSizeText}"
-                    ToolTip.Tip="Font size"
-                    AutomationProperties.Name="Font size">
-              <Button.Flyout>
-                <MenuFlyout Closed="OnStatusFlyoutClosed" ItemsSource="{Binding Settings.FontSizeChoices}">
-                  <MenuFlyout.ItemContainerTheme>
-                    <ControlTheme TargetType="MenuItem"
-                                  BasedOn="{StaticResource {x:Type MenuItem}}"
-                                  x:DataType="vm:FontSizeChoice">
-                      <Setter Property="Header" Value="{Binding Header}" />
-                      <Setter Property="ToggleType" Value="Radio" />
-                      <Setter Property="GroupName" Value="statusFontSize" />
-                      <Setter Property="IsChecked" Value="{Binding IsCurrent, Mode=OneWay}" />
-                      <Setter Property="Command" Value="{Binding Command}" />
-                      <Setter Property="CommandParameter" Value="{Binding Size}" />
-                    </ControlTheme>
-                  </MenuFlyout.ItemContainerTheme>
-                </MenuFlyout>
-              </Button.Flyout>
-            </Button>
-          </StackPanel>
-        </Grid>
-      </Border>
+  <shell:ShellWindow.MenuBar>
+    <Menu x:Name="MainMenu">
+      <MenuItem Header="_File">
+        <MenuItem Header="_New" Command="{Binding Workspace.NewCommand}" InputGesture="Ctrl+N" views:VimHint.Keys=":enew" />
+        <MenuItem Header="_Open…" Command="{Binding Workspace.OpenCommand}" InputGesture="Ctrl+O" views:VimHint.Keys=":e" />
+        <MenuItem Header="Open as _Hex…" Command="{Binding Workspace.OpenHexCommand}" />
+        <MenuItem Header="Open _Folder…" Command="{Binding Explorer.OpenFolderCommand}" />
+        <MenuItem Header="Close Fol_der" Command="{Binding Explorer.CloseFolderCommand}" />
+        <Separator />
+        <MenuItem Header="_Save" Command="{Binding Workspace.SaveCommand}" InputGesture="Ctrl+S" views:VimHint.Keys=":w" />
+        <MenuItem Header="Save _As…" Command="{Binding Workspace.SaveAsCommand}" InputGesture="Ctrl+Shift+S" views:VimHint.Keys=":w {file}" />
+        <MenuItem Header="Save A_ll" Command="{Binding Workspace.SaveAllCommand}" views:VimHint.Keys=":wa" />
+        <Separator />
+        <MenuItem Header="_Close Tab" Command="{Binding Workspace.CloseTabCommand}" InputGesture="Ctrl+F4" views:VimHint.Keys=":q" />
+        <Separator />
+        <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" views:VimHint.Keys=":qa" />
+      </MenuItem>
+      <MenuItem Header="_Edit">
+        <MenuItem x:Name="UndoItem" Header="_Undo" Click="OnUndoClick" InputGesture="Ctrl+Z" views:VimHint.Keys="u" />
+        <MenuItem x:Name="RedoItem" Header="_Redo" Click="OnRedoClick" InputGesture="Ctrl+Y" views:VimHint.Keys="Ctrl+R" />
+        <Separator />
+        <MenuItem Header="Cu_t" Click="OnCutClick" InputGesture="Ctrl+X" />
+        <MenuItem Header="_Copy" Click="OnCopyClick" InputGesture="Ctrl+C" />
+        <MenuItem Header="_Paste" Click="OnPasteClick" InputGesture="Ctrl+V" />
+        <Separator />
+        <MenuItem x:Name="SelectAllItem" Header="Select _All" Click="OnSelectAllClick" InputGesture="Ctrl+A" views:VimHint.Keys="ggVG" />
+      </MenuItem>
+      <MenuItem Header="_View">
+        <MenuItem Header="E_xplorer" ToggleType="CheckBox" InputGesture="Ctrl+Shift+E"
+                  IsChecked="{Binding Explorer.IsVisible, Mode=OneWay}" Command="{Binding Explorer.ToggleCommand}" />
+        <MenuItem x:Name="MarkdownPreviewItem" Header="_Markdown Preview" ToggleType="CheckBox" InputGesture="Ctrl+Shift+V"
+                  IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown, Mode=OneWay}"
+                  Command="{Binding Workspace.SidePanel.ToggleMarkdownCommand}" />
+        <MenuItem x:Name="HexViewItem" Header="_Hex View" ToggleType="CheckBox" InputGesture="Ctrl+Shift+H"
+                  IsChecked="{Binding Workspace.SidePanel.IsHexShown, Mode=OneWay}"
+                  Command="{Binding Workspace.SidePanel.ToggleHexCommand}" />
+        <Separator />
+        <MenuItem Header="Split _Right" Command="{Binding Workspace.SplitRightCommand}" views:VimHint.Keys="Ctrl+W v" />
+        <MenuItem Header="Split _Down" Command="{Binding Workspace.SplitDownCommand}" views:VimHint.Keys="Ctrl+W s" />
+        <MenuItem Header="_Close Pane" Command="{Binding Workspace.ClosePaneCommand}" views:VimHint.Keys="Ctrl+W c" />
+        <MenuItem Header="_Only This Pane" Command="{Binding Workspace.OnlyPaneCommand}" views:VimHint.Keys="Ctrl+W o" />
+        <MenuItem Header="_Equalize Panes" Command="{Binding Workspace.EqualizeCommand}" views:VimHint.Keys="Ctrl+W =" />
+        <Separator />
+        <MenuItem Header="Focus _Next Pane" Command="{Binding Workspace.FocusNextPaneCommand}" views:VimHint.Keys="Ctrl+W w" />
+        <MenuItem Header="Focus _Previous Pane" Command="{Binding Workspace.FocusPreviousPaneCommand}" views:VimHint.Keys="Ctrl+W W" />
+        <Separator />
+        <MenuItem Header="Zoom _In" Command="{Binding Settings.ZoomInCommand}" InputGesture="Ctrl+OemPlus" />
+        <MenuItem Header="Zoom O_ut" Command="{Binding Settings.ZoomOutCommand}" InputGesture="Ctrl+OemMinus" />
+        <MenuItem Header="Reset _Zoom" Command="{Binding Settings.ResetZoomCommand}" InputGesture="Ctrl+D0" />
+      </MenuItem>
+      <MenuItem Header="_Tools">
+        <MenuItem Header="Set _Language…" Command="{Binding Tools.SetLanguageCommand}" />
+        <Separator />
+        <MenuItem Header="_Reopen with Encoding…" Command="{Binding Tools.ReopenWithEncodingCommand}" />
+        <MenuItem Header="Change File _Encoding…" Command="{Binding Tools.ChangeEncodingCommand}" />
+        <MenuItem Header="Reopen as _Hex" Command="{Binding Tools.ReopenAsHexCommand}" />
+        <MenuItem Header="Reopen as _Text" Command="{Binding Tools.ReopenAsTextCommand}" />
+        <Separator />
+        <MenuItem Header="Line E_ndings"
+                  ItemsSource="{Binding Tools.LineEndingChoices}"
+                  ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+        <MenuItem Header="_Indentation"
+                  ItemsSource="{Binding Tools.IndentationChoices}"
+                  ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+      </MenuItem>
+      <MenuItem Header="_Settings">
+        <MenuItem Header="_Theme"
+                  ItemsSource="{Binding Settings.ThemeChoices}"
+                  ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+        <MenuItem Header="_Vim Mode" ToggleType="CheckBox"
+                  IsChecked="{Binding Settings.IsVimEnabled, Mode=OneWay}" Command="{Binding Settings.ToggleVimCommand}" />
+        <MenuItem Header="_Word Wrap" ToggleType="CheckBox"
+                  IsChecked="{Binding Settings.IsWordWrap, Mode=OneWay}" Command="{Binding Settings.ToggleWordWrapCommand}" />
+        <MenuItem Header="_Minimap" ToggleType="CheckBox"
+                  IsChecked="{Binding Settings.IsMinimap, Mode=OneWay}" Command="{Binding Settings.ToggleMinimapCommand}" />
+        <MenuItem Header="Pane _Resize Step"
+                  ItemsSource="{Binding Settings.PaneResizeStepChoices}"
+                  ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+        <Separator />
+        <MenuItem Header="Default _Indentation"
+                  ItemsSource="{Binding Settings.DefaultIndentationChoices}"
+                  ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+        <MenuItem Header="Default _Line Endings"
+                  ItemsSource="{Binding Settings.DefaultLineEndingChoices}"
+                  ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+        <Separator />
+        <!-- The settings page: every setting above, and the full range of each, grouped by what it
+             acts on. No ellipsis: it shows a page, it opens no dialog. -->
+        <MenuItem Header="_All Settings" Command="{Binding Shell.ShowSettingsCommand}" InputGesture="Ctrl+OemComma" />
+      </MenuItem>
+      <MenuItem Header="_Help">
+        <MenuItem Header="_Key Bindings" Command="{Binding HelpCommand}" InputGesture="F1" views:VimHint.Keys=":help" />
+        <Separator />
+        <MenuItem Header="_About Enigma Text Editor" Command="{Binding AboutCommand}" />
+      </MenuItem>
+    </Menu>
+  </shell:ShellWindow.MenuBar>
 
-      <!-- The rail: the files at the top, the settings at the bottom. Between the menu bar and the status
-           bar, as Enigma.GitClient's sits under its repository strip, and much narrower: icons only. -->
-      <nav:NavigationView x:Name="Rail"
-                          DockPanel.Dock="Left"
-                          Items="{Binding Shell.Items}"
-                          FooterItems="{Binding Shell.FooterItems}"
-                          SelectedItem="{Binding Shell.SelectedItem, Mode=TwoWay}"
-                          DisplayMode="SmallIconWithTooltip" />
+  <!-- The rail and the status bar around the page on screen. -->
+  <DockPanel>
+    <Border x:Name="MainStatusBar" DockPanel.Dock="Bottom" Classes="statusBar">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <!-- On the files page only, which is where the panels stand. They take no focus, as the bar's other buttons.
+             A disabled one still says what it is for. -->
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="-8,0,8,0">
+          <ToggleButton x:Name="MarkdownToggle"
+                        Classes="panelToggle"
+                        Focusable="False"
+                        IsVisible="{Binding Shell.IsFilesPage}"
+                        IsEnabled="{Binding Workspace.SidePanel.CanToggleMarkdown}"
+                        IsChecked="{Binding Workspace.SidePanel.IsMarkdownShown}"
+                        ToolTip.Tip="Markdown Preview (Ctrl+Shift+V)"
+                        ToolTip.ShowOnDisabled="True"
+                        AutomationProperties.Name="Show or hide the Markdown preview">
+            <ei:Icon Kind="MarkdownLogo" Size="15" />
+          </ToggleButton>
+          <ToggleButton x:Name="HexToggle"
+                        Classes="panelToggle"
+                        Focusable="False"
+                        IsVisible="{Binding Shell.IsFilesPage}"
+                        IsEnabled="{Binding Workspace.SidePanel.CanToggleHex}"
+                        IsChecked="{Binding Workspace.SidePanel.IsHexShown}"
+                        ToolTip.Tip="Hex View (Ctrl+Shift+H)"
+                        ToolTip.ShowOnDisabled="True"
+                        AutomationProperties.Name="Show or hide the hex view">
+            <ei:Icon Kind="Binary" Size="15" />
+          </ToggleButton>
+          <ToggleButton x:Name="ExplorerToggle"
+                        Classes="panelToggle"
+                        Focusable="False"
+                        IsVisible="{Binding Shell.IsFilesPage}"
+                        IsChecked="{Binding Explorer.IsVisible}"
+                        ToolTip.Tip="Explorer (Ctrl+Shift+E)"
+                        AutomationProperties.Name="Show or hide the explorer">
+            <ei:Icon Kind="SidebarSimple" Size="15" />
+          </ToggleButton>
+        </StackPanel>
+        <Border x:Name="ModeChip"
+                Grid.Column="1"
+                Classes="vimMode"
+                Classes.insert="{Binding StatusBar.IsInsertMode}"
+                Classes.visual="{Binding StatusBar.IsVisualMode}"
+                IsVisible="{Binding StatusBar.IsModeChipVisible}">
+          <TextBlock x:Name="ModeText" Text="{Binding StatusBar.ModeText}" />
+        </Border>
+        <!-- One slot, two things that take it in turns: the message line, and the command line
+             while ':' or '/' is being typed. -->
+        <Panel Grid.Column="2">
+          <TextBlock x:Name="MessageLine"
+                     IsVisible="{Binding !StatusBar.IsCommandLineVisible}"
+                     Text="{Binding StatusBar.Messages.Current}"
+                     TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="CommandLine"
+                     Classes="commandLine"
+                     IsVisible="{Binding StatusBar.IsCommandLineVisible}"
+                     Text="{Binding StatusBar.CommandLine}" />
+        </Panel>
+        <!-- The buttons take no focus, so a click leaves the keyboard in the pane; a flyout, which does
+             take it, gives it back to the pane as it closes. -->
+        <StackPanel Grid.Column="3"
+                    Orientation="Horizontal"
+                    IsVisible="{Binding StatusBar.HasActiveTab}">
+          <TextBlock x:Name="CaretStatus" Classes="statusItem" Text="{Binding StatusBar.CaretText}" />
+          <TextBlock x:Name="SizeStatus"
+                     Classes="statusItem"
+                     IsVisible="{Binding StatusBar.IsHexTab}"
+                     Text="{Binding StatusBar.SizeText}" />
+          <Button x:Name="IndentationStatus"
+                  Focusable="False"
+                  IsVisible="{Binding StatusBar.IsTextTab}"
+                  Classes="statusItem"
+                  Content="{Binding StatusBar.IndentationText}"
+                  ToolTip.Tip="Indentation"
+                  AutomationProperties.Name="Indentation">
+            <Button.Flyout>
+              <MenuFlyout Closed="OnStatusFlyoutClosed"
+                          ItemsSource="{Binding Tools.IndentationChoices}"
+                          ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="EncodingStatus"
+                  Focusable="False"
+                  IsVisible="{Binding StatusBar.IsTextTab}"
+                  Classes="statusItem"
+                  Content="{Binding StatusBar.EncodingText}"
+                  ToolTip.Tip="Encoding"
+                  AutomationProperties.Name="Encoding">
+            <Button.Flyout>
+              <MenuFlyout Closed="OnStatusFlyoutClosed">
+                <MenuItem Header="Reopen with Encoding…" Command="{Binding Tools.ReopenWithEncodingCommand}" />
+                <MenuItem Header="Change File Encoding…" Command="{Binding Tools.ChangeEncodingCommand}" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="LanguageStatus"
+                  Focusable="False"
+                  IsVisible="{Binding StatusBar.IsTextTab}"
+                  Classes="statusItem"
+                  Content="{Binding StatusBar.LanguageText}"
+                  Command="{Binding Tools.SetLanguageCommand}"
+                  ToolTip.Tip="Set language"
+                  AutomationProperties.Name="Set language" />
+          <Button x:Name="LineEndingStatus"
+                  Focusable="False"
+                  IsVisible="{Binding StatusBar.IsTextTab}"
+                  Classes="statusItem"
+                  Content="{Binding StatusBar.LineEndingText}"
+                  ToolTip.Tip="Line endings"
+                  AutomationProperties.Name="Line endings">
+            <Button.Flyout>
+              <MenuFlyout Closed="OnStatusFlyoutClosed"
+                          ItemsSource="{Binding Tools.LineEndingChoices}"
+                          ItemContainerTheme="{StaticResource MenuChoiceItem}" />
+            </Button.Flyout>
+          </Button>
+          <!-- Last, and on any tab: the other items describe the file, this one the size every editor and the hex
+               view draw text at. Each size in the list carries the command that sets it. -->
+          <Button x:Name="FontSizeStatus"
+                  Focusable="False"
+                  Classes="statusItem"
+                  Content="{Binding Settings.FontSizeText}"
+                  ToolTip.Tip="Font size"
+                  AutomationProperties.Name="Font size">
+            <Button.Flyout>
+              <MenuFlyout Closed="OnStatusFlyoutClosed" ItemsSource="{Binding Settings.FontSizeChoices}">
+                <MenuFlyout.ItemContainerTheme>
+                  <ControlTheme TargetType="MenuItem"
+                                BasedOn="{StaticResource {x:Type MenuItem}}"
+                                x:DataType="vm:FontSizeChoice">
+                    <Setter Property="Header" Value="{Binding Header}" />
+                    <Setter Property="ToggleType" Value="Radio" />
+                    <Setter Property="GroupName" Value="statusFontSize" />
+                    <Setter Property="IsChecked" Value="{Binding IsCurrent, Mode=OneWay}" />
+                    <Setter Property="Command" Value="{Binding Command}" />
+                    <Setter Property="CommandParameter" Value="{Binding Size}" />
+                  </ControlTheme>
+                </MenuFlyout.ItemContainerTheme>
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
 
-      <!-- One page at a time. The files page is hidden rather than taken out: its panes keep their
-           documents' carets, scroll and highlighting. The settings page is put in the first time it is
-           shown (see the code-behind): listing the fonts it offers measures every font installed. -->
-      <Panel>
-        <!-- The explorer, its edge, the panes, the right panel's edge and the panel. The columns of the explorer and of
-             the panel are sized in the code-behind: none while they are hidden, and what they were last dragged to when
-             they come back. The panes always keep some room. -->
-        <Grid x:Name="FilesPage" IsVisible="{Binding Shell.IsFilesPage}">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="0" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" MinWidth="240" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="0" />
-          </Grid.ColumnDefinitions>
-          <views:FileExplorerView x:Name="Explorer"
-                                  Grid.Column="0"
-                                  DataContext="{Binding Explorer}"
-                                  IsVisible="{Binding IsVisible}" />
-          <GridSplitter x:Name="ExplorerSplitter"
-                        Grid.Column="1"
-                        Classes="panelSplitter"
-                        ResizeDirection="Columns"
-                        IsVisible="{Binding Explorer.IsVisible}" />
-          <views:SplitHost x:Name="Splits" Grid.Column="2" DataContext="{Binding Workspace}" />
-          <GridSplitter x:Name="SidePanelSplitter"
-                        Grid.Column="3"
-                        Classes="panelSplitter"
-                        ResizeDirection="Columns"
-                        IsVisible="{Binding Workspace.SidePanel.IsShown}" />
-          <views:SidePanelView x:Name="SidePanel"
-                               Grid.Column="4"
-                               DataContext="{Binding Workspace.SidePanel}"
-                               IsVisible="{Binding IsShown}" />
-        </Grid>
-        <ContentControl x:Name="SettingsHost" IsVisible="{Binding Shell.IsSettingsPage}" />
-      </Panel>
-    </DockPanel>
+    <!-- The rail: the files at the top, the settings at the bottom. Between the menu bar and the status
+         bar, as Enigma.GitClient's sits under its repository strip, and much narrower: icons only. -->
+    <nav:NavigationView x:Name="Rail"
+                        DockPanel.Dock="Left"
+                        Items="{Binding Shell.Items}"
+                        FooterItems="{Binding Shell.FooterItems}"
+                        SelectedItem="{Binding Shell.SelectedItem, Mode=TwoWay}"
+                        DisplayMode="SmallIconWithTooltip" />
 
-    <!-- The three Enigma hosts, last so they overlay everything the editor draws. -->
-    <!-- Tab cycles inside the dialog rather than leaving it for the window behind; DialogKeyboard gives
-         it the keyboard as it opens and hands it back as it closes. -->
-    <contentDialog:ContentDialog x:Name="HostDialog"
-                                 KeyboardNavigation.TabNavigation="Cycle"
-                                 DialogMinWidth="360"
-                                 DialogMaxWidth="860"
-                                 DialogMaxHeight="640" />
-    <controls:Overlay x:Name="HostOverlay" />
-    <infoBar:InfoBar x:Name="HostInfoBar" />
-  </Panel>
-</Window>
+    <!-- One page at a time. The files page is hidden rather than taken out: its panes keep their
+         documents' carets, scroll and highlighting. The settings page is put in the first time it is
+         shown (see the code-behind): listing the fonts it offers measures every font installed. -->
+    <Panel>
+      <!-- The explorer, its edge, the panes, the right panel's edge and the panel. The columns of the explorer and of
+           the panel are sized in the code-behind: none while they are hidden, and what they were last dragged to when
+           they come back. The panes always keep some room. -->
+      <Grid x:Name="FilesPage" IsVisible="{Binding Shell.IsFilesPage}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="0" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" MinWidth="240" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="0" />
+        </Grid.ColumnDefinitions>
+        <views:FileExplorerView x:Name="Explorer"
+                                Grid.Column="0"
+                                DataContext="{Binding Explorer}"
+                                IsVisible="{Binding IsVisible}" />
+        <GridSplitter x:Name="ExplorerSplitter"
+                      Grid.Column="1"
+                      Classes="panelSplitter"
+                      ResizeDirection="Columns"
+                      IsVisible="{Binding Explorer.IsVisible}" />
+        <views:SplitHost x:Name="Splits" Grid.Column="2" DataContext="{Binding Workspace}" />
+        <GridSplitter x:Name="SidePanelSplitter"
+                      Grid.Column="3"
+                      Classes="panelSplitter"
+                      ResizeDirection="Columns"
+                      IsVisible="{Binding Workspace.SidePanel.IsShown}" />
+        <views:SidePanelView x:Name="SidePanel"
+                             Grid.Column="4"
+                             DataContext="{Binding Workspace.SidePanel}"
+                             IsVisible="{Binding IsShown}" />
+      </Grid>
+      <ContentControl x:Name="SettingsHost" IsVisible="{Binding Shell.IsSettingsPage}" />
+    </Panel>
+  </DockPanel>
+</shell:ShellWindow>

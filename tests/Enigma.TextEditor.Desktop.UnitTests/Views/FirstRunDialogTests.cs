@@ -34,16 +34,16 @@ public sealed class FirstRunDialogTests(HeadlessAvaloniaFixture fixture)
             (MainWindow window, ContentDialogService dialogs) = Show(harness);
 
             Task shown = Service(harness, dialogs).ShowAsync();
-            await UiWait.UntilAsync(() => window.HostDialog.IsOpen && window.HostDialog.Content is FirstRunView, "the welcome dialog opened");
+            await UiWait.UntilAsync(() => window.DialogHost.IsOpen && window.DialogHost.Content is FirstRunView, "the welcome dialog opened");
 
-            Assert.Equal("Welcome", window.HostDialog.Title);
-            Assert.NotNull(window.HostDialog.IconData);
-            Assert.Equal("Get started", window.HostDialog.PrimaryButtonText);
-            Assert.Equal("Skip", window.HostDialog.CloseButtonText);
-            Assert.Null(window.HostDialog.SecondaryButtonText);
-            Assert.Equal(DefaultButton.Primary, window.HostDialog.DefaultButton);
+            Assert.Equal("Welcome", window.DialogHost.Title);
+            Assert.NotNull(window.DialogHost.IconData);
+            Assert.Equal("Get started", window.DialogHost.PrimaryButtonText);
+            Assert.Equal("Skip", window.DialogHost.CloseButtonText);
+            Assert.Null(window.DialogHost.SecondaryButtonText);
+            Assert.Equal(DefaultButton.Primary, window.DialogHost.DefaultButton);
 
-            FirstRunView view = Assert.IsType<FirstRunView>(window.HostDialog.Content);
+            FirstRunView view = Assert.IsType<FirstRunView>(window.DialogHost.Content);
             Assert.Equal(
                 ["Theme", "Vim mode", "Minimap", "Wrap long lines"],
                 view.GetVisualDescendants().OfType<SettingsCard>().Select(card => card.Header));
@@ -66,8 +66,8 @@ public sealed class FirstRunDialogTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness harness = new();
             (MainWindow window, ContentDialogService dialogs) = Show(harness);
             Task shown = Service(harness, dialogs).ShowAsync();
-            await UiWait.UntilAsync(() => window.HostDialog.IsOpen && window.HostDialog.Content is FirstRunView, "the welcome dialog opened");
-            FirstRunView view = (FirstRunView)window.HostDialog.Content!;
+            await UiWait.UntilAsync(() => window.DialogHost.IsOpen && window.DialogHost.Content is FirstRunView, "the welcome dialog opened");
+            FirstRunView view = (FirstRunView)window.DialogHost.Content!;
 
             view.FindControl<ComboBox>("ThemeChoice")!.SelectedItem = AppTheme.Dark;
             view.FindControl<ToggleSwitch>("VimSwitch")!.IsChecked = false;
@@ -82,8 +82,8 @@ public sealed class FirstRunDialogTests(HeadlessAvaloniaFixture fixture)
 
             // The keyboard is on the default button, Get started.
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-            await UiWait.UntilAsync(() => !window.HostDialog.IsOpen, "Enter closed the welcome dialog");
-            bool open = window.HostDialog.IsOpen;
+            await UiWait.UntilAsync(() => !window.DialogHost.IsOpen, "Enter closed the welcome dialog");
+            bool open = window.DialogHost.IsOpen;
             if (open)
             {
                 await dialogs.HideAsync();
@@ -110,11 +110,11 @@ public sealed class FirstRunDialogTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness harness = new();
             (MainWindow window, ContentDialogService dialogs) = Show(harness);
             Task shown = Service(harness, dialogs).ShowAsync();
-            await UiWait.UntilAsync(() => window.HostDialog.IsOpen && window.HostDialog.Content is FirstRunView, "the welcome dialog opened");
+            await UiWait.UntilAsync(() => window.DialogHost.IsOpen && window.DialogHost.Content is FirstRunView, "the welcome dialog opened");
 
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            await UiWait.UntilAsync(() => !window.HostDialog.IsOpen, "Escape closed the welcome dialog");
-            bool open = window.HostDialog.IsOpen;
+            await UiWait.UntilAsync(() => !window.DialogHost.IsOpen, "Escape closed the welcome dialog");
+            bool open = window.DialogHost.IsOpen;
             if (open)
             {
                 await dialogs.HideAsync();
@@ -143,7 +143,7 @@ public sealed class FirstRunDialogTests(HeadlessAvaloniaFixture fixture)
         Dispatcher.UIThread.RunJobs();
 
         ContentDialogService dialogs = new();
-        dialogs.RegisterHost(window.HostDialog);
+        dialogs.RegisterHost(window.DialogHost);
 
         return (window, dialogs);
     }

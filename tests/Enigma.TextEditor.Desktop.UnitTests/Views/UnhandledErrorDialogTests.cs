@@ -27,9 +27,9 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
             using Session session = new();
 
             session.Reporter.Report(new InvalidOperationException("the cache is gone"), UnhandledErrorSource.Dispatcher);
-            await UiWait.UntilAsync(() => session.Window.HostDialog.IsOpen, "the error dialog opened");
+            await UiWait.UntilAsync(() => session.Window.DialogHost.IsOpen, "the error dialog opened");
 
-            ContentDialog host = session.Window.HostDialog;
+            ContentDialog host = session.Window.DialogHost;
             Assert.True(host.IsOpen);
             Assert.Equal(UnhandledErrorReporter.Title, host.Title);
             Assert.Null(host.PrimaryButtonText);
@@ -49,11 +49,11 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
             using Session session = new();
 
             session.Reporter.Report(new InvalidOperationException("first"), UnhandledErrorSource.Dispatcher);
-            await UiWait.UntilAsync(() => session.Window.HostDialog.IsOpen, "the first error dialog opened");
+            await UiWait.UntilAsync(() => session.Window.DialogHost.IsOpen, "the first error dialog opened");
             session.Reporter.Report(new InvalidOperationException("second"), UnhandledErrorSource.FireAndForget);
             await UiWait.SettleAsync();
 
-            UnhandledErrorViewModel error = ViewModelOf(session.Window.HostDialog);
+            UnhandledErrorViewModel error = ViewModelOf(session.Window.DialogHost);
             Assert.Equal("first", error.Message);
             Assert.True(error.HasMore);
             Assert.Equal("1 more error occurred.", error.MoreText);
@@ -65,19 +65,19 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
         {
             using Session session = new();
             Task<DialogResult> question = session.Dialogs.ShowMessageAsync("Save changes?", "Unsaved.");
-            await UiWait.UntilAsync(() => session.Window.HostDialog.IsOpen, "the question opened");
+            await UiWait.UntilAsync(() => session.Window.DialogHost.IsOpen, "the question opened");
 
             session.Reporter.Report(new InvalidOperationException("meanwhile"), UnhandledErrorSource.Dispatcher);
             await UiWait.SettleAsync();
 
-            Assert.Equal("Save changes?", session.Window.HostDialog.Title);
+            Assert.Equal("Save changes?", session.Window.DialogHost.Title);
 
             await session.Dialogs.HideAsync();
-            await UiWait.UntilAsync(() => question.IsCompleted && session.Window.HostDialog.IsOpen, "the error dialog opened once the question closed");
+            await UiWait.UntilAsync(() => question.IsCompleted && session.Window.DialogHost.IsOpen, "the error dialog opened once the question closed");
 
             Assert.True(question.IsCompleted);
-            Assert.True(session.Window.HostDialog.IsOpen);
-            Assert.Equal(UnhandledErrorReporter.Title, session.Window.HostDialog.Title);
+            Assert.True(session.Window.DialogHost.IsOpen);
+            Assert.Equal(UnhandledErrorReporter.Title, session.Window.DialogHost.Title);
         });
 
     [Fact]
@@ -88,13 +88,13 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
 
             session.Reporter.Report(new InvalidOperationException("early"), UnhandledErrorSource.Startup);
             await UiWait.SettleAsync();
-            Assert.False(session.Window.HostDialog.IsOpen);
+            Assert.False(session.Window.DialogHost.IsOpen);
 
-            session.Reporter.RegisterHost(session.Window.HostDialog);
-            await UiWait.UntilAsync(() => session.Window.HostDialog.IsOpen, "the early error showed once the host came");
+            session.Reporter.RegisterHost(session.Window.DialogHost);
+            await UiWait.UntilAsync(() => session.Window.DialogHost.IsOpen, "the early error showed once the host came");
 
-            Assert.True(session.Window.HostDialog.IsOpen);
-            Assert.Equal("early", ViewModelOf(session.Window.HostDialog).Message);
+            Assert.True(session.Window.DialogHost.IsOpen);
+            Assert.Equal("early", ViewModelOf(session.Window.DialogHost).Message);
         });
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
             session.Reporter.Report(new OperationCanceledException(source.Token), UnhandledErrorSource.FireAndForget);
             await UiWait.SettleAsync();
 
-            Assert.False(session.Window.HostDialog.IsOpen);
+            Assert.False(session.Window.DialogHost.IsOpen);
         });
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
             await UiWait.UntilAsync(() => session.LoggerHandle.Flushes == 1, "the fatal error flushed the log");
 
             Assert.Equal(1, session.LoggerHandle.Flushes);
-            Assert.False(session.Window.HostDialog.IsOpen);
+            Assert.False(session.Window.DialogHost.IsOpen);
         });
 
     [Fact]
@@ -156,12 +156,12 @@ public sealed class UnhandledErrorDialogTests(HeadlessAvaloniaFixture fixture)
             Window = new MainWindow { DataContext = _harness.Window };
             Window.Show();
             Dispatcher.UIThread.RunJobs();
-            Dialogs.RegisterHost(Window.HostDialog);
+            Dialogs.RegisterHost(Window.DialogHost);
             Reporter = new UnhandledErrorReporter(Dialogs, LoggerHandle, new ManualTimeProvider(), NullLogger<UnhandledErrorReporter>.Instance);
 
             if (registerHost)
             {
-                Reporter.RegisterHost(Window.HostDialog);
+                Reporter.RegisterHost(Window.DialogHost);
             }
         }
 

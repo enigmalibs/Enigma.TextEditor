@@ -35,7 +35,7 @@ public sealed class SettingsPageTests(HeadlessAvaloniaFixture fixture)
             MainWindow window = await ShowAsync(harness);
             NavigationView rail = window.FindControl<NavigationView>("Rail")!;
             Control menuBar = window.FindControl<Menu>("MainMenu")!;
-            Control statusBar = window.FindControl<Border>("StatusBar")!;
+            Control statusBar = window.FindControl<Border>("MainStatusBar")!;
 
             Assert.Equal(44, rail.Bounds.Width);
             double railTop = rail.TranslatePoint(default, window)!.Value.Y;

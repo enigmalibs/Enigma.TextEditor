@@ -83,7 +83,7 @@ public sealed class SidePanelViewTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness harness = new();
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.md", "# Head"));
             MainWindow window = Show(harness);
-            Border bar = window.FindControl<Border>("StatusBar")!;
+            Border bar = window.FindControl<Border>("MainStatusBar")!;
 
             double[] lefts = [.. bar.GetVisualDescendants().OfType<Control>()
                 .Where(control => control is ToggleButton or Button or TextBlock && control.IsEffectivelyVisible && (control.Bounds.Width > 0))

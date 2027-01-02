@@ -27,17 +27,17 @@ public sealed class AboutDialogTests(HeadlessAvaloniaFixture fixture)
             window.Show();
             Dispatcher.UIThread.RunJobs();
             ContentDialogService dialogs = new();
-            dialogs.RegisterHost(window.HostDialog);
+            dialogs.RegisterHost(window.DialogHost);
 
             Task shown = new AboutDialogService(dialogs).ShowAsync();
             await UiWait.UntilAsync(() => (window.FocusManager?.GetFocusedElement() as Button)?.Content is "Close", "the About dialog opened with Close focused");
 
-            Assert.Null(window.HostDialog.Title);
-            Assert.IsType<AboutView>(window.HostDialog.Content);
-            Assert.Null(window.HostDialog.PrimaryButtonText);
-            Assert.Null(window.HostDialog.SecondaryButtonText);
-            Assert.Equal("Close", window.HostDialog.CloseButtonText);
-            Assert.Equal(DefaultButton.Close, window.HostDialog.DefaultButton);
+            Assert.Null(window.DialogHost.Title);
+            Assert.IsType<AboutView>(window.DialogHost.Content);
+            Assert.Null(window.DialogHost.PrimaryButtonText);
+            Assert.Null(window.DialogHost.SecondaryButtonText);
+            Assert.Equal("Close", window.DialogHost.CloseButtonText);
+            Assert.Equal(DefaultButton.Close, window.DialogHost.DefaultButton);
             Assert.Equal("Close", (window.FocusManager?.GetFocusedElement() as Button)?.Content);
 
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);

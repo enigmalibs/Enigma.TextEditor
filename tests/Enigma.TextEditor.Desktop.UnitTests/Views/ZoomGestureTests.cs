@@ -114,7 +114,7 @@ public sealed class ZoomGestureTests(HeadlessAvaloniaFixture fixture)
             using EditorHarness harness = new();
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "x"));
             (MainWindow window, _) = Show(harness);
-            Control bar = window.FindControl<Control>("StatusBar")!;
+            Control bar = window.FindControl<Control>("MainStatusBar")!;
             Point onBar = bar.TranslatePoint(new Point(bar.Bounds.Width / 2, bar.Bounds.Height / 2), window)!.Value;
 
             window.MouseWheel(onBar, new Vector(0, 1), RawInputModifiers.Control);
@@ -192,7 +192,7 @@ public sealed class ZoomGestureTests(HeadlessAvaloniaFixture fixture)
             await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "x"));
             (MainWindow window, _) = Show(harness);
 
-            Assert.False(Magnify(window.FindControl<Control>("StatusBar")!, window, 0.5));
+            Assert.False(Magnify(window.FindControl<Control>("MainStatusBar")!, window, 0.5));
             await UiWait.SettleAsync();
 
             Assert.Equal(AppSettings.DefaultFontSize, harness.Settings.Value.EditorFontSize);

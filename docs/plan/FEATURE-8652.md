@@ -44,7 +44,7 @@ The editor's window is the `ShellWindow` of Enigma.Avalonia.Desktop 1.6.0: a tit
 
 ## PHASE02 — Shell window & menu bar
 
-**Status:** TODO
+**Status:** DONE
 
 ### Steps
 

@@ -17,7 +17,8 @@ namespace Enigma.TextEditor.Desktop.UnitTests;
 
 /// <summary>
 /// The application icon as the assembly ships it: the ten frames of <c>app.ico</c>, the copy of its
-/// largest frame the About dialog shows, the copy written beside the executable, and the window that carries it.
+/// largest frame the About dialog shows, that of the frame the title bar shows, the copy written beside the executable,
+/// and the window that carries it.
 /// </summary>
 /// <remarks>
 /// The frames are rendered from <c>packaging/icon/*.svg</c> and packed outside the build, so these pin what a
@@ -61,6 +62,16 @@ public sealed class AppIconTests(HeadlessAvaloniaFixture fixture)
             using MemoryStream stream = new(image);
             using Bitmap bitmap = new(stream);
             Assert.Equal(new PixelSize(256, 256), bitmap.PixelSize);
+        });
+
+    [Fact]
+    public void TheTitleBarsImage_IsTheIcons40FrameByteForByte()
+        => fixture.Run(() =>
+        {
+            byte[] image = ReadAsset("app-40.png");
+            IconFrame frame = ReadFrames(ReadAsset("app.ico")).Single(frame => frame.Size == 40);
+
+            Assert.Equal(frame.Png, image);
         });
 
     [Fact]

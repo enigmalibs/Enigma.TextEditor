@@ -172,12 +172,12 @@ public partial class App : Application
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(window);
 
-        services.GetRequiredService<IContentDialogService>().RegisterHost(window.HostDialog);
-        services.GetRequiredService<IOverlayService>().RegisterHost(window.HostOverlay);
-        services.GetRequiredService<IInfoBarService>().RegisterHost(window.HostInfoBar);
+        services.GetRequiredService<IContentDialogService>().RegisterHost(window.DialogHost);
+        services.GetRequiredService<IOverlayService>().RegisterHost(window.OverlayHost);
+        services.GetRequiredService<IInfoBarService>().RegisterHost(window.InfoBarHost);
         services.GetRequiredService<IFileDialogService>().SetStorageProvider(window.StorageProvider);
         services.GetRequiredService<IFolderDialogService>().SetStorageProvider(window.StorageProvider);
-        services.GetRequiredService<UnhandledErrorReporter>().RegisterHost(window.HostDialog);
+        services.GetRequiredService<UnhandledErrorReporter>().RegisterHost(window.DialogHost);
         services.GetRequiredService<ClipboardService>().SetClipboard(window.Clipboard);
     }
 

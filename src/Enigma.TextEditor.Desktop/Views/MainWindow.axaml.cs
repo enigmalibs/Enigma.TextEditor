@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Enigma.Avalonia.Desktop.Controls.Shell;
 using Enigma.TextEditor.Desktop.Extensions;
 using Enigma.TextEditor.Desktop.ViewModels;
 using AvaloniaTextEditor = AvaloniaEdit.TextEditor;
@@ -15,9 +16,9 @@ using AvaloniaTextEditor = AvaloniaEdit.TextEditor;
 namespace Enigma.TextEditor.Desktop.Views;
 
 /// <summary>
-/// The application's single window: the menu bar, the rail and its two pages, and the status bar.
+/// The application's single window: the title bar, the menu bar, the rail and its two pages, and the status bar.
 /// </summary>
-public partial class MainWindow : Window
+public partial class MainWindow : ShellWindow
 {
     /// <summary>
     /// The explorer's width the first time it is shown.
@@ -65,7 +66,15 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        DialogKeyboard.Attach(HostDialog, FocusCurrentPage);
+
+        // Tab cycles inside the dialog rather than leaving it for the window behind; DialogKeyboard hands the keyboard
+        // back as it closes.
+        KeyboardNavigation.SetTabNavigation(DialogHost, KeyboardNavigationMode.Cycle);
+        DialogHost.DialogMinWidth = 360;
+        DialogHost.DialogMaxWidth = 860;
+        DialogHost.DialogMaxHeight = 640;
+        DialogKeyboard.Attach(DialogHost, FocusCurrentPage);
+
         SettingsHost.KeyDown += OnSettingsKeyDown;
         Explorer.LeaveRequested += (_, _) => FocusActivePane();
         SidePanel.LeaveRequested += (_, _) => FocusActivePane();
@@ -189,7 +198,7 @@ public partial class MainWindow : Window
             Dispatcher.UIThread.Post(
                 () =>
                 {
-                    if (!HostDialog.IsOpen && (_viewModel?.Shell.IsFilesPage == true) && Explorer.IsVisible)
+                    if (!DialogHost.IsOpen && (_viewModel?.Shell.IsFilesPage == true) && Explorer.IsVisible)
                     {
                         Explorer.FocusContent();
                     }
@@ -292,7 +301,7 @@ public partial class MainWindow : Window
     // text, types a tab. Bubbled, so it arrives from wherever the keyboard is, and only when nothing there wanted it.
     private void OnKeyDownAnywhere(object? sender, KeyEventArgs e)
     {
-        if ((e.Key != Key.F6) || (e.KeyModifiers != KeyModifiers.None) || e.Handled || HostDialog.IsOpen || !SidePanel.IsEffectivelyVisible)
+        if ((e.Key != Key.F6) || (e.KeyModifiers != KeyModifiers.None) || e.Handled || DialogHost.IsOpen || !SidePanel.IsEffectivelyVisible)
         {
             return;
         }
@@ -317,7 +326,7 @@ public partial class MainWindow : Window
         => Dispatcher.UIThread.Post(
             () =>
             {
-                if (!HostDialog.IsOpen && (_viewModel?.Shell.IsFilesPage == true))
+                if (!DialogHost.IsOpen && (_viewModel?.Shell.IsFilesPage == true))
                 {
                     FocusActivePane();
                 }
@@ -339,7 +348,7 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (!HostDialog.IsOpen)
+                if (!DialogHost.IsOpen)
                 {
                     FocusCurrentPage();
                 }
@@ -399,7 +408,7 @@ public partial class MainWindow : Window
         => Dispatcher.UIThread.Post(
             () =>
             {
-                if (!HostDialog.IsOpen)
+                if (!DialogHost.IsOpen)
                 {
                     FocusCurrentPage();
                 }

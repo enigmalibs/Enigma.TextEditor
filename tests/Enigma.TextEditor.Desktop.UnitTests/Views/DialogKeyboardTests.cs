@@ -66,10 +66,10 @@ public sealed class DialogKeyboardTests(HeadlessAvaloniaFixture fixture)
             Task<UnsavedChangesChoice> asked = new UnsavedChangesPrompt(dialogs).AskAsync("a.txt");
             await UiWait.UntilAsync(() => Focused(window) == "Save", "the question opened with Save focused");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            await UiWait.UntilAsync(() => asked.IsCompleted && !window.HostDialog.IsOpen && pane.EditorControl.TextArea.IsFocused, "Escape closed the question and gave the editor its keyboard back");
+            await UiWait.UntilAsync(() => asked.IsCompleted && !window.DialogHost.IsOpen && pane.EditorControl.TextArea.IsFocused, "Escape closed the question and gave the editor its keyboard back");
 
             Assert.Equal(UnsavedChangesChoice.Cancel, await asked);
-            Assert.False(window.HostDialog.IsOpen);
+            Assert.False(window.DialogHost.IsOpen);
             Assert.True(pane.EditorControl.TextArea.IsFocused);
             window.Close();
         });
@@ -167,7 +167,7 @@ public sealed class DialogKeyboardTests(HeadlessAvaloniaFixture fixture)
         Dispatcher.UIThread.RunJobs();
 
         ContentDialogService dialogs = new();
-        dialogs.RegisterHost(window.HostDialog);
+        dialogs.RegisterHost(window.DialogHost);
 
         return (window, dialogs);
     }
