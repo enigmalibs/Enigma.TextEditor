@@ -29,7 +29,7 @@ public sealed class FileNamePromptViewModelTests : IDisposable
         FileNamePromptViewModel prompt = new(_directory, isDirectory: false, string.Empty);
 
         Assert.False(prompt.IsValid);
-        Assert.True(prompt.HasError);
+        Assert.True(prompt.HasErrors);
         Assert.NotNull(prompt.Error);
     }
 
@@ -42,7 +42,7 @@ public sealed class FileNamePromptViewModelTests : IDisposable
         };
 
         Assert.True(prompt.IsValid);
-        Assert.False(prompt.HasError);
+        Assert.False(prompt.HasErrors);
         Assert.Null(prompt.Error);
     }
 

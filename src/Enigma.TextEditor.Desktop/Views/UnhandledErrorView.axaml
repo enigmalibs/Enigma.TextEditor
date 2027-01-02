@@ -62,7 +62,8 @@
                Foreground="{DynamicResource EnigmaForegroundSecondaryBrush}" />
 
     <!-- Collapsed: the details are for a bug report, not for reading. Selectable, so a part of them can
-         be copied too, and bounded, so a long stack scrolls inside the dialog. -->
+         be copied too, and bounded, so a long stack scrolls inside the dialog. A plain text box:
+         Enigma.Avalonia.Desktop's MultiLineTextEditor does not scroll within a height it is limited to. -->
     <Expander x:Name="DetailsExpander"
               Header="Details"
               IsExpanded="False"

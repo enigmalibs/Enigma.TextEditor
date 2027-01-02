@@ -10,6 +10,7 @@ using Enigma.TextEditor.Desktop.Services;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.Views;
 using Xunit;
+using LineEditor = Enigma.Avalonia.Desktop.Controls.Editors.TextEditor;
 
 namespace Enigma.TextEditor.Desktop.UnitTests.Views;
 
@@ -118,9 +119,9 @@ public sealed class DialogKeyboardTests(HeadlessAvaloniaFixture fixture)
             (MainWindow window, ContentDialogService dialogs) = Show(harness);
 
             Task<LanguageInfo?> picked = new LanguagePicker(dialogs, harness.Languages).PickAsync(LanguageInfo.PlainText);
-            await UiWait.UntilAsync(() => window.FocusManager?.GetFocusedElement() is TextBox, "the language list opened with its filter focused");
+            await UiWait.UntilAsync(() => window.FocusManager?.GetFocusedElement() is LineEditor, "the language list opened with its filter focused");
 
-            Assert.IsType<TextBox>(window.FocusManager!.GetFocusedElement());
+            Assert.Equal("FilterBox", Assert.IsType<LineEditor>(window.FocusManager!.GetFocusedElement()).Name);
 
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             await UiWait.UntilAsync(() => picked.IsCompleted, "Escape closed the language list");

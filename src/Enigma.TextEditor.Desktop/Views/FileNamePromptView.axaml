@@ -1,27 +1,24 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Enigma.TextEditor.Desktop.ViewModels"
+             xmlns:editors="using:Enigma.Avalonia.Desktop.Controls.Editors"
              x:Class="Enigma.TextEditor.Desktop.Views.FileNamePromptView"
              x:DataType="vm:FileNamePromptViewModel"
              Width="420">
 
   <UserControl.Styles>
-    <Style Selector="TextBlock.error">
-      <Setter Property="Foreground" Value="{DynamicResource EnigmaErrorBrush}" />
-      <Setter Property="FontSize" Value="11" />
+    <!-- The editor's error is one line, and one that quotes a long name would be cut. BaseEditor is the style key of
+         every single-line editor. -->
+    <Style Selector="editors|BaseEditor /template/ TextBlock#PART_ErrorMessage">
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="6">
-    <!-- UpdateSourceTrigger=PropertyChanged: the name is checked as it is typed, so the confirm
-         button and the message below it follow every keystroke rather than the focus. -->
-    <TextBox x:Name="NameBox"
-             Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-             KeyDown="OnNameBoxKeyDown" />
-
-    <TextBlock Classes="error"
-               IsVisible="{Binding HasError}"
-               Text="{Binding Error}" />
-  </StackPanel>
+  <!-- UpdateSourceTrigger=PropertyChanged: the name is checked as it is typed, so the confirm button and the
+       message under the name, which the editor takes from the binding, follow every keystroke rather than the
+       focus. The view selects the name itself: without its extension. -->
+  <editors:TextEditor x:Name="NameBox"
+                      SelectAllTextOnFocus="False"
+                      Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                      KeyDown="OnNameBoxKeyDown" />
 </UserControl>

@@ -16,6 +16,7 @@ using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.ViewModels;
 using Enigma.TextEditor.Desktop.Views;
 using Xunit;
+using LineEditor = Enigma.Avalonia.Desktop.Controls.Editors.TextEditor;
 
 namespace Enigma.TextEditor.Desktop.UnitTests.Views;
 
@@ -317,7 +318,7 @@ public sealed class FileExplorerViewTests(HeadlessAvaloniaFixture fixture)
 
             Task<string?> asked = new FileExplorerPrompts(dialogs).AskNewFileNameAsync(project);
             await UiWait.UntilAsync(() => window.DialogHost.Content is FileNamePromptView, "the name prompt opened");
-            TextBox box = Assert.IsType<FileNamePromptView>(window.DialogHost.Content).FindControl<TextBox>("NameBox")!;
+            LineEditor box = Assert.IsType<FileNamePromptView>(window.DialogHost.Content).FindControl<LineEditor>("NameBox")!;
 
             Assert.Equal("New file", window.DialogHost.Title);
             Assert.True(box.IsFocused);
@@ -326,14 +327,55 @@ public sealed class FileExplorerViewTests(HeadlessAvaloniaFixture fixture)
             window.KeyTextInput("readme.txt");
             await UiWait.SettleAsync();
             Assert.False(window.DialogHost.IsPrimaryButtonEnabled);
+            TextBlock error = box.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_ErrorMessage");
+            Assert.True(error.IsEffectivelyVisible);
+            Assert.Equal("There is already a file called 'readme.txt' here.", error.Text);
 
             box.Text = " notes.txt";
             await UiWait.UntilAsync(() => window.DialogHost.IsPrimaryButtonEnabled, "a free name enabled Create");
             Assert.True(window.DialogHost.IsPrimaryButtonEnabled);
+            Assert.False(error.IsEffectivelyVisible);
 
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             await UiWait.UntilAsync(() => asked.IsCompleted, "Enter answered the prompt");
             Assert.Equal("notes.txt", await asked);
+            window.Close();
+        });
+
+    [Fact]
+    public void TheNameDialog_SaysWhyAtOnce_AndWrapsALongReason()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            string project = Project(harness);
+            string taken = string.Join(' ', Enumerable.Repeat("words", 20)) + ".txt";
+            File.WriteAllText(Path.Combine(project, taken), "x");
+            MainWindow window = Show(harness);
+            ContentDialogService dialogs = new();
+            dialogs.RegisterHost(window.DialogHost);
+
+            Task<string?> asked = new FileExplorerPrompts(dialogs).AskNewFileNameAsync(project);
+            await UiWait.UntilAsync(() => window.DialogHost.Content is FileNamePromptView, "the name prompt opened");
+            LineEditor box = Assert.IsType<FileNamePromptView>(window.DialogHost.Content).FindControl<LineEditor>("NameBox")!;
+            await UiWait.SettleAsync();
+            TextBlock error = box.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Name == "PART_ErrorMessage");
+
+            Assert.True(error.IsEffectivelyVisible, "An empty name is refused before anything is typed.");
+            Assert.Equal("A name cannot be empty.", error.Text);
+            Assert.Single(error.TextLayout.TextLines);
+
+            box.Text = taken;
+            await UiWait.SettleAsync();
+            Assert.Contains(taken, error.Text, StringComparison.Ordinal);
+            Assert.True(error.TextLayout.TextLines.Count > 1, "The reason goes on to a second line.");
+            Assert.True(error.TextLayout.Width <= box.Bounds.Width, "Nothing of it is cut.");
+
+            // And Enter does not answer with a name that is refused.
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            await UiWait.SettleAsync();
+            Assert.False(asked.IsCompleted);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            await UiWait.UntilAsync(() => asked.IsCompleted, "Escape closed the prompt");
             window.Close();
         });
 
@@ -401,7 +443,7 @@ public sealed class FileExplorerViewTests(HeadlessAvaloniaFixture fixture)
 
             Task<string?> asked = new FileExplorerPrompts(dialogs).AskNewNameAsync(Path.Combine(project, "readme.txt"), isFolder: false);
             await UiWait.UntilAsync(() => window.DialogHost.Content is FileNamePromptView, "the rename prompt opened");
-            TextBox box = Assert.IsType<FileNamePromptView>(window.DialogHost.Content).FindControl<TextBox>("NameBox")!;
+            LineEditor box = Assert.IsType<FileNamePromptView>(window.DialogHost.Content).FindControl<LineEditor>("NameBox")!;
 
             Assert.Equal("Rename file", window.DialogHost.Title);
             Assert.Equal("readme.txt", box.Text);
