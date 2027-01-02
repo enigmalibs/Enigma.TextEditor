@@ -1,6 +1,6 @@
 # FEATURE-06A7 — Release 1.28.0
 
-**Status:** TODO
+**Status:** DONE
 **Type:** FEATURE
 **Run:** feature/2027-01-02-enigma-shell-window
 

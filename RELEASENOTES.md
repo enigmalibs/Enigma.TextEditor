@@ -1,5 +1,64 @@
 # Release notes
 
+## 1.28.0 — 2027-01-02
+
+A minor release that gives the window a title bar of its own, and lets you choose what stands around the page. It is
+built on the shell window of Enigma.Avalonia.Desktop 1.6.
+
+### Title bar
+
+- **The icon and the title are on the left.** On the right, before the window's own buttons, are three new ones:
+  - **Theme** switches between the light and the dark theme. It goes to the opposite of what you see, also when the
+    editor follows the system, and your choice is remembered.
+  - **About** shows the About dialog.
+  - **Settings** opens the settings page, as the gear in the navigation bar and Ctrl+, do.
+- **The three are off while a dialog is open.** The window can still be moved, minimized, maximized and closed.
+
+### Shell settings
+
+The settings page has a new section, *Shell*. Each setting applies at once, is remembered, and goes back with *Reset to
+defaults*:
+
+- **Menu bar:** below the title bar, as before, or in it. In the title bar, a long title is cut so that every menu fits.
+- **Navigation bar:** on the left, as before, on the right, at the top or at the bottom.
+- **Navigation bar entries:** small or large icons, with or without titles. Without them, the title is a tooltip.
+- **Title:** shown in the title bar or not. The taskbar and the window switcher show it either way.
+- **Status bar:** shown or not. Without it, the bar comes back while you type a `:` command or a search.
+- **Rounded corners,** on Linux only: a radius from 0, which is square, to 16. It is 6 at first.
+
+### Dialogs
+
+- **The name of a file or a folder** is typed in a field that turns red while the name is refused, with the reason under
+  it.
+
+### Upgrading from 1.27
+
+- **Your settings and your session carry over.** You can go back to 1.27, which ignores the new settings.
+- **The editor draws the title bar,** on every system. Your desktop's own title bar, with its buttons and its theme, no
+  longer shows.
+- **On Linux, the window has a shadow** that takes 40 px on every side, as an invisible part of the window. A click in
+  it does not reach the window behind, and a tiled window has a gap of that size around it. A maximized window has no
+  shadow and no gap.
+- **On Windows, an MSI built from 1.28 upgrades the installed version** in place, 1.27.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.28.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- **Enigma.Avalonia.Desktop** goes from 1.4.0 to **1.6.0**.
+- Every other package stays at the version 1.27 has.
+
+### Compatibility
+
+- Windows 10/11, Linux (X11) and macOS, and .NET 10, as before.
+- **The new window has not been run on Windows or macOS,** by this release or by the library it comes from. Try it there
+  before you hand out a build.
+
+### Version
+
+- **1.28.0** is a minor release under Semantic Versioning. It adds settings whose defaults keep the menu bar, the
+  navigation bar and the status bar where they were.
+
 ## 1.27.0 — 2027-01-01
 
 A minor release that adds a panel on the right of the panes. It shows the document you are in, in one of two ways:

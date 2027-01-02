@@ -259,6 +259,6 @@ completion records live in `docs/done/<ID>.md`.
 | - PHASE06        | Shell settings                           | DONE      | (in FEATURE-8652.md)          |
 | - PHASE07        | Shell section on the settings page       | DONE      | (in FEATURE-8652.md)          |
 | FEATURE-B009     | Enigma editors for text fields           | DONE      | docs/plan/FEATURE-B009.md     |
-| FEATURE-06A7     | Release 1.28.0                           | TODO      | docs/plan/FEATURE-06A7.md     |
+| FEATURE-06A7     | Release 1.28.0                           | DONE      | docs/plan/FEATURE-06A7.md     |
 
 > `BUG-4A17` abandoned — superseded by `BUG-5FB9` (same symptom, broader fix; the plan relied on a protected `ForceTokenization`), and its quarantined branch `bugfix/bug-4a17-scroll-colours` no longer exists.
