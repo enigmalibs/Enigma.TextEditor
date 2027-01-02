@@ -160,6 +160,34 @@
     <Image x:Name="TitleIcon" Source="/Assets/app-40.png" Width="20" Height="20" RenderOptions.BitmapInterpolationMode="HighQuality" />
   </shell:ShellWindow.TitleBarIcon>
 
+  <!-- On the right, before the window's own buttons. They take no focus, so a click leaves the keyboard in the pane. -->
+  <shell:ShellWindow.TitleBarTrailingContent>
+    <StackPanel Orientation="Horizontal">
+      <!-- The icon of the theme a click brings. -->
+      <shell:ShellTitleBarButton x:Name="ThemeButton"
+                                 Command="{Binding Settings.SwitchThemeCommand}"
+                                 ToolTip.Tip="{Binding Settings.SwitchThemeText}"
+                                 AutomationProperties.Name="{Binding Settings.SwitchThemeText}">
+        <Panel>
+          <ei:Icon Kind="Sun" Size="16" IsVisible="{Binding Settings.IsDarkTheme}" />
+          <ei:Icon Kind="Moon" Size="16" IsVisible="{Binding !Settings.IsDarkTheme}" />
+        </Panel>
+      </shell:ShellTitleBarButton>
+      <shell:ShellTitleBarButton x:Name="AboutButton"
+                                 Command="{Binding AboutCommand}"
+                                 ToolTip.Tip="About Enigma Text Editor"
+                                 AutomationProperties.Name="About Enigma Text Editor">
+        <ei:Icon Kind="Info" Size="16" />
+      </shell:ShellTitleBarButton>
+      <shell:ShellTitleBarButton x:Name="SettingsButton"
+                                 Command="{Binding Shell.ShowSettingsCommand}"
+                                 ToolTip.Tip="Settings (Ctrl+,)"
+                                 AutomationProperties.Name="Settings">
+        <ei:Icon Kind="Gear" Size="16" />
+      </shell:ShellTitleBarButton>
+    </StackPanel>
+  </shell:ShellWindow.TitleBarTrailingContent>
+
   <shell:ShellWindow.MenuBar>
     <Menu x:Name="MainMenu">
       <MenuItem Header="_File">

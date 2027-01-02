@@ -14,8 +14,8 @@ using Enigma.TextEditor.Desktop.Services;
 namespace Enigma.TextEditor.Desktop.ViewModels;
 
 /// <summary>
-/// The Settings menu, the zoom commands of the View menu and the status bar's font size item: every
-/// preference is a toggle or a short choice, applied at once and written at once.
+/// The Settings menu, the title bar's theme button, the zoom commands of the View menu and the status bar's font size
+/// item: every preference is a toggle or a short choice, applied at once and written at once.
 /// </summary>
 /// <remarks>
 /// Each item says what it is and shows its current value as a check or a radio mark. The settings
@@ -62,6 +62,8 @@ public sealed class SettingsMenuViewModel : ObservableObject
             new MenuChoice("_Light", "theme", () => Value.Theme == AppTheme.Light, Command(() => SetThemeAsync(AppTheme.Light))),
             new MenuChoice("_Dark", "theme", () => Value.Theme == AppTheme.Dark, Command(() => SetThemeAsync(AppTheme.Dark))),
         ];
+        SwitchThemeCommand = Command(() => SetThemeAsync(_theme.IsDark ? AppTheme.Light : AppTheme.Dark));
+        _theme.Changed += OnThemeChanged;
         ToggleVimCommand = Command(() => SetVimEnabledAsync(!Value.VimEnabled));
         ToggleWordWrapCommand = Command(() => SetWordWrapAsync(!Value.WordWrap));
         ToggleMinimapCommand = Command(() => SetMinimapAsync(!Value.ShowMinimap));
@@ -102,6 +104,25 @@ public sealed class SettingsMenuViewModel : ObservableObject
     /// Gets <em>Settings → Theme</em>: System, Light, Dark.
     /// </summary>
     public IReadOnlyList<MenuChoice> ThemeChoices { get; }
+
+    /// <summary>
+    /// Gets the title bar's theme button: the light theme while the dark one is on screen, and the other way round.
+    /// </summary>
+    /// <remarks>
+    /// It goes by what is on screen rather than by the setting, so it changes something while the system's theme is
+    /// followed too. The theme is then a fixed one, until <em>System</em> is chosen again.
+    /// </remarks>
+    public AsyncRelayCommand SwitchThemeCommand { get; }
+
+    /// <summary>
+    /// Gets a value indicating whether the dark theme is on screen.
+    /// </summary>
+    public bool IsDarkTheme => _theme.IsDark;
+
+    /// <summary>
+    /// Gets what the title bar's theme button does: its tooltip and what a screen reader says.
+    /// </summary>
+    public string SwitchThemeText => IsDarkTheme ? "Switch to the light theme" : "Switch to the dark theme";
 
     /// <summary>
     /// Gets <em>Settings → Pane Resize Step</em>: how far a resize key moves a splitter, in percent.
@@ -399,6 +420,12 @@ public sealed class SettingsMenuViewModel : ObservableObject
         RefreshChoices();
 
         await AppliedAsync();
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(IsDarkTheme));
+        OnPropertyChanged(nameof(SwitchThemeText));
     }
 
     private void RefreshChoices()

@@ -1,13 +1,18 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Enigma.Avalonia.Desktop.Controls.Shell;
+using Enigma.Icons.Avalonia;
+using Enigma.Icons.Phosphor;
+using Enigma.TextEditor.Core.Settings;
 using Enigma.TextEditor.Desktop.UnitTests.Infrastructure;
 using Enigma.TextEditor.Desktop.Views;
 using Xunit;
@@ -114,6 +119,85 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
         });
 
     [Fact]
+    public void TheTitleBarsButtons_AreOnItsRight_BeforeTheWindowsOwn()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            MainWindow window = await ShowAsync(harness);
+            Control bar = Part<Control>(window, "PART_TitleBar");
+            ShellTitleBarButton[] buttons = [.. Names.Select(name => window.FindControl<ShellTitleBarButton>(name)!)];
+
+            Assert.All(buttons, button =>
+            {
+                Assert.True(bar.IsVisualAncestorOf(button), $"{button.Name} is in the title bar.");
+                Assert.True(button.Bounds.Height > 40, $"{button.Name} is as high as the bar.");
+                Assert.False(button.Focusable);
+                Assert.False(string.IsNullOrEmpty(ToolTip.GetTip(button) as string), $"{button.Name} says what it does.");
+                Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(button)), $"{button.Name} has a name.");
+            });
+            Assert.True(Left(buttons[0], window) > window.Bounds.Width / 2, "The buttons are on the right.");
+            Assert.True(Left(buttons[0], window) < Left(buttons[1], window));
+            Assert.True(Left(buttons[1], window) < Left(buttons[2], window));
+            Assert.True(Left(buttons[2], window) < Left(Part<Button>(window, "PART_MinimizeButton"), window));
+            window.Close();
+        });
+
+    [Fact]
+    public void TheThemeButton_SwitchesToTheOtherTheme_AndShowsWhichItWillBe()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "text\n"));
+            harness.Theme.SystemIsDark = true;
+            MainWindow window = await ShowAsync(harness);
+            EditorPaneView pane = window.GetVisualDescendants().OfType<EditorPaneView>().Single();
+            pane.FocusEditor();
+            ShellTitleBarButton button = window.FindControl<ShellTitleBarButton>("ThemeButton")!;
+
+            Assert.Equal(AppTheme.System, harness.Settings.Value.Theme);
+            Assert.Equal(PhosphorIcon.Sun, ShownIcon(button));
+            Assert.Equal("Switch to the light theme", ToolTip.GetTip(button));
+
+            Click(window, button);
+            await UiWait.UntilAsync(() => harness.Settings.Value.Theme == AppTheme.Light, "the button asked for the light theme");
+
+            Assert.Equal([AppTheme.Light], harness.Theme.Applied);
+            Assert.Equal(PhosphorIcon.Moon, ShownIcon(button));
+            Assert.Equal("Switch to the dark theme", ToolTip.GetTip(button));
+            Assert.Equal("Switch to the dark theme", AutomationProperties.GetName(button));
+            Assert.True(harness.SettingsMenu.ThemeChoices.Choice("Light").IsCurrent, "The menu shows the theme.");
+            Assert.True(pane.EditorControl.TextArea.IsKeyboardFocusWithin, "The keyboard stays in the text.");
+
+            Click(window, button);
+            await UiWait.UntilAsync(() => harness.Settings.Value.Theme == AppTheme.Dark, "the button asked for the dark theme");
+            Assert.Equal(PhosphorIcon.Sun, ShownIcon(button));
+            window.Close();
+        });
+
+    [Fact]
+    public void TheAboutButton_OpensTheAboutDialog_AndTheSettingsButtonTheSettings()
+        => fixture.RunAsync(async () =>
+        {
+            using EditorHarness harness = new();
+            await harness.Workspace.OpenAsync(harness.Folder.Write("a.txt", "text\n"));
+            MainWindow window = await ShowAsync(harness);
+
+            Click(window, window.FindControl<ShellTitleBarButton>("AboutButton")!);
+            await UiWait.UntilAsync(() => harness.About.Shown == 1, "the About dialog was asked for");
+            Assert.True(harness.Shell.IsFilesPage);
+
+            Click(window, window.FindControl<ShellTitleBarButton>("SettingsButton")!);
+            await UiWait.UntilAsync(() => window.SettingsPage?.IsKeyboardFocusWithin == true, "the settings page took the keyboard");
+            Assert.True(harness.Shell.IsSettingsPage);
+
+            // A second click stays there.
+            Click(window, window.FindControl<ShellTitleBarButton>("SettingsButton")!);
+            await UiWait.SettleAsync();
+            Assert.True(harness.Shell.IsSettingsPage);
+            window.Close();
+        });
+
+    [Fact]
     public void TheCorners_HaveASmallRadius()
         => fixture.RunAsync(async () =>
         {
@@ -123,6 +207,19 @@ public sealed class ShellWindowTests(HeadlessAvaloniaFixture fixture)
             Assert.Equal(new CornerRadius(6), window.CornerRadius);
             window.Close();
         });
+
+    private static readonly string[] Names = ["ThemeButton", "AboutButton", "SettingsButton"];
+
+    private static PhosphorIcon ShownIcon(Control button)
+        => button.GetVisualDescendants().OfType<Icon>().Single(icon => icon.IsEffectivelyVisible).Kind;
+
+    private static void Click(MainWindow window, Control control)
+    {
+        Point centre = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(centre, MouseButton.Left);
+        window.MouseUp(centre, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
 
     internal static async Task<MainWindow> ShowAsync(EditorHarness harness, double width = 1000, double height = 700)
     {

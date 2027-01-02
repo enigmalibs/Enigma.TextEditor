@@ -253,7 +253,7 @@ completion records live in `docs/done/<ID>.md`.
 | FEATURE-8652     | Enigma shell window                      | IN PROGRESS | docs/plan/FEATURE-8652.md     |
 | - PHASE01        | Enigma.Avalonia.Desktop 1.6.0            | DONE        | (in FEATURE-8652.md)          |
 | - PHASE02        | Shell window & menu bar                  | DONE        | (in FEATURE-8652.md)          |
-| - PHASE03        | Title bar buttons                        | TODO        | (in FEATURE-8652.md)          |
+| - PHASE03        | Title bar buttons                        | DONE        | (in FEATURE-8652.md)          |
 | - PHASE04        | Shell navigation bar                     | TODO        | (in FEATURE-8652.md)          |
 | - PHASE05        | Shell status bar                         | TODO        | (in FEATURE-8652.md)          |
 | - PHASE06        | Shell settings                           | TODO        | (in FEATURE-8652.md)          |
