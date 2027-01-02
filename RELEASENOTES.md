@@ -1,5 +1,44 @@
 # Release notes
 
+## 1.29.0 — 2027-01-02
+
+A small release that fixes the tooltips of the title bar and of the navigation bar. It adds no feature.
+
+### Fixes
+
+- **A tooltip no longer takes your click.** The tooltip of a title bar button, or of an entry of the navigation bar,
+  opened over the item and could cover the next one. A click there only closed it, so you had to click again. It now
+  opens beside the item:
+
+  | Item                                                   | Its tooltip opens |
+  |--------------------------------------------------------|-------------------|
+  | Theme, About and Settings, in the title bar            | Under the button  |
+  | An entry, with the navigation bar on the left or right | Beside the entry  |
+  | An entry, with the navigation bar at the top           | Under the entry   |
+  | An entry, with the navigation bar at the bottom        | Above the entry   |
+
+### Upgrading from 1.28
+
+- **Your settings and your session carry over** unchanged, and you can go back to 1.28. 1.29 adds nothing to either.
+- **On Windows, an MSI built from 1.29 upgrades the installed version** in place, 1.28.0 included.
+  `packaging\windows\buildmsi.ps1` names it `Enigma.TextEditor.1.29.0.msi`.
+- **On Linux,** run `packaging/linux/install.sh` again to upgrade in place.
+
+### Dependencies
+
+- **Enigma.Avalonia.Desktop** goes from 1.6.0 to **1.7.0**, which brings the fix.
+- Every other package stays at the version 1.28 has.
+
+### Compatibility
+
+- Windows 10/11, Linux (X11) and macOS, and .NET 10, as before.
+- **The window that 1.28 brought has still not been run on Windows or macOS,** by this release or by the library it
+  comes from. Try it there before you hand out a build.
+
+### Version
+
+- **1.29.0** is a minor release under Semantic Versioning: tooltips open in another place, and nothing else changes.
+
 ## 1.28.0 — 2027-01-02
 
 A minor release that gives the window a title bar of its own, and lets you choose what stands around the page. It is
